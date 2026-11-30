@@ -185,7 +185,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.4.2';
+const APP_VERSION='1.4.3';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -777,7 +777,7 @@ VIEWS.haus=()=>{ const T=todaySerial(); const wa=[]; const hw=sh(WA)?hdrRow(WA):
 const ORT={title:1,group:0,meta:[2],link:[3],info:4,note:5,status:8};
 const CARDS={'Regelmäßige Wartung':{title:2,group:1,id:0,meta:[3,5,11],date:8,amp:9,note:12,done:6,sort:'date',filt:['fällig','alle']},
   'Fristen':{title:1,group:2,date:0,amp:6,note:7,tasks:3,check:4,sort:'date',filt:['offen','erledigt','alle']},
-  'Werkzeug':{title:0,group:1,status:7,statusList:['da','fehlt','bestellt','prüfen'],meta:[3,5],note:12,tasks:2,filt:['fehlt','prüfen','da','alle']},
+  'Werkzeug':{title:0,group:1,status:7,statusList:['prüfen','fehlt','bestellt','da'],meta:[3,5],note:12,tasks:2,filt:['fehlt','bestellt','prüfen','da','alle']},
   'Mängel':{title:2,meta:[3,4,5],status:6,note:9,tasks:8,date:1,amp:10},'Notizen':{title:0,note:2,tasks:1,long:true},
   'Behörden & Versorgung':ORT,'Sicherheit & Notfall':ORT,'Einkaufen & Handwerk':ORT,'Mobilität':ORT,'Familie & Gesundheit':ORT,'Freizeit':ORT,'Natur & Garten':ORT};
 function cardRows(n){ const c=CARDS[n]||ORT; const h=hdrRow(n); const out=[]; for(let r=h+1;r<rowsOf(n);r++){ const t=V(n,r,c.title); if(t==null||t==='') continue; out.push(r); } return out; }

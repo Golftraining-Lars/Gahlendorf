@@ -80,6 +80,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.4.3
+- 30.11.2026: Werkzeug-Karten mit Filter „bestellt“ (Statusliste der Arbeitsmappe jetzt prüfen/fehlt/bestellt/da).
 ## 1.4.2
 - 30.11.2026: Sicherung: „Teilen“ reagierte bei Lars nicht (zwei große Dateien, ca. 29 MB). Jetzt **Excel gepackt** (ZIP-Kompression, statt 16 MB nur noch ein Bruchteil) und **Daten als `.json.gz`** (gzip); **einzeln teilen** („Excel teilen“, „Daten teilen“) mit Zeitüberwachung (reagiert Teilen nach 8 s nicht → Hinweis + Eintrag im Fehlerlog); Herunterladen bleibt. „Arbeitsmappe laden“ liest auch `.json.gz`.
 ## 1.4.1
