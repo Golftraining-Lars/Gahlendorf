@@ -58,12 +58,15 @@
   function budgetActive(x,m){ return (x.ab==null||x.ab<=m)&&(x.bis==null||m<=x.bis); }
   /* Summen für einen Monat. o.scen: 'allein' (ohne Posten von Mio) | 'gemeinsam'; o.verm: Zimmervermietung einrechnen;
      o.credit: {fb,kfw} = Kreditraten dieses Monats (statt der vollen Rate aus dem Budget). Rücklage zählt nicht als Abfluss. */
+  /* Arbeitszeit (seit 1.7.0): Lars’ Gehalt im Budget gilt für 40 Std./Woche (Vertrag aufgestockt); Grundvertrag 35 Std. → linear 35/40 */
+  const STD_FULL=40; const isSalary=x=>x&&x.art==='Einnahme'&&x.person==='Lars'&&/gehalt/i.test(String(x.posten||''));
   function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,groups:[]}; const G=new Map();
     for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
       let v=typeof x.mon==='number'?x.mon:0; if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
+      const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=v*o.std/STD_FULL; // Arbeitszeit-Schalter: Gehalt linear auf o.std Stunden
       const val=x.art==='Einnahme'?v:-v;
       if(x.ruecklage) out.ruecklage+=v; else if(val>0) out.ein+=val; else { out.aus-=val; if(/^Gahlendorf/.test(x.bereich||'')) out.gahl-=val; }
-      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val})); if(!x.ruecklage) g.sum+=val; }
+      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined})); if(!x.ruecklage) g.sum+=val; }
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
   /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
   function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const ks=Object.keys(map).map(Number).filter(x=>x<k); return ks.length?map[Math.max(...ks)]:null; }
@@ -151,5 +154,5 @@
         if(typeof x.etn==='number'){ const e=deps.filter(n=>{ const y=T.get(n); return open(y)&&typeof y.etn==='number'&&y.etn>x.etn; }); if(e.length) H.push('Etappen-Regel: Vorgänger Nr. '+e.join(', ')+' liegt in einer späteren Etappe.'); } }
       if(H.length) out[x.nr]=H; }
     return out; }
-  return {depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  return {STD_FULL,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
