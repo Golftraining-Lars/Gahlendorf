@@ -4,7 +4,7 @@
    ausgeführt, im Journal gespeichert und bei einem Sync-Konflikt auf die frische
    Fassung erneut angewandt. */
 (function(root,f){ if(typeof module==='object'&&module.exports) module.exports=f(require('./engine.js'),require('./wbcodec.js')); else root.GCore=f(root.GEngine,root.WBCodec); })(typeof self!=='undefined'?self:this,function(E,C){
-  const VERSION='1.6.0';
+  const VERSION='1.6.1';
   // Schlüsselspalten: Zeilen werden über ihre ID gefunden, nicht über die Position
   const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Regelmäßige Wartung':0,'Kosten':null};
   const toHF=v=>{ if(typeof v==='string'){ if(v[0]==='=') return v; return "'"+(v[0]==="'"?v.slice(1):v); } return v===undefined?null:v; };
@@ -81,6 +81,22 @@
         default: throw new Error('unbekannte Operation '+op.op);
       }
     }
+    /* Mehrere Ops in EINEM Rechengang (seit 1.6.1): set/sets/bulk werden gesammelt – erst alle Zeilen auflösen (Lesen),
+       dann alles schreiben, HyperFormula rechnet nur einmal. Andere Ops laufen einzeln dazwischen. Ergebnis je Op {seq, ok, error?}. */
+    applyMany(ops){ const res=[]; let grp=[];
+      const flush=()=>{ if(!grp.length) return; const plan=[]; this.logRow(); this._logR--;
+        for(const op of grp){ try{ const items=op.op==='bulk'?op.rows.map(x=>Object.assign({sheet:op.sheet},x)):[op];
+            const rows=items.map(x=>{ const r=this.resolveRow(x); const cells=x.op==='set'?{[x.c]:x.input}:x.cells; const olds={}; for(const c in cells) olds[c]=this.input(op.sheet,r,Number(c)); return {r,cells,olds,key:x.key}; });
+            plan.push({op,rows}); res.push({seq:op.seq,ok:true}); }
+          catch(e){ res.push({seq:op.seq,ok:false,error:String(e&&e.message||e)}); } }
+        this.batch(()=>{ for(const p of plan) for(const x of p.rows) for(const c in x.cells) this.setRaw(p.op.sheet,x.r,Number(c),x.cells[c]);
+          for(const p of plan){ const op=p.op; if(op.log===false) continue;
+            if(op.op==='bulk'){ this.log(op.sheet+': Sammelaktion – '+(op.what||'')+' ('+p.rows.length+' Zeilen: '+p.rows.map(x=>x.key!=null?x.key:x.r+1).slice(0,40).join(', ')+')',null,op.who); continue; }
+            const x=p.rows[0]; const parts=Object.keys(x.cells).map(c=>C.colStr(Number(c))+(x.r+1)+': '+this.lv(op.sheet,x.r,Number(c),x.olds[c])+' → '+this.lv(op.sheet,x.r,Number(c),x.cells[c]));
+            this.log(op.sheet+(op.key!=null?' (Nr. '+op.key+')':'')+' '+parts.join('; '),op.key,op.who); } });
+        grp=[]; };
+      for(const op of ops){ if(op.op==='set'||op.op==='sets'||op.op==='bulk') grp.push(op); else { flush(); try{ res.push({seq:op.seq,ok:true,res:this.apply(op)}); }catch(e){ res.push({seq:op.seq,ok:false,error:String(e&&e.message||e)}); } } }
+      flush(); return res; }
     newTask(op){ // wie newtask() im ODS-Werkzeug: letzte Aufgabenzeile mit Formeln kopieren
       const S='Renovierungsplan'; let lr=-1; const h=this.height(S); const id=this.sid(S);
       for(let r=1;r<h;r++){ const v=this.hf.getCellValue({sheet:id,row:r,col:0}); if(typeof v==='number'&&v>0) lr=r; }

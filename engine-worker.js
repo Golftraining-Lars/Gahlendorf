@@ -20,6 +20,9 @@ self.onmessage=async(e)=>{ const {id,cmd}=e.data; try{
     const op=e.data.op; const touched=new Set(['Aenderungsprotokoll']); if(op.sheet) touched.add(op.sheet);
     if(op.op==='task') touched.add('Renovierungsplan'); if(op.op==='ws') touched.add('Wissensspeicher');
     postMessage({id,ok:true,res,changes:collected,inputs:dump([...touched])}); collected=[]; return; }
+  if(cmd==='ops'){ collected=[]; const ops=e.data.ops||[]; const res=book.applyMany(ops); const touched=new Set(['Aenderungsprotokoll']);
+    for(const op of ops){ if(op.sheet) touched.add(op.sheet); if(op.op==='task') touched.add('Renovierungsplan'); if(op.op==='ws') touched.add('Wissensspeicher'); }
+    postMessage({id,ok:true,res,changes:collected,inputs:dump([...touched])}); collected=[]; return; }
   if(cmd==='snapshot'){ postMessage({id,ok:true,texts:WBCodec.splitTexts(book.split(e.data.meta||{}))}); return; }
   throw new Error('unbekannt: '+cmd);
  }catch(err){ postMessage({id,ok:false,error:String(err&&err.message||err)}); } };

@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -264,11 +264,11 @@ function listFor(n,r,c){ const s=sh(n); const vn=s&&s.dv[r+','+c]; if(!vn) retur
 let W=null, wid=0; const waiters={};
 /* Zeitlimits je Aufruf (Handy: Start ca. 30 s, Änderung meist < 3 s). Antwortet der Kern nicht, wird er neu gestartet und
    die noch nicht gesicherten Änderungen werden erneut angewandt (recoverEngine). */
-const ENG_LIMIT={init:300000,snapshot:120000,op:90000};
+const ENG_LIMIT={init:300000,snapshot:120000,op:120000,ops:600000};
 function engineCall(cmd,data){ const t0=Date.now(); const lim=cmd==='init'?90000:8000; if(!W) return Promise.reject(new Error('Rechenkern nicht gestartet'));
   return new Promise((res,rej)=>{ const id=++wid; const hard=ENG_LIMIT[cmd]||120000;
     const to=setTimeout(()=>{ if(!waiters[id]) return; delete waiters[id]; const e=new Error('Rechenkern antwortet nicht („'+cmd+'“ nach '+Math.round(hard/1000)+' s)'); LOG.err('Rechenkern',e,data&&data.op?JSON.stringify(data.op).slice(0,300):''); rej(e); recoverEngine('keine Antwort bei „'+cmd+'“'); },hard);
-    waiters[id]={res:m=>{ clearTimeout(to); const ms=Date.now()-t0; if(ms>lim) LOG.warn('Rechenkern','langsam: „'+cmd+'“ brauchte '+(ms/1000).toFixed(1)+' s',data&&data.op?JSON.stringify(data.op).slice(0,300):''); res(m); },rej:e=>{ clearTimeout(to); e.ms=Date.now()-t0; rej(e); }}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
+    waiters[id]={res:m=>{ clearTimeout(to); const ms=Date.now()-t0; if(ms>lim&&cmd!=='ops'&&Date.now()-(S.slowWarnT||0)>300000){ S.slowWarnT=Date.now(); LOG.warn('Rechenkern','langsam: „'+cmd+'“ brauchte '+(ms/1000).toFixed(1)+' s (weitere Meldungen 5 Min. unterdrückt)',data&&data.op?JSON.stringify(data.op).slice(0,300):''); } res(m); },rej:e=>{ clearTimeout(to); e.ms=Date.now()-t0; rej(e); }}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
 function rejectAll(msg){ for(const id in waiters){ const w=waiters[id]; delete waiters[id]; try{ w.rej(new Error(msg)); }catch(_){} } }
 /* Noch nicht im gesicherten Stand (texts) enthaltene Änderungen erneut einreihen (seq > snapSeq) */
 function queueReplay(){ const have=new Set(S.pendingOps.map(o=>o.seq)); let n=0; for(const o of S.journal) if((o.seq||0)>(S.snapSeq||0)&&!have.has(o.seq)){ S.pendingOps.push(o); n++; } S.pendingOps.sort((a,b)=>(a.seq||0)-(b.seq||0)); return n; }
@@ -306,9 +306,19 @@ async function doOp(op){ if(canSync()&&!S.settings.writeKey){ toast('Dieses Ger�
   op.who=S.settings.who||'PWA'; op.ts=Date.now(); op.seq=++S.seq; crumb('Änderung '+op.op+(op.sheet?' '+op.sheet:'')+(op.r!=null?' Z'+(op.r+1):'')+(op.key!=null?' '+op.key:'')); S.journal.push(op); await IDB.set('journal',S.journal); setSync();
   optimistic(op); render();
   if(S.engine!=='bereit'&&S.engine!=='rechnet …'){ S.pendingOps.push(op); engProgress(); return null; }
+  if(busy>0||S.flushing){ S.pendingOps.push(op); setSync(); return null; } // rechnet gerade → sammeln, danach in EINEM Rechengang
   return runOp(op).catch(e=>{ if(/antwortet nicht|neu gestartet|abgestürzt|hängt/.test(e.message)) return null; /* Neustart holt die Änderung nach */ LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung nicht übernommen: '+U.errText(e.message),7000); return null; }); }
-async function runOp(op){ setBusy(1); S.postedSeq=Math.max(S.postedSeq||0,op.seq||0); try{ const m=await engineCall('op',{op}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render(); return m.res; } finally{ setBusy(-1); } }
-async function flushPending(){ while(S.pendingOps.length&&S.engine==='bereit'||S.pendingOps.length&&S.engine==='rechnet …'){ const op=S.pendingOps.shift(); try{ await runOp(op); }catch(e){ if(/neu gestartet|abgestürzt/.test(e.message)) continue; LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung nicht übernommen: '+U.errText(e.message),7000); } } }
+async function runOp(op){ setBusy(1); S.postedSeq=Math.max(S.postedSeq||0,op.seq||0); try{ const m=await engineCall('op',{op}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render(); return m.res; } finally{ setBusy(-1); if(S.pendingOps.length&&!S.flushing) setTimeout(flushPending,0); } }
+/* Wartende Änderungen GESAMMELT in einem Rechengang (seit 1.6.1). Grund: eine Statusänderung im Renovierungsplan kostet
+   auf dem Handy 10–15 s Rechenzeit; 26 einzeln = mehrere Minuten, gesammelt etwa so viel wie eine. */
+async function flushPending(){ if(S.flushing) return; S.flushing=true;
+  try{ while(S.pendingOps.length&&(S.engine==='bereit'||S.engine==='rechnet …')){ const ops=S.pendingOps.splice(0,200); const t0=Date.now(); setBusy(1); S.postedSeq=Math.max(S.postedSeq||0,...ops.map(o=>o.seq||0));
+      try{ const m=await engineCall('ops',{ops}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render();
+        const bad=(m.res||[]).filter(x=>!x.ok); if(ops.length>1) LOG.info('Rechenkern',ops.length+' Änderungen in einem Rechengang ('+((Date.now()-t0)/1000).toFixed(1)+' s)');
+        if(bad.length){ LOG.err('Änderung',bad.length+' von '+ops.length+' Änderung(en) nicht übernommen',bad.map(x=>x.seq+': '+x.error).join('\n')); toast(bad.length+' Änderung(en) nicht übernommen: '+U.errText(bad[0].error),8000); } }
+      catch(e){ if(/neu gestartet|abgestürzt|antwortet nicht|hängt/.test(e.message)) break; LOG.err('Änderungen',e,ops.length+' Ops'); toast('Änderungen nicht übernommen: '+U.errText(e.message),8000); }
+      finally{ setBusy(-1); } } }
+  finally{ S.flushing=false; } }
 let saveT=null;
 /* Gesendet wird höchstens alle 2 Minuten (sofort beim Verlassen der App und mit „Jetzt abgleichen“).
    Seit 1.1.0 enthält ein Commit nur die geänderten Blätter (eine Datei je Blatt). */
@@ -369,7 +379,7 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)+' · '+(Date.now()-t0)+' ms'); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
   S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
-  const bad=[]; for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+(e.message||e),JSON.stringify(op).slice(0,600)); console.warn('Op nicht anwendbar',op,e); } }
+  const bad=[]; if(S.journal.length){ const m=await engineCall('ops',{ops:S.journal}); (m.res||[]).forEach((x,i)=>{ if(!x.ok){ const op=S.journal[i]; bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+x.error,JSON.stringify(op).slice(0,600)); } }); } // ein Rechengang für alle
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=S.postedSeq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),S.snapSeq||0); await IDB.set('snapSeq',S.snapSeq); setWB(WBCodec.fromTexts(S.texts)); render();
   if(bad.length){ LOG.err('Abgleich',bad.length+' Änderung(en) passten nicht mehr auf den neuen Stand und wurden nicht übernommen',bad.map(o=>JSON.stringify(o).slice(0,300)).join('\n')); toast(bad.length+' Änderung(en) konnten nach dem Abgleich nicht übernommen werden (Zeile inzwischen geändert) – Details im Fehlerlog',10000); } }
 async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest(); LS.set('lastPullOk',Date.now()); S.remoteCommit=m.commit;

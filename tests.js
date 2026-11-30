@@ -130,6 +130,11 @@ t('1.6: Zeile per Fingerabdruck wiederfinden, sonst Fehler; Sammelaktion in eine
   if(!fs.readFileSync(__dirname+'/tools/wbcli.js','utf8').includes("setFixedLocale('de-DE')")) throw new Error('wbcli de-DE'); });
 t('1.6: Schrittfolge – Fälligkeit nie vor der offenen Voraussetzung',()=>{ const ts=[{nr:1,st:'offen',due:100,dep:'2'},{nr:2,st:'läuft',due:200,dep:'3'},{nr:3,st:'offen',due:300,dep:''},{nr:4,st:'offen',due:50,dep:'5, 1'},{nr:5,st:'erledigt',due:900,dep:''},{nr:6,st:'offen',due:10,dep:'7'},{nr:7,st:'offen',due:20,dep:'6'}];
   UL.propagateDue(ts); eq(ts.map(x=>x.due),[300,300,300,300,900,20,20]); eq(ts[0].wartet,2); eq(ts[3].wartet,1); eq(ts[0].dueSheet,100); eq(ts[4].wartet,undefined); });
+t('1.6.1: mehrere Änderungen in einem Rechengang (applyMany)',()=>{ const b=new G.Book({schema:1,sheets:[{name:'Fristen',inp:[['Datum','Was','Typ','Nr','Erledigt'],[1,'A','x',null,null],[2,'B','x',null,null],[3,'C','x',null,'=E3&"!"']],val:[]},{name:'Aenderungsprotokoll',inp:[['x']],val:[]}]}).build();
+  const r=b.applyMany([{op:'set',sheet:'Fristen',r:1,c:4,input:'ja',seq:1},{op:'sets',sheet:'Fristen',r:2,cells:{4:'ja',2:'y'},seq:2,match:{c:1,v:'B'}},{op:'set',sheet:'Fristen',r:1,c:4,input:'nein',seq:3,match:{c:1,v:'weg'}},{op:'bulk',sheet:'Fristen',rows:[{r:1,cells:{3:7}}],seq:4,what:'t'}]);
+  eq(r.map(x=>x.ok),[true,true,false,true]); eq([b.value('Fristen',1,4),b.value('Fristen',2,4),b.value('Fristen',2,2),b.value('Fristen',1,3),b.value('Fristen',3,4)],['ja','ja','y',7,'ja!']); eq(b.height('Aenderungsprotokoll')>=4,true);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ["engineCall('ops',{ops})","engineCall('ops',{ops:S.journal})",'S.flushing']) if(!h.includes(x)) throw new Error('fehlt: '+x);
+  if(!fs.readFileSync(__dirname+'/engine-worker.js','utf8').includes("cmd==='ops'")) throw new Error('Worker ops'); });
 t('Zuletzt geöffnet',()=>{ eq(UL.pushRecent(['a','b','c'],'b',3),['b','a','c']); eq(UL.pushRecent(['a','b','c'],'d',3),['d','a','b']); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
