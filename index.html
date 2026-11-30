@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.6.2';
+const APP_VERSION='1.6.3';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -277,7 +277,7 @@ async function recoverEngine(why){ if(S.recovering) return; const now=Date.now()
   S.recov.push(now); S.recovering=true;
   try{ const n=queueReplay(); LOG.warn('Rechenkern','Neustart ('+why+')',n+' Änderung(en) werden erneut angewandt'); toast('Rechenkern neu gestartet – '+(n?n+' Änderung(en) werden erneut angewandt':'keine Änderung verloren'),6000); await startEngine(); }
   finally{ S.recovering=false; } }
-function startEngine(){ if(W){ W.terminate(); rejectAll('Rechenkern neu gestartet'); } busy=0; setEngine('lädt'); W=new Worker('engine-worker.js');
+function startEngine(){ if(W){ W.terminate(); rejectAll('Rechenkern neu gestartet'); } busy=0; S.engBase=S.textsBase; setEngine('lädt'); W=new Worker('engine-worker.js');
   W.onmessage=(e)=>{ const m=e.data; const w=waiters[m.id]; if(!w) return; delete waiters[m.id]; m.ok?w.res(m):w.rej(new Error(m.error)); };
   W.onerror=(e)=>{ LOG.err('Rechenkern abgestürzt',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); rejectAll('Rechenkern abgestürzt'); recoverEngine('Absturz'); };
   S.engT0=Date.now(); clearInterval(S.engTick); S.engTick=setInterval(engProgress,500);
@@ -326,7 +326,7 @@ const PUSH_EVERY=120000;
 function markDirty(){ S.dirty=true; setSync('geändert'); clearTimeout(saveT); saveT=setTimeout(saveNow,3500); }
 async function snapshotTexts(){ const m=await engineCall('snapshot',{meta:{exported:new Date().toISOString(),editedBy:S.settings.who}}); return m.texts; }
 async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(saveNow,2500); return; } if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; const upto=S.seq;
-  try{ if(S.dirty){ const ss=S.postedSeq||0; S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=Math.max(S.snapSeq||0,ss); await IDB.set('snapSeq',S.snapSeq); S.dirty=false; }
+  try{ if(S.dirty){ const ss=S.postedSeq||0, eb=S.engBase; const snap=await snapshotTexts(); if(eb!==S.textsBase){ LOG.warn('Speichern','Zwischenstand verworfen – inzwischen neuer Repo-Stand geladen',String(eb).slice(0,10)+' ≠ '+String(S.textsBase).slice(0,10)); return; } S.texts=snap; await IDB.set('texts',S.texts); S.snapSeq=Math.max(S.snapSeq||0,ss); await IDB.set('snapSeq',S.snapSeq); S.dirty=false; }
     if(!canSync()){ setSync('lokal'); return; }
     if(!S.journal.length&&!Object.keys(S.photos).length){ setSync('synchron'); return; }
     const wait=PUSH_EVERY-(Date.now()-S.lastPush);
@@ -359,8 +359,13 @@ async function fetchRemote(m){ const texts={}; const old=S.base||{shas:{},texts:
   const want=Object.keys(m.files).filter(p=>(p==='meta.json'||p.startsWith('sheets/'))&&!U.isLogPath(p));
   let n=0; for(const p of want){ if(old.shas[p]===m.files[p]&&old.texts[p]!=null){ texts[p]=old.texts[p]; continue; } setSync('lädt '+(++n)+' …'); texts[p]=await fetchText(p,m.commit); }
   return {commit:m.commit,shas:m.files,texts}; }
+/* textsBase = Repo-Commit, aus dem der lokale Stand (texts) hervorgeht; engBase = dasselbe für den laufenden Rechenkern.
+   Gesendet wird nur, wenn textsBase == base.commit; ein Schnappschuss aus einem Kern mit altem Stand wird verworfen (seit 1.6.3 –
+   vorher konnte ein Zwischenstand vom alten Repo-Stand gesendet werden und neuere Repo-Änderungen überschreiben). */
+async function setTB(c){ S.textsBase=c||null; await IDB.set('textsBase',S.textsBase); }
 async function adopt(base){ S.base=base; await IDB.set('base',base); }
 async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){ setSync('nur lesen'); return; }
+  if(S.base&&S.textsBase!==S.base.commit){ if(attempt>=3) throw new Error('Lokaler Stand passt nicht zum Repo-Stand – bitte App neu öffnen'); LOG.warn('Sync','Senden angehalten: lokaler Stand stammt von '+String(S.textsBase).slice(0,10)+', Repo-Basis ist '+String(S.base.commit).slice(0,10)+' – gleiche neu ab'); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
   setSync('sendet …');
   const files=[]; for(const p in S.texts){ if(S.base.texts[p]!==S.texts[p]) files.push({path:p,text:S.texts[p]}); }
   for(const p in S.photos) files.push({path:p,base64:S.photos[p]});
@@ -374,11 +379,11 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
   const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error((j.error||'Fehler')+' (HTTP '+r.status+')');
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
-  const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)});
+  const prevTB=S.textsBase; const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)}); await setTB(j.commit); if(S.engBase===prevTB) S.engBase=j.commit;
   if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now()); S.retryN=0; clearTimeout(S.retryT);
   S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)+' · '+(Date.now()-t0)+' ms'); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
-  S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
+  S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts); await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
   const bad=[]; if(S.journal.length){ const m=await engineCall('ops',{ops:S.journal}); (m.res||[]).forEach((x,i)=>{ if(!x.ok){ const op=S.journal[i]; bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+x.error,JSON.stringify(op).slice(0,600)); } }); } // ein Rechengang für alle
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=S.postedSeq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),S.snapSeq||0); await IDB.set('snapSeq',S.snapSeq); setWB(WBCodec.fromTexts(S.texts)); render();
   if(bad.length){ LOG.err('Abgleich',bad.length+' Änderung(en) passten nicht mehr auf den neuen Stand und wurden nicht übernommen',bad.map(o=>JSON.stringify(o).slice(0,300)).join('\n')); toast(bad.length+' Änderung(en) konnten nach dem Abgleich nicht übernommen werden (Zeile inzwischen geändert) – Details im Fehlerlog',10000); } }
@@ -387,7 +392,7 @@ async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft �
     if(S.base&&m.commit===S.base.commit&&force&&!S.journal.length){ setSync('synchron'); return; }
     const base=await fetchRemote(m);
     if(S.journal.length){ await rebase(base); if(!noPush) await push(S.seq); }
-    else { await adopt(base); S.texts=Object.assign({},base.texts); await IDB.set('texts',S.texts); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
+    else { await adopt(base); S.texts=Object.assign({},base.texts); await setTB(base.commit); await IDB.set('texts',S.texts); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
   }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); S.lastPullErr=e.message; LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
 /* ============================== Navigation ============================== */
 function curKey(){ const t=S.tab; return t==='blatt'?'blatt:'+S.sheetView:t==='bericht'?'bericht:'+S.report:t==='card'?'card:'+S.card:t; }
@@ -915,7 +920,7 @@ async function logUpload(why,force){ if(!canSync()||!S.settings.writeKey||!S.bas
     const r=await fetchT(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body},45000,'Log senden');
     if(r.status===409){ S.logUpErr='Repo hatte neuen Stand – nächster Versuch nach dem Abgleich'; return false; }
     const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
-    if(S.base&&S.base.commit===base){ S.base.commit=j.commit; await adopt(S.base); }
+    if(S.base&&S.base.commit===base){ S.base.commit=j.commit; await adopt(S.base); if(S.textsBase===base) await setTB(j.commit); if(S.engBase===base) S.engBase=j.commit; }
     LS.set('logUpT',lg.last); LS.set('logUpAt',Date.now()); S.logUpErr=''; return true;
   }catch(e){ S.logUpErr=e.message||String(e); return false; } finally{ S.logUp=false; } }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') logUpload('App verlassen'); });
@@ -1161,7 +1166,7 @@ async function importFile(f,ok){ let wb;
   if(pend&&!ok){ const d=openDlg('Arbeitsmappe ersetzen?',`<p>${pend} Änderung(en) auf diesem Gerät sind noch nicht gesendet und gehen beim Laden verloren.</p><div class="menu"><button class="btn" id="impSend">Erst senden</button><button class="btn danger" id="impGo">Trotzdem laden</button></div>`);
     d.querySelector('#impSend').onclick=async()=>{ d.close(); S.forcePush=true; await saveNow(); toast(S.journal.length?'Senden nicht möglich – Laden abgebrochen':'Gesendet – jetzt die Datei erneut wählen',6000); };
     d.querySelector('#impGo').onclick=()=>{ d.close(); LOG.warn('Arbeitsmappe laden',pend+' ungesendete Änderung(en) verworfen'); importFile(f,true); }; return; }
-  try{ S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; S.pendingOps=[]; S.photos={}; await IDB.set('journal',[]); await IDB.set('photos',{}); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq);
+  try{ S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); await setTB(S.base?S.base.commit:null); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; S.pendingOps=[]; S.photos={}; await IDB.set('journal',[]); await IDB.set('photos',{}); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq);
     render(); startEngine(); toast('Arbeitsmappe geladen'); LOG.info('Arbeitsmappe laden',f.name+' · '+wb.sheets.length+' Blätter'); }
   catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Laden fehlgeschlagen: '+err.message,8000); } }
 /* Langer Druck auf den Kreis = Statusauswahl; Tastatur: Enter/Leertaste auf Listeneinträgen */
@@ -1232,7 +1237,7 @@ async function boot(){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>LOG.warn('Offline-Modus','Service Worker nicht registriert',e.message||String(e)));
   S.journal=(await IDB.get('journal'))||[]; S.seq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),0);
   S.snapSeq=await IDB.get('snapSeq'); if(S.snapSeq==null) S.snapSeq=S.seq; S.postedSeq=S.snapSeq; // ältere Fassung: alles gilt als gesichert
-  S.base=(await IDB.get('base'))||null; S.photos=(await IDB.get('photos'))||{}; S.texts=(await IDB.get('texts'))||null;
+  S.base=(await IDB.get('base'))||null; S.photos=(await IDB.get('photos'))||{}; S.texts=(await IDB.get('texts'))||null; S.textsBase=await IDB.get('textsBase'); if(S.textsBase===undefined) S.textsBase=S.base?S.base.commit:null;
   if(!S.texts){ const old=await IDB.get('wb'); if(old){ S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(old)); await IDB.set('texts',S.texts); await IDB.del('wb'); await IDB.del('sha'); } } // Übernahme aus App 1.0.x
   if(S.texts){ setWB(WBCodec.fromTexts(S.texts)); render(); if(!S.base&&canSync()){ setSync('…'); await pull(true); } else { const n=queueReplay(); if(n) LOG.warn('Start',n+' Änderung(en) waren beim letzten Schließen noch nicht gesichert und werden nachgeholt'); startEngine(); setSync(canSync()?'…':'lokal'); pull(); } }
   else if(canSync()){ await pull(true); if(!S.wb) $('#view').innerHTML='<div class="empty">Keine Daten geladen. '+esc(U.errText(S.lastPullErr||'Verbindung prüfen.'))+'</div>'+VIEWS.einst(); }
