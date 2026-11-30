@@ -80,6 +80,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.4.2
+- 30.11.2026: Sicherung: „Teilen“ reagierte bei Lars nicht (zwei große Dateien, ca. 29 MB). Jetzt **Excel gepackt** (ZIP-Kompression, statt 16 MB nur noch ein Bruchteil) und **Daten als `.json.gz`** (gzip); **einzeln teilen** („Excel teilen“, „Daten teilen“) mit Zeitüberwachung (reagiert Teilen nach 8 s nicht → Hinweis + Eintrag im Fehlerlog); Herunterladen bleibt. „Arbeitsmappe laden“ liest auch `.json.gz`.
 ## 1.4.1
 - 30.11.2026: **Sicherung repariert.** Android lehnte das Teilen mit „Permission denied“ ab, weil zwischen Tipp und Teilen der Abgleich und der Excel-Bau lagen (die Tipp-Berechtigung läuft nach wenigen Sekunden ab). Jetzt: Knopf erstellt die Dateien, danach öffnet sich ein Dialog mit eigenem Knopf **„Teilen“** (frischer Tipp) sowie **„Excel herunterladen“** / **„JSON herunterladen“**; erlaubt der Browser das Teilen der Dateiart nicht, wird das angezeigt und Herunterladen angeboten. **Fehlerlog** (Wissen → Fehlerlog): Fehler, Warnungen und wichtige Schritte (Sync, Konflikte, Sicherung, Rechenkern, Änderungen, Fotos, unbehandelte Skriptfehler) mit Zeit, Ansicht, Rechenkern-/Sync-Zustand und Stack; Filter, „Log kopieren“ (für den Chat), „Als Datei teilen“, „Log leeren“, Gerätedaten; Zähler neuer Fehler in der Unterleiste. Nur lokal, max. 300 Einträge.
 ## 1.4.0

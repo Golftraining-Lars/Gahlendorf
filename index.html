@@ -185,7 +185,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.4.1';
+const APP_VERSION='1.4.2';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -649,7 +649,7 @@ VIEWS.einst=()=>{ const s=S.settings; return `<div class="card" style="display:f
    <h2>Daten</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
    <div class="kv small"><div class="k">Datenstand</div><div class="v">${esc((S.wb&&S.wb.exported)||'–')}</div><div class="k">Version (Übersicht B3)</div><div class="v">${esc(V('Übersicht',2,1)||'–')}</div><div class="k">Stand im Repo</div><div class="v">${esc(((S.base&&S.base.commit)||'–').slice(0,10))}</div>
    <div class="k">Nicht gesendet</div><div class="v">${S.journal.length} Änderung(en)</div><div class="k">Rechenkern</div><div class="v">${esc(S.engine)}</div><div class="k">App</div><div class="v">${APP_VERSION}</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Als Excel-Datei exportieren</button><label class="btn">Arbeitsmappe laden (JSON)<input type="file" id="imp" accept=".json,application/json" hidden></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Als Excel-Datei exportieren</button><label class="btn">Arbeitsmappe laden (JSON / .json.gz)<input type="file" id="imp" accept=".json,.gz,application/json,application/gzip" hidden></label>
    <button class="btn danger" data-act="reset">Lokale Daten löschen</button></div>
    <div class="small muted">Die Excel-Datei enthält alle Blätter mit Formeln und lässt sich in LibreOffice öffnen und als .ods speichern – als Sicherung oder für den Notfall.</div></div>
    <h2>Sicherung</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
@@ -984,7 +984,7 @@ document.addEventListener('change',async e=>{ if(e.target.id==='fotoIn'&&e.targe
   if(e.target.id==='bmon'){ S.bm=Number(e.target.value); render(); return; }
   const fm={f_et:'et',f_gw:'gw',f_au:'au',f_s:'s'}; if(fm[e.target.id]){ S.filter[fm[e.target.id]]=e.target.value; S.fOpen=true; S.lim=300; LS.set('filter',S.filter); render(); return; }
   if(e.target.id==='wthema'||e.target.id==='wtyp'){ S.filter[e.target.id]=e.target.value; S.wlim=200; render(); return; }
-  if(e.target.id==='imp'){ const f=e.target.files[0]; if(!f) return; let wb; try{ wb=JSON.parse(await f.text()); }catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Datei nicht lesbar: '+err.message,6000); return; } S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; await IDB.set('journal',[]); render(); startEngine(); toast('Arbeitsmappe geladen'); } });
+  if(e.target.id==='imp'){ const f=e.target.files[0]; if(!f) return; let wb; try{ wb=JSON.parse(/\.gz$/i.test(f.name)?await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text():await f.text()); }catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Datei nicht lesbar: '+err.message,6000); return; } S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; await IDB.set('journal',[]); render(); startEngine(); toast('Arbeitsmappe geladen'); } });
 /* Langer Druck auf den Kreis = Statusauswahl; Tastatur: Enter/Leertaste auf Listeneinträgen */
 let lpT=null;
 document.addEventListener('pointerdown',e=>{ const c=e.target.closest('.check[data-nr]'); if(!c) return; S.longFired=false; clearTimeout(lpT); lpT=setTimeout(()=>{ S.longFired=true; if(navigator.vibrate) try{navigator.vibrate(15);}catch(_){} statusMenu(Number(c.dataset.nr)); },550); });
@@ -1011,21 +1011,29 @@ async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) 
   try{ if(btn) btn.disabled=true;
   if(canSync()&&S.settings.writeKey&&(S.journal.length||S.dirty)){ step('Gleiche ab …'); S.forcePush=true; await saveNow(); for(let i=0;i<40&&(S.saving||S.journal.length);i++) await new Promise(r=>setTimeout(r,500)); if(S.journal.length) LOG.warn('Sicherung','Abgleich nicht vollständig – '+S.journal.length+' Änderung(en) noch nicht gesendet (Sicherung enthält sie trotzdem)'); }
   step('Erstelle Excel …'); const ver=V('Übersicht',2,1)||''; const base=U.backupName(new Date(),ver); const wb=await buildXlsx();
-  const x=new File([XLSX.write(wb,{type:'array',bookType:'xlsx'})],base+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  step('Erstelle JSON …'); const j=new File([JSON.stringify(S.wb)],base+'.json',{type:'application/json'});
+  const x=new File([XLSX.write(wb,{type:'array',bookType:'xlsx',compression:true})],base+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  step('Erstelle JSON …'); const js=JSON.stringify(S.wb); let j;
+  if(window.CompressionStream){ const gz=await new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); j=new File([gz],base+'.json.gz',{type:'application/gzip'}); }
+  else j=new File([js],base+'.json',{type:'application/json'});
   S.bkFiles=[x,j]; const mb=f=>(f.size/1048576).toFixed(1).replace('.',',')+' MB';
-  let can=false, why=''; try{ can=!!(navigator.canShare&&navigator.canShare({files:[x]})); if(!navigator.share) why='Teilen wird von diesem Browser nicht unterstützt'; else if(!can) why='Teilen von Excel-Dateien erlaubt dieser Browser nicht'; }catch(e){ why=e.message; }
-  LOG.info('Sicherung','Dateien bereit: '+x.name+' ('+mb(x)+'), '+j.name+' ('+mb(j)+')','Teilen möglich: '+can+(why?' – '+why:'')+' · '+navigator.userAgent);
-  const d=openDlg('Sicherung bereit',`<div class="kv small"><div class="k">Excel</div><div class="v">${esc(x.name)} · ${mb(x)}</div><div class="k">JSON</div><div class="v">${esc(j.name)} · ${mb(j)}</div></div>
-   ${can?'<div class="small muted">„Teilen“ → z. B. <b>Dropbox</b> → Ordner „CLAUDE Gahlendorf/Export“ wählen.</div>':`<div class="banner">${esc(why||'Teilen nicht möglich')} – bitte herunterladen und dann in der Dropbox-App hochladen.</div>`}
-   <div class="menu">${can?'<button class="btn primary" id="bkShare">Teilen (Excel + JSON)</button>':''}<button class="btn ${can?'':'primary'}" id="bkX">Excel herunterladen</button><button class="btn" id="bkJ">JSON herunterladen</button></div>`);
+  const canF=f=>{ try{ return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } };
+  const cx=canF(x), cj=canF(j); const why=!navigator.share?'Teilen wird von diesem Browser nicht unterstützt':(!cx?'Teilen von Excel-Dateien erlaubt dieser Browser nicht':'');
+  LOG.info('Sicherung','Dateien bereit: '+x.name+' ('+mb(x)+'), '+j.name+' ('+mb(j)+')','Teilen Excel: '+cx+', JSON: '+cj+' · '+navigator.userAgent);
+  const d=openDlg('Sicherung bereit',`<div class="kv small"><div class="k">Excel</div><div class="v">${esc(x.name)} · ${mb(x)}</div><div class="k">Daten (JSON, gepackt)</div><div class="v">${esc(j.name)} · ${mb(j)}</div></div>
+   ${cx?'<div class="small muted">„Teilen“ → z. B. <b>Dropbox</b> → Ordner „CLAUDE Gahlendorf/Export“. Klappt Teilen nicht, „herunterladen“ nehmen und die Datei in der Dropbox-App hochladen.</div>':`<div class="banner">${esc(why||'Teilen nicht möglich')} – bitte herunterladen und dann in der Dropbox-App hochladen.</div>`}
+   <div class="menu">${cx?'<button class="btn primary" id="bkShareX">Excel teilen</button>':''}${cj?'<button class="btn" id="bkShareJ">Daten (JSON) teilen</button>':''}<button class="btn ${cx?'':'primary'}" id="bkX">Excel herunterladen</button><button class="btn" id="bkJ">Daten (JSON) herunterladen</button></div>
+   <div class="small muted" id="bkMsg"></div>`);
   const done=how=>{ const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+how+' · '+base); LOG.info('Sicherung','fertig: '+how); };
-  const dl=f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
-  const sb=d.querySelector('#bkShare'); if(sb) sb.onclick=async()=>{ try{ let files=S.bkFiles; if(!navigator.canShare({files})){ files=[x]; LOG.warn('Sicherung','JSON nicht teilbar – nur Excel geteilt'); }
-      await navigator.share({files,title:'Gahlendorf Sicherung'}); done('geteilt'); d.close(); toast('Sicherung geteilt',4000); }
-    catch(e){ if(e.name==='AbortError'){ LOG.info('Sicherung','Teilen abgebrochen'); toast('Teilen abgebrochen'); return; } LOG.err('Sicherung teilen',e,navigator.userAgent); toast('Teilen nicht möglich ('+e.message+') – bitte herunterladen',6000); } };
-  d.querySelector('#bkX').onclick=()=>{ try{ dl(x); done('Excel heruntergeladen'); toast('Excel wird heruntergeladen',3000); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
-  d.querySelector('#bkJ').onclick=()=>{ try{ dl(j); done('JSON heruntergeladen'); toast('JSON wird heruntergeladen',3000); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
+  const dl=f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },8000); };
+  const msg=t=>{ const m=d.querySelector('#bkMsg'); if(m) m.textContent=t; };
+  const share=async(f,lab)=>{ LOG.info('Sicherung','Teilen gestartet: '+f.name+' ('+mb(f)+')'); msg('Teilen wird geöffnet …'); let settled=false;
+    const watch=setTimeout(()=>{ if(!settled){ LOG.warn('Sicherung','Teilen reagiert nach 8 s nicht ('+f.name+')',navigator.userAgent); msg('Teilen reagiert nicht – bitte „herunterladen“ nehmen.'); } },8000);
+    try{ await navigator.share({files:[f],title:'Gahlendorf Sicherung'}); settled=true; done(lab+' geteilt'); msg(lab+' geteilt ✓'); toast(lab+' geteilt',3000); }
+    catch(e){ settled=true; if(e.name==='AbortError'){ LOG.info('Sicherung','Teilen abgebrochen'); msg('Teilen abgebrochen'); return; } LOG.err('Sicherung teilen',e,f.name+' · '+navigator.userAgent); msg('Teilen nicht möglich ('+e.message+') – bitte herunterladen.'); }
+    finally{ clearTimeout(watch); } };
+  const sx=d.querySelector('#bkShareX'); if(sx) sx.onclick=()=>share(x,'Excel'); const sj=d.querySelector('#bkShareJ'); if(sj) sj.onclick=()=>share(j,'JSON');
+  d.querySelector('#bkX').onclick=()=>{ try{ dl(x); done('Excel heruntergeladen'); msg('Excel wird heruntergeladen (Ordner „Download“).'); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
+  d.querySelector('#bkJ').onclick=()=>{ try{ dl(j); done('JSON heruntergeladen'); msg('Daten werden heruntergeladen (Ordner „Download“).'); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
  }catch(e){ LOG.err('Sicherung',e); toast('Sicherung fehlgeschlagen: '+e.message+' – Details im Fehlerlog',7000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
 /* ============================== Start ============================== */
 async function boot(){
