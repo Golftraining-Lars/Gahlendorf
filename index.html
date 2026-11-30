@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.6.1';
+const APP_VERSION='1.6.2';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -416,7 +416,7 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
 const RP='Renovierungsplan';
 const COL={nr:0,todo:1,status:2,prio:3,phase:4,gewerk:5,ausf:6,abh:7,block:8,hinw:9,kostS:10,kostR:11,bem:12,eig:13,quelle:14,erl:15,etappe:18,fz:25,fa:26,anst:27,amp:28,wis:33};
 function tasks(){ const out=[]; const n=rowsOf(RP); for(let r=1;r<n;r++){ const nr=V(RP,r,0); if(typeof nr!=='number'||!V(RP,r,1)) continue;
-  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15),dep:V(RP,r,7)}); } return U.propagateDue(out); }
+  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15),dep:V(RP,r,7),etn:V(RP,r,20)}); } return U.propagateDue(out); }
 const ampCls=a=>a==='überfällig'?'überfällig':a==='jetzt anstoßen'?'jetzt':a==='bald'?'bald':a?'ok':'';
 function taskItem(x,showCheck){ const open=x.st==='offen'||x.st==='läuft';
   return `<div class="item" data-act="task" data-nr="${x.nr}" role="button" tabindex="0" aria-label="Aufgabe ${x.nr}: ${esc(String(x.t).slice(0,80))}">${showCheck&&open?`<span class="check" data-act="done" data-nr="${x.nr}" role="button" tabindex="0" title="erledigt (lange drücken: anderer Status)" aria-label="Nr. ${x.nr} erledigt – lange drücken für anderen Status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>`:''}
@@ -577,7 +577,7 @@ function taskDlg(nr){ const r=findRow(RP,0,nr); if(r<0) return; const t=statusTa
    ${fieldFor(RP,r,7,'Abhängig von (Nr.)')}
    <details class="mini" ${S.bemOpen?'open':''}><summary>Bemerkungen (Hinweise, Verlauf)${V(RP,r,12)?' · '+esc(String(V(RP,r,12)).slice(0,50))+'…':''}</summary>${fieldFor(RP,r,12,'Bemerkungen',{long:true})}</details>
    <div class="kv"><div class="k">Fällig bis (auto)</div><div class="v">${esc(F(RP,r,26))||'–'}</div><div class="k">Spätestens anstoßen</div><div class="v">${esc(F(RP,r,27))||'–'}</div>
-   <div class="k">Blockiert durch</div><div class="v">${esc(F(RP,r,8))||'–'}</div><div class="k">Hinweise</div><div class="v">${esc(F(RP,r,9))||'–'}</div>
+   <div class="k">Blockiert durch</div><div class="v">${esc(F(RP,r,8))||'–'}</div><div class="k">Hinweise</div><div class="v">${esc([F(RP,r,9)].concat((U.depHints(tasks())[V(RP,r,0)])||[]).filter(Boolean).join(' '))||'–'}</div>
    <div class="k">Kosten Stand</div><div class="v">${esc(feur(V(RP,r,10)))}</div><div class="k">Etappe</div><div class="v">${esc(V(RP,r,18))||'–'}</div>
    ${kpr>=0?`<div class="k">Kostenplan</div><div class="v">Paket ${esc(V('Kostenplan',kpr,4))} · einplanen: ${esc(V('Kostenplan',kpr,5)||'–')} · ${esc(V('Kostenplan',kpr,6)||'')} · ${esc(F('Kostenplan',kpr,7))}</div>`:''}
    <div class="k">Erledigt am</div><div class="v">${esc(F(RP,r,15))||'–'}</div></div>
@@ -944,6 +944,7 @@ const HEALTH={last:null,at:0,running:false,
       const lp=LS.get('lastPullOk',0); add('pull','Zuletzt vom Repo geholt',!lp||Date.now()-lp>864e5?'warn':'ok',U.ageText(lp?Date.now()-lp:null));
       const ls=LS.get('lastPushOk',0); add('push','Zuletzt gesendet','info',U.ageText(ls?Date.now()-ls:null));
       if(!S.settings.writeKey) add('write','Schreibrecht','warn','nur lesen (kein Schreib-Schlüssel eingetragen)'); }
+    if(S.wb&&sh(RP)){ const dh=U.depHints(tasks()); const ks=Object.keys(dh); add('deps','Abhängigkeiten (Renovierungsplan)',ks.length?'info':'ok',ks.length?ks.length+' Aufgabe(n) mit Hinweis, z. B. '+ks.slice(0,3).map(k=>'Nr. '+k+': '+dh[k][0]).join(' · '):'alle Voraussetzungen stimmig'); }
     add('online','Internet',navigator.onLine?'ok':'warn',navigator.onLine?'online':'offline – Änderungen werden später gesendet');
     try{ const e=await navigator.storage.estimate(); const pc=e.quota?Math.round(100*e.usage/e.quota):0; const per=navigator.storage.persisted?await navigator.storage.persisted():null;
       add('speicher','Speicher der App',pc>80?'warn':'ok',mbs(e.usage||0)+' belegt von '+mbs(e.quota||0)+' ('+pc+' %)'+(per===false?' · nicht vor Aufräumen geschützt':'')); }catch(e){ add('speicher','Speicher der App','info','nicht abfragbar'); }

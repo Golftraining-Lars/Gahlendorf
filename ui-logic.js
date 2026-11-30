@@ -139,5 +139,17 @@
     for(let pass=0;pass<30;pass++){ let ch=false; for(const x of ts){ if(!isOpen(x)||typeof x.due!=='number') continue;
       for(const d of x.deps){ const y=by.get(d); if(isOpen(y)&&typeof y.due==='number'&&y.due>x.due){ x.due=y.due; x.wartet=d; ch=true; } } } if(!ch) break; }
     return ts; }
-  return {propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Abhängigkeits-Prüfungen (seit 1.6.2 hier statt in Spalte J des Renovierungsplans – dort kosteten sie ~6 s je Statusänderung).
+     Liefert {nr: [Hinweis, …]} – gleiche Regeln wie die frühere Tabellenformel. */
+  function depHints(ts){ const by=new Map(); for(const x of ts) by.set(x.nr,(by.get(x.nr)||0)+1); const T=new Map(ts.map(x=>[x.nr,x])); const out={};
+    const open=y=>y&&(y.st==='offen'||y.st==='läuft');
+    for(const x of ts){ const raw=(String(x.dep||'').match(/\d+/g)||[]).map(Number); if(!raw.length) continue; const H=[]; const deps=[...new Set(raw.filter(n=>n!==x.nr))];
+      const bad=raw.filter((n,i)=>n!==x.nr&&(!T.has(n)||raw.indexOf(n)!==i)); if(bad.length) H.push('Abhängigkeit unbekannt oder doppelt eingetragen: Nr. '+[...new Set(bad)].join(', ')+'.');
+      if(x.st==='erledigt'){ const o=deps.filter(n=>open(T.get(n))); if(o.length) H.push('Erledigt, aber Vorgänger noch offen: Nr. '+o.join(', ')+'.'); }
+      else if(x.st!=='entfällt'){ const ent=deps.filter(n=>T.get(n)&&T.get(n).st==='entfällt'); if(ent.length) H.push('Vorgänger Nr. '+ent.join(', ')+' entfällt – Ziel-Nr. eintragen.');
+        if(typeof x.prio==='number'){ const p=deps.filter(n=>T.get(n)&&typeof T.get(n).prio==='number'&&T.get(n).prio>x.prio); if(p.length) H.push('Prio-Regel: Vorgänger Nr. '+p.join(', ')+' ist später eingestuft.'); }
+        if(typeof x.etn==='number'){ const e=deps.filter(n=>{ const y=T.get(n); return open(y)&&typeof y.etn==='number'&&y.etn>x.etn; }); if(e.length) H.push('Etappen-Regel: Vorgänger Nr. '+e.join(', ')+' liegt in einer späteren Etappe.'); } }
+      if(H.length) out[x.nr]=H; }
+    return out; }
+  return {depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

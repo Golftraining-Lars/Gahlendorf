@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.6.2
+- 30.11.2026: **Statusänderungen etwa 3× schneller.** Die Abhängigkeits-Prüfungen aus Spalte J „Hinweise (auto)“ des Renovierungsplans (unbekannte/doppelte Nr., „Erledigt, aber Vorgänger noch offen“, „Vorgänger entfällt“, Prio-Regel, Etappen-Regel) rechnet jetzt die App (`U.depHints`): in der Aufgabe unter „Hinweise“ und in der Systemprüfung („Abhängigkeiten“). Spalte J (Daten 8.82) prüft nur noch Pflichtfelder, doppelte Nr. und Selbstbezug. Messung PC: 10 s → 3,4 s je Statusänderung.
 ## 1.6.1
 - 30.11.2026: **Änderungen gesammelt rechnen.** Eine Statusänderung im Renovierungsplan kostet 10 s (PC) bis 15–70 s (Handy) Rechenzeit – Lars’ 35 Änderungen aus „Überfälliges aufräumen“ stauten sich, bei jedem Neustart begann das Nachrechnen von vorn, gesendet wurde nie. Neu: `Book.applyMany(ops)` + Worker-Befehl `ops` – alle wartenden Änderungen (Start, Neustart, Abgleich, und alles, was während einer laufenden Rechnung getippt wird) laufen in EINEM Rechengang (17 Änderungen ≈ 12 s statt ≈ 170 s). Warnung „langsam“ höchstens alle 5 Min. Haupt-Zeitfresser: Spalte J „Hinweise (auto)“ im Renovierungsplan (≈ 6 von 10 s).
 ## 1.6.0
