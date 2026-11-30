@@ -80,6 +80,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.4.4
+- 30.11.2026: **Update-Hinweis.** Die App prüft beim Start und beim Zurückkehren, ob eine neue Version veröffentlicht ist (Cache-Name in `sw.js`), und zeigt „Neue App-Version … – Jetzt aktualisieren“ (sendet vorher offene Änderungen, leert den App-Cache, lädt neu). Anlass: Lars’ Handy lief nach dem Update noch mit 1.4.0.
 ## 1.4.3
 - 30.11.2026: Werkzeug-Karten mit Filter „bestellt“ (Statusliste der Arbeitsmappe jetzt prüfen/fehlt/bestellt/da).
 ## 1.4.2

@@ -185,7 +185,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.4.3';
+const APP_VERSION='1.4.4';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -996,6 +996,14 @@ $('#srchChip').onclick=()=>go('suche');
 $('#syncChip').onclick=()=>{ if(S.journal.length){ S.forcePush=true; saveNow(); } else pull(true); }; $('#engChip').onclick=()=>toast('Rechenkern: '+S.engine);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pull(); else if(S.dirty||S.journal.length){ S.forcePush=true; saveNow(); } });
 window.addEventListener('online',()=>pull());
+/* Neue App-Version erkennen (Cache-Name in sw.js) und zum Neuladen anbieten – Android hält die App sonst im alten Stand offen */
+async function checkUpdate(){ try{ const t=await (await fetch('sw.js?ts='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/g10-app-([\d.]+)/); if(!m||m[1]===APP_VERSION) return;
+  LOG.info('Update','neue Version '+m[1]+' verfügbar (läuft: '+APP_VERSION+')'); if(document.getElementById('updBar')) return;
+  const d=document.createElement('div'); d.id='updBar'; d.className='toast'; d.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'; d.innerHTML=`<span>Neue App-Version ${esc(m[1])} verfügbar</span><button>Jetzt aktualisieren</button>`;
+  d.querySelector('button').onclick=async()=>{ try{ if(S.journal.length||S.dirty){ S.forcePush=true; await saveNow(); } const rs=await navigator.serviceWorker?.getRegistrations?.(); if(rs) for(const r of rs) await r.update(); const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }catch(_){} location.reload(); };
+  document.body.appendChild(d); }catch(e){ LOG.warn('Update','Prüfung fehlgeschlagen: '+e.message); } }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkUpdate(); });
+setTimeout(checkUpdate,4000);
 /* ============================== Export ============================== */
 async function buildXlsx(){ if(!window.XLSX){ toast('Lade Export-Modul …'); await new Promise((res,rej)=>{ const s=document.createElement('script'); s.src='vendor/xlsx.full.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); }); }
   const wb=XLSX.utils.book_new();
