@@ -185,7 +185,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.4.1';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -194,6 +194,13 @@ const IDB={db:null,
   async set(k,v){ const db=await this.open(); return new Promise((res,rej)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error); }); },
   async del(k){ const db=await this.open(); return new Promise((res)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=()=>res(); }); }
 };
+/* Fehlerlog (detailliert): Fehler, Warnungen und wichtige Schritte – nur auf diesem Gerät (localStorage), max. 300 Einträge */
+const LOG={ add(lvl,area,msg,extra){ try{ const st=(typeof S!=='undefined'&&S)||{}; const e={t:new Date().toISOString(),lvl,area,msg:String(msg==null?'':msg).slice(0,800),x:extra?String(extra).slice(0,3000):undefined,v:APP_VERSION,tab:st.tab,eng:st.engine,sync:st.sync};
+    LS.set('log',U.logPush(LS.get('log',[]),e,300)); if(lvl==='error') LS.set('logNew',(LS.get('logNew',0)||0)+1); if(lvl==='error') console.warn('[LOG]',area,msg,extra||''); }catch(_){} },
+  err(area,e,ctx){ const msg=e&&e.message!=null?((e.name&&e.name!=='Error'?e.name+': ':'')+e.message):String(e); this.add('error',area,msg,[ctx,e&&e.stack].filter(Boolean).join('\n')); },
+  warn(area,msg,ctx){ this.add('warn',area,msg,ctx); }, info(area,msg,ctx){ this.add('info',area,msg,ctx); } };
+window.addEventListener('error',e=>LOG.err('Skript',e.error||e.message,(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')));
+window.addEventListener('unhandledrejection',e=>LOG.err('Promise (unbehandelt)',e.reason||'unbekannt'));
 const LS={ get(k,d){ try{ const v=localStorage.getItem('g10.'+k); return v==null?d:JSON.parse(v);}catch(e){return d} }, set(k,v){ try{localStorage.setItem('g10.'+k,JSON.stringify(v))}catch(e){} } };
 /* ============================== Zustand ============================== */
 const S={texts:null,base:null,photos:{},lastPush:0,forcePush:false,pushT:null,wb:null,by:{},enc:null,sha:'',journal:[],seq:0,engine:'aus',sync:'',tab:LS.get('tab','start'),
@@ -249,10 +256,10 @@ let W=null, wid=0; const waiters={};
 function engineCall(cmd,data){ return new Promise((res,rej)=>{ const id=++wid; waiters[id]={res,rej}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
 function startEngine(){ if(W) W.terminate(); setEngine('lädt'); W=new Worker('engine-worker.js');
   W.onmessage=(e)=>{ const m=e.data; const w=waiters[m.id]; if(!w) return; delete waiters[m.id]; m.ok?w.res(m):w.rej(new Error(m.error)); };
-  W.onerror=(e)=>{ setEngine('Fehler'); console.error(e); };
+  W.onerror=(e)=>{ setEngine('Fehler'); LOG.err('Rechenkern',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); };
   S.engT0=Date.now(); clearInterval(S.engTick); S.engTick=setInterval(engProgress,500);
   return engineCall('init',{texts:S.texts}).then(m=>{ LS.set('engMs',Date.now()-S.engT0); clearInterval(S.engTick); applyChanges(m.changes); setEngine('bereit'); render(); return flushPending(); })
-    .catch(err=>{ clearInterval(S.engTick); setEngine('Fehler'); toast('Rechenkern: '+err.message,6000); }); }
+    .catch(err=>{ clearInterval(S.engTick); setEngine('Fehler'); LOG.err('Rechenkern-Start',err); toast('Rechenkern: '+err.message,6000); }); }
 function setEngine(t){ S.engine=t; engProgress(); }
 /* Startanzeige: Fortschritt nach der Dauer des letzten Starts (geschätzt), dazu vorgemerkte Änderungen */
 function engProgress(){ const el=Date.now()-(S.engT0||Date.now()), est=LS.get('engMs',0);
@@ -274,7 +281,7 @@ async function doOp(op){ if(canSync()&&!S.settings.writeKey){ toast('Dieses Ger�
   if(S.engine!=='bereit'&&S.engine!=='rechnet …'){ S.pendingOps.push(op); engProgress(); return null; }
   return runOp(op); }
 async function runOp(op){ setBusy(1); try{ const m=await engineCall('op',{op}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render(); return m.res; } finally{ setBusy(-1); } }
-async function flushPending(){ while(S.pendingOps.length){ const op=S.pendingOps.shift(); try{ await runOp(op); }catch(e){ toast('Änderung fehlgeschlagen: '+e.message,6000); } } }
+async function flushPending(){ while(S.pendingOps.length){ const op=S.pendingOps.shift(); try{ await runOp(op); }catch(e){ LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung fehlgeschlagen: '+e.message,6000); } } }
 let saveT=null;
 /* Gesendet wird höchstens alle 2 Minuten (sofort beim Verlassen der App und mit „Jetzt abgleichen“).
    Seit 1.1.0 enthält ein Commit nur die geänderten Blätter (eine Datei je Blatt). */
@@ -288,7 +295,7 @@ async function saveNow(){ if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.force
     const wait=PUSH_EVERY-(Date.now()-S.lastPush);
     if(wait>0&&!S.forcePush){ setSync('gespeichert · sendet in '+Math.ceil(wait/60000)+' Min.'); clearTimeout(S.pushT); S.pushT=setTimeout(()=>{ S.forcePush=true; saveNow(); },wait); return; }
     S.forcePush=false; S.lastPush=Date.now(); await push(upto);
-  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); toast('Speichern: '+e.message,6000); console.warn(e); } finally{ S.saving=false; } }
+  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); LOG.err('Speichern/Senden',e,'online='+navigator.onLine+' · warten='+S.journal.length+' · Fotos='+Object.keys(S.photos||{}).length); toast('Speichern: '+e.message,6000); console.warn(e); } finally{ S.saving=false; } }
 /* ============================== Sync über Worker ============================== */
 /* Zustand im Speicher (IndexedDB):
    texts      – aktueller lokaler Stand je Datei (meta.json, sheets/*.json), inkl. ungesendeter Änderungen
@@ -318,14 +325,14 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   const names=files.map(f=>f.path.replace(/^sheets\//,'').replace(/\.json$/,'')).join(', ');
   const body=JSON.stringify({base:S.base.commit,message:'App ('+(S.settings.who||'?')+'): '+names.slice(0,200),files});
   const r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body});
-  if(r.status===409&&attempt<3){ setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
+  if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
   const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
   const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)});
-  S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); setSync(S.journal.length?'geändert':'synchron'); }
+  S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
   await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
-  for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ console.warn('Op nicht anwendbar',op,e); } }
+  for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ LOG.warn('Abgleich','Änderung nicht anwendbar: '+(e.message||e),JSON.stringify(op).slice(0,600)); console.warn('Op nicht anwendbar',op,e); } }
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); setWB(WBCodec.fromTexts(S.texts)); render(); }
 async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest();
     if(S.base&&m.commit===S.base.commit&&!force){ setSync(S.journal.length?'geändert':'synchron'); if(S.journal.length||Object.keys(S.photos).length){ S.forcePush=true; saveNow(); } return; }
@@ -333,7 +340,7 @@ async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft �
     const base=await fetchRemote(m);
     if(S.journal.length){ await rebase(base); if(!noPush) await push(S.seq); }
     else { await adopt(base); S.texts=Object.assign({},base.texts); await IDB.set('texts',S.texts); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
-  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); console.warn(e); } }
+  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
 /* ============================== Navigation ============================== */
 function curKey(){ const t=S.tab; return t==='blatt'?'blatt:'+S.sheetView:t==='bericht'?'bericht:'+S.report:t==='card'?'card:'+S.card:t; }
 function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; LS.set('tab',tab); if(tab==='blatt') S.sheetView=arg||S.sheetView; LS.set('nav',{report:S.report,card:S.card,sheet:S.sheetView});
@@ -342,13 +349,14 @@ function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; LS.set('tab',tab
 function openKey(v){ LS.set('recent',U.pushRecent(LS.get('recent',[]),v,6)); if($('#dlg').open) $('#dlg').close();
   if(v.startsWith('blatt:')){ S.sheetView=v.slice(6); S.gridQ=''; go('blatt'); } else if(v.startsWith('bericht:')){ S.report=v.slice(8); go('bericht'); } else if(v.startsWith('card:')){ S.card=v.slice(5); S.cq=''; go('card'); } else go(v); }
 function areaNav(){ const k=curKey(); const a=U.areaOf(k); const A=U.AREAS[a]; const items=A.items.filter(([key])=>{ const m=key.match(/^(?:blatt|bericht|card):(.+)$/); return !m||sh(m[1]); });
-  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${items.map(([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}</button>`).join('')}</div>`; }
+  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${items.map(([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}</button>`).join('')}</div>`; }
 document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-area]'); if(!b) return; const a=b.dataset.area; const cur=U.areaOf(curKey()); const k=a===cur?U.AREAS[a].home:(LS.get('areaLast:'+a,null)||U.AREAS[a].home); openKey(k); });
 function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const area=U.areaOf(curKey()); document.querySelectorAll('nav.tabs button').forEach(b=>{ const on=b.dataset.area===area; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   const ver=V('Übersicht',2,1); $('#sub').textContent=ver?'· '+ver:'';
   const fab=document.querySelector('.fab'); if(fab) fab.remove();
   const keep=t==='blatt'?document.querySelector('.tablewrap'):null; const st=keep?[keep.scrollTop,keep.scrollLeft]:null;
+  if(t==='log') LS.set('logNew',0);
   v.innerHTML=(t==='suche'?'':areaNav())+(VIEWS[t]||VIEWS.start)();
   if(st){ const k=document.querySelector('.tablewrap'); if(k){ k.scrollTop=st[0]; k.scrollLeft=st[1]; } }
   { const sn=document.querySelector('.subnav'), on=sn&&sn.querySelector('.on'); if(on) sn.scrollLeft=Math.max(0,on.offsetLeft-sn.clientWidth/2+on.offsetWidth/2); }
@@ -646,8 +654,8 @@ VIEWS.einst=()=>{ const s=S.settings; return `<div class="card" style="display:f
    <div class="small muted">Die Excel-Datei enthält alle Blätter mit Formeln und lässt sich in LibreOffice öffnen und als .ods speichern – als Sicherung oder für den Notfall.</div></div>
    <h2>Sicherung</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
    <div class="kv small"><div class="k">Letzte Sicherung (dieses Gerät)</div><div class="v">${esc(LS.get('lastBackup','–'))}</div><div class="k">Automatisch</div><div class="v">sonntags 18:36 als Excel in Dropbox „CLAUDE Gahlendorf/Export“ (dein Rechner muss dafür an sein)</div></div>
-   <button class="btn primary" data-act="backup">Sicherung jetzt erstellen</button>
-   <div class="small muted">Gleicht zuerst ab (alles liegt dann auch im GitHub-Daten-Repo) und erstellt zwei Dateien: <b>Excel</b> (alle Blätter mit Formeln) und <b>JSON</b> (exakte Wiederherstellung über „Arbeitsmappe laden“). Am Handy öffnet sich „Teilen“ – dort z. B. „In Dropbox speichern“ wählen; am Rechner werden die Dateien heruntergeladen.</div></div>`; };
+   <button class="btn primary" data-act="backup">Sicherung jetzt erstellen</button><button class="btn" data-act="mehr" data-k="log">Fehlerlog ansehen${LS.get('logNew',0)?' ('+LS.get('logNew',0)+' neu)':''}</button>
+   <div class="small muted">Gleicht zuerst ab (alles liegt dann auch im GitHub-Daten-Repo) und erstellt zwei Dateien: <b>Excel</b> (alle Blätter mit Formeln) und <b>JSON</b> (exakte Wiederherstellung über „Arbeitsmappe laden“). Danach „Teilen“ antippen (z. B. Dropbox) oder die Dateien einzeln herunterladen.</div></div>`; };
 /* ============================== Eigenleistung ============================== */
 const EL='Eigenleistung';
 VIEWS.eigen=()=>{ if(!sh(EL)) return '<div class="empty">Blatt Eigenleistung fehlt.</div>';
@@ -814,6 +822,17 @@ VIEWS.suche=()=>{ const q=(S.gq2||'').trim(); const ql=q.toLowerCase(); let res=
      +blk('Listen (Haus, Werkzeug, Fristen …)',cards,([n,r])=>cardItem(n,r).replace('<div class="main"',`<div class="main" title="${esc(n)}"`).replace('<div class="t">',`<div class="small muted">${esc(n)}</div><div class="t">`));
     if(!res) res='<div class="empty">Nichts gefunden.</div>'; }
   return `<div class="toolbar"><input type="search" id="gsuche" placeholder="Alles durchsuchen: Aufgaben, Wissen, Kontakte, Listen …" aria-label="Alles durchsuchen" value="${esc(q)}" autofocus></div>${q.length<2?'<div class="small muted" style="margin:4px 2px">Mindestens 2 Zeichen. Nr. einer Aufgabe (z. B. 511) findet sie direkt.</div>':res}`; };
+/* ============================== Fehlerlog ============================== */
+function devInfo(){ return {App:APP_VERSION,Datenversion:V('Übersicht',2,1)||'–',Gerät:S.settings.who||'–',Rechenkern:S.engine,Sync:S.sync+' · '+S.journal.length+' warten',Worker:S.settings.url?S.settings.url.replace(/^https?:\/\//,''):'–','Stand im Repo':((S.base&&S.base.commit)||'–').slice(0,10),Online:String(navigator.onLine),Browser:navigator.userAgent,Erstellt:new Date().toISOString()}; }
+VIEWS.log=()=>{ LS.set('logNew',0); const all=LS.get('log',[]); const f=S.filter.lg||'error'; const L=all.filter(e=>f==='alle'||(f==='error'?e.lvl==='error':e.lvl!=='info')).slice().reverse();
+  const cnt=k=>all.filter(e=>k==='alle'||(k==='error'?e.lvl==='error':e.lvl!=='info')).length; const di=devInfo();
+  const when=t=>{ const d=new Date(t); return d.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'medium'}); };
+  return `<div class="seg toolbar" role="group">${[['error','Fehler'],['warn','Fehler + Warnungen'],['alle','alles (mit Schritten)']].map(([k,l])=>`<button data-act="lgf" data-k="${k}" class="${f===k?'on':''}" aria-pressed="${f===k}">${l} (${cnt(k)})</button>`).join('')}</div>
+   <div class="toolbar"><button class="btn primary" data-act="lgcopy">Log kopieren</button><button class="btn" data-act="lgshare">Als Datei teilen</button><button class="btn danger" data-act="lgclear">Log leeren</button></div>
+   <div class="small muted" style="margin:0 2px 8px">Tipp: Bei Problemen „Log kopieren“ und in den Chat einfügen. Das Log bleibt nur auf diesem Gerät.</div>
+   <div class="list">${L.map(e=>`<details class="box"><summary><span class="pill ${e.lvl==='error'?'überfällig':e.lvl==='warn'?'bald':'ok'}">${e.lvl==='error'?'Fehler':e.lvl==='warn'?'Warnung':'Info'}</span> <span style="flex:1;min-width:0"><b>${esc(e.area)}</b> · ${esc(e.msg)}<br><span class="small muted">${esc(when(e.t))}</span></span></summary>
+     <div class="in small" style="white-space:pre-wrap;overflow-wrap:anywhere">App ${esc(e.v)} · Ansicht ${esc(e.tab||'-')} · Rechenkern ${esc(e.eng||'-')} · Sync ${esc(e.sync||'-')}${e.x?'\n\n'+esc(e.x):''}</div></details>`).join('')||'<div class="empty">Keine Einträge. 👍</div>'}</div>
+   <h2>Gerät</h2><div class="card"><div class="kv small">${Object.keys(di).map(k=>`<div class="k">${esc(k)}</div><div class="v" style="overflow-wrap:anywhere">${esc(di[k])}</div>`).join('')}</div></div>`; };
 /* ============================== Galerie ============================== */
 VIEWS.galerie=()=>{ const L=[]; const fo=S.wb.fotos||{}; Object.keys(fo).sort((a,b)=>b-a).forEach(nr=>fo[nr].forEach(f=>L.push({p:f.path,lab:'Nr. '+nr,nr:Number(nr),date:f.date||''})));
   L.sort((a,b)=>b.p.localeCompare(a.p)); const im=S.wb.images||{}; const L2=[]; Object.keys(im).forEach(n=>im[n].forEach(p=>L2.push({p,lab:n,sheet:n})));
@@ -919,6 +938,11 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='bmon'){ S.bm=Number(a.dataset.m); render(); const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('Posten')); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }
   if(k==='backup'){ backupNow(a); return; }
+  if(k==='lgf'){ S.filter.lg=a.dataset.k; render(); return; }
+  if(k==='lgcopy'){ const t=U.logText(LS.get('log',[]),devInfo()); try{ await navigator.clipboard.writeText(t); toast('Log kopiert – im Chat einfügen',4000); }catch(e){ openDlg('Log',`<textarea style="min-height:60vh;font-size:12px">${esc(t)}</textarea>`); } return; }
+  if(k==='lgshare'){ const t=U.logText(LS.get('log',[]),devInfo()); const f=new File([t],'Gahlendorf_Fehlerlog_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt',{type:'text/plain'});
+    try{ if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:'Gahlendorf Fehlerlog'}); else { const x=document.createElement('a'); x.href=URL.createObjectURL(f); x.download=f.name; document.body.appendChild(x); x.click(); setTimeout(()=>x.remove(),3000); } }catch(e){ if(e.name!=='AbortError'){ LOG.err('Log teilen',e); toast('Teilen nicht möglich: '+e.message,5000); } } return; }
+  if(k==='lgclear'){ if(!a.dataset.sure){ a.dataset.sure=1; a.textContent='Wirklich leeren?'; return; } LS.set('log',[]); LS.set('logNew',0); render(); toast('Log geleert'); return; }
   if(k==='cfilt'){ S.filter['cf:'+S.card]=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='cst'){ e.stopPropagation(); statusPick(a.dataset.s,Number(a.dataset.r)); return; }
   if(k==='wadone'){ e.stopPropagation(); const r=Number(a.dataset.r); const old=V(WA,r,6); await doOp({op:'set',sheet:WA,r,c:6,input:todaySerial()}); toast('Erledigt: '+String(V(WA,r,2)).slice(0,40),6000,['Rückgängig',()=>doOp({op:'set',sheet:WA,r,c:6,input:old})]); return; }
@@ -954,13 +978,13 @@ document.addEventListener('input',e=>{ const id=e.target.id; const deb=(fn)=>{ c
   if(id==='cardq'){ S.cq=e.target.value; deb(()=>{ render(); const q=$('#cardq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
   if(id==='gsuche'){ S.gq2=e.target.value; deb(()=>{ render(); const q=$('#gsuche'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
 });
-document.addEventListener('change',async e=>{ if(e.target.id==='fotoIn'&&e.target.files[0]){ try{ await addFoto(e.target.files[0],e.target.dataset.nr); }catch(err){ toast('Foto: '+err.message,5000); } e.target.value=''; return; }
+document.addEventListener('change',async e=>{ if(e.target.id==='fotoIn'&&e.target.files[0]){ try{ await addFoto(e.target.files[0],e.target.dataset.nr); }catch(err){ LOG.err('Foto',err); toast('Foto: '+err.message,5000); } e.target.value=''; return; }
   if(e.target.id==='hid'){ S.showHidden=e.target.checked; render(); }
   if(e.target.id==='bverm'){ S.filter.bv=e.target.checked; LS.set('filter',S.filter); render(); return; }
   if(e.target.id==='bmon'){ S.bm=Number(e.target.value); render(); return; }
   const fm={f_et:'et',f_gw:'gw',f_au:'au',f_s:'s'}; if(fm[e.target.id]){ S.filter[fm[e.target.id]]=e.target.value; S.fOpen=true; S.lim=300; LS.set('filter',S.filter); render(); return; }
   if(e.target.id==='wthema'||e.target.id==='wtyp'){ S.filter[e.target.id]=e.target.value; S.wlim=200; render(); return; }
-  if(e.target.id==='imp'){ const f=e.target.files[0]; if(!f) return; const wb=JSON.parse(await f.text()); S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; await IDB.set('journal',[]); render(); startEngine(); toast('Arbeitsmappe geladen'); } });
+  if(e.target.id==='imp'){ const f=e.target.files[0]; if(!f) return; let wb; try{ wb=JSON.parse(await f.text()); }catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Datei nicht lesbar: '+err.message,6000); return; } S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; await IDB.set('journal',[]); render(); startEngine(); toast('Arbeitsmappe geladen'); } });
 /* Langer Druck auf den Kreis = Statusauswahl; Tastatur: Enter/Leertaste auf Listeneinträgen */
 let lpT=null;
 document.addEventListener('pointerdown',e=>{ const c=e.target.closest('.check[data-nr]'); if(!c) return; S.longFired=false; clearTimeout(lpT); lpT=setTimeout(()=>{ S.longFired=true; if(navigator.vibrate) try{navigator.vibrate(15);}catch(_){} statusMenu(Number(c.dataset.nr)); },550); });
@@ -982,16 +1006,27 @@ async function buildXlsx(){ if(!window.XLSX){ toast('Lade Export-Modul …'); aw
     ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:Cn}}); XLSX.utils.book_append_sheet(wb,ws,s.name.slice(0,31)); }
   return wb; }
 async function exportXlsx(){ const wb=await buildXlsx(); const ver=V('Übersicht',2,1)||''; XLSX.writeFile(wb,'Fehmarn_'+ver+'_'+new Date().toISOString().slice(0,10)+'.xlsx'); }
-/* Sicherung per Knopfdruck: abgleichen, dann Excel + JSON teilen (Handy) bzw. herunterladen (Rechner) */
-async function backupNow(btn){ try{ if(btn){ btn.disabled=true; btn.textContent='Sicherung läuft …'; }
-  if(canSync()&&S.settings.writeKey&&(S.journal.length||S.dirty)){ S.forcePush=true; await saveNow(); for(let i=0;i<40&&(S.saving||S.journal.length);i++) await new Promise(r=>setTimeout(r,500)); }
-  const ver=V('Übersicht',2,1)||''; const base=U.backupName(new Date(),ver); const wb=await buildXlsx();
-  const x=new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const j=new Blob([JSON.stringify(S.wb)],{type:'application/json'});
-  const files=[new File([x],base+'.xlsx',{type:x.type}),new File([j],base+'.json',{type:'application/json'})];
-  if(navigator.canShare&&navigator.canShare({files})){ try{ await navigator.share({files,title:'Gahlendorf Sicherung',text:base}); }catch(e){ if(e.name==='AbortError'){ toast('Sicherung abgebrochen'); return; } throw e; } }
-  else files.forEach(f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },3000); });
-  const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+base); toast('Sicherung erstellt: '+base,5000); if(S.tab==='einst') render();
- }catch(e){ toast('Sicherung fehlgeschlagen: '+e.message,6000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
+/* Sicherung per Knopfdruck: 1) abgleichen 2) Excel + JSON bauen 3) Dialog: Teilen (eigener Tipp = Nutzer-Geste, sonst verweigert Android mit „Permission denied“) oder Herunterladen */
+async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) btn.textContent=t; };
+  try{ if(btn) btn.disabled=true;
+  if(canSync()&&S.settings.writeKey&&(S.journal.length||S.dirty)){ step('Gleiche ab …'); S.forcePush=true; await saveNow(); for(let i=0;i<40&&(S.saving||S.journal.length);i++) await new Promise(r=>setTimeout(r,500)); if(S.journal.length) LOG.warn('Sicherung','Abgleich nicht vollständig – '+S.journal.length+' Änderung(en) noch nicht gesendet (Sicherung enthält sie trotzdem)'); }
+  step('Erstelle Excel …'); const ver=V('Übersicht',2,1)||''; const base=U.backupName(new Date(),ver); const wb=await buildXlsx();
+  const x=new File([XLSX.write(wb,{type:'array',bookType:'xlsx'})],base+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  step('Erstelle JSON …'); const j=new File([JSON.stringify(S.wb)],base+'.json',{type:'application/json'});
+  S.bkFiles=[x,j]; const mb=f=>(f.size/1048576).toFixed(1).replace('.',',')+' MB';
+  let can=false, why=''; try{ can=!!(navigator.canShare&&navigator.canShare({files:[x]})); if(!navigator.share) why='Teilen wird von diesem Browser nicht unterstützt'; else if(!can) why='Teilen von Excel-Dateien erlaubt dieser Browser nicht'; }catch(e){ why=e.message; }
+  LOG.info('Sicherung','Dateien bereit: '+x.name+' ('+mb(x)+'), '+j.name+' ('+mb(j)+')','Teilen möglich: '+can+(why?' – '+why:'')+' · '+navigator.userAgent);
+  const d=openDlg('Sicherung bereit',`<div class="kv small"><div class="k">Excel</div><div class="v">${esc(x.name)} · ${mb(x)}</div><div class="k">JSON</div><div class="v">${esc(j.name)} · ${mb(j)}</div></div>
+   ${can?'<div class="small muted">„Teilen“ → z. B. <b>Dropbox</b> → Ordner „CLAUDE Gahlendorf/Export“ wählen.</div>':`<div class="banner">${esc(why||'Teilen nicht möglich')} – bitte herunterladen und dann in der Dropbox-App hochladen.</div>`}
+   <div class="menu">${can?'<button class="btn primary" id="bkShare">Teilen (Excel + JSON)</button>':''}<button class="btn ${can?'':'primary'}" id="bkX">Excel herunterladen</button><button class="btn" id="bkJ">JSON herunterladen</button></div>`);
+  const done=how=>{ const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+how+' · '+base); LOG.info('Sicherung','fertig: '+how); };
+  const dl=f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); };
+  const sb=d.querySelector('#bkShare'); if(sb) sb.onclick=async()=>{ try{ let files=S.bkFiles; if(!navigator.canShare({files})){ files=[x]; LOG.warn('Sicherung','JSON nicht teilbar – nur Excel geteilt'); }
+      await navigator.share({files,title:'Gahlendorf Sicherung'}); done('geteilt'); d.close(); toast('Sicherung geteilt',4000); }
+    catch(e){ if(e.name==='AbortError'){ LOG.info('Sicherung','Teilen abgebrochen'); toast('Teilen abgebrochen'); return; } LOG.err('Sicherung teilen',e,navigator.userAgent); toast('Teilen nicht möglich ('+e.message+') – bitte herunterladen',6000); } };
+  d.querySelector('#bkX').onclick=()=>{ try{ dl(x); done('Excel heruntergeladen'); toast('Excel wird heruntergeladen',3000); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
+  d.querySelector('#bkJ').onclick=()=>{ try{ dl(j); done('JSON heruntergeladen'); toast('JSON wird heruntergeladen',3000); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
+ }catch(e){ LOG.err('Sicherung',e); toast('Sicherung fehlgeschlagen: '+e.message+' – Details im Fehlerlog',7000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
 /* ============================== Start ============================== */
 async function boot(){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
