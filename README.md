@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.1
+- 30.11.2026: Arbeitszeit-Schalter nutzt bei 35 Std. den Nettowert aus Budget **Spalte N „bei 35 Std./Woche (netto)“** (in den Daten aus Gehaltsabrechnungen geschätzt); ohne Wert weiter linear 35/40.
 ## 1.7.0
 - 30.11.2026: **Arbeitszeit-Schalter** in Geld → Monatlich: „40 Std./Woche (aktuell)“ / „35 Std./Woche“. Lars’ Gehalt (Budget-Posten Einnahme, Person Lars, „Gehalt“ im Namen) und die Ø-Sonderzahlung werden bei 35 Std. linear mit 35/40 gerechnet (`U.budgetMonth(…,{std})`); Kachel „Unterschied zu 40 Std.“; der Geld-Überblick folgt dem Schalter. Gespeichert je Gerät (wie die anderen Filter); die Blätter Budget/Finanzplan bleiben unverändert.
 ## 1.6.4

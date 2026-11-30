@@ -63,10 +63,10 @@
   function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,groups:[]}; const G=new Map();
     for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
       let v=typeof x.mon==='number'?x.mon:0; if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
-      const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=v*o.std/STD_FULL; // Arbeitszeit-Schalter: Gehalt linear auf o.std Stunden
+      const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=(o.std===35&&typeof x.b35==='number')?x.b35:v*o.std/STD_FULL; // Arbeitszeit-Schalter: Wert aus Budget Spalte N (laut Abrechnung), sonst linear
       const val=x.art==='Einnahme'?v:-v;
       if(x.ruecklage) out.ruecklage+=v; else if(val>0) out.ein+=val; else { out.aus-=val; if(/^Gahlendorf/.test(x.bereich||'')) out.gahl-=val; }
-      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined})); if(!x.ruecklage) g.sum+=val; }
+      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined,stdSrc:std?(o.std===35&&typeof x.b35==='number'?'Abrechnung':'linear'):undefined})); if(!x.ruecklage) g.sum+=val; }
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
   /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
   function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const ks=Object.keys(map).map(Number).filter(x=>x<k); return ks.length?map[Math.max(...ks)]:null; }

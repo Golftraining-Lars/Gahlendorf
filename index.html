@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.7.0';
+const APP_VERSION='1.7.1';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -772,7 +772,7 @@ const BU='Budget';
 const BLISTS={2:['Einnahme','Ausgabe'],3:['Lars','Mio','gemeinsam'],5:['monatlich','jährlich'],9:['Bestand','Vermietung'],10:['Ist','Plan','Schätzung']};
 function budgetRows(){ const n=BU; if(!sh(n)) return []; const h=rowByLabel(n,0,'Bereich'); const out=[]; const num=v=>typeof v==='number'?v:null;
   for(let r=h+1;r<rowsOf(n);r++){ const be=V(n,r,0), po=V(n,r,1); if(!po||!be) continue; const bereich=String(be), posten=String(po);
-    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),schalter:V(n,r,9),status:V(n,r,10),
+    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),b35:num(V(n,r,13)),schalter:V(n,r,9),status:V(n,r,10),
       detail:/\(Detail\)/.test(bereich), verm:/^Gahlendorf (Vermietung|Zimmermieten)/.test(bereich)||V(n,r,9)==='Vermietung', ruecklage:/^Rücklage/.test(posten),
       credit:/FuchsBau/i.test(posten)?'fb':/KfW 124/.test(posten)?'kfw':null}); }
   return out; }
@@ -790,13 +790,13 @@ VIEWS.monat=()=>{ if(!sh(BU)) return '<div class="empty">Blatt Budget fehlt.</di
   const ver=months.slice(0,25).map(mm=>({mm,r:calc(mm)})); const show=ver.filter((x,i)=>i<13||Math.round(x.r.rest)!==Math.round(ver[i-1].r.rest));
   const groups=res.groups.slice().sort((a,b)=>(b.sum>0)-(a.sum>0)||(a.sum>0?b.sum-a.sum:a.sum-b.sum));
   const item=x=>{ const per=x.turnus==='jährlich'&&typeof x.betrag==='number'?` · ${feur(x.betrag)}/Jahr`:''; const rng=[x.ab?'ab '+fdate(x.ab):'',x.bis?'bis '+fdate(x.bis):''].filter(Boolean).join(' ');
-    return `<div class="item" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta">${x.person?`<span class="pill">${esc(x.person)}</span>`:''}${x.status?`<span>${esc(x.status)}</span>`:''}${per?`<span>${esc(per.slice(3))}</span>`:''}${rng?`<span>${esc(rng)}</span>`:''}${x.credit?'<span>Rate dieses Monats</span>':''}${x.std?`<span>auf ${x.std} Std. gerechnet (${x.std}/40)</span>`:''}${x.ruecklage?'<span>bleibt auf dem Konto</span>':''}</div></div><div class="bval">${sgn(x.val)}</div></div>`; };
+    return `<div class="item" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta">${x.person?`<span class="pill">${esc(x.person)}</span>`:''}${x.status?`<span>${esc(x.status)}</span>`:''}${per?`<span>${esc(per.slice(3))}</span>`:''}${rng?`<span>${esc(rng)}</span>`:''}${x.credit?'<span>Rate dieses Monats</span>':''}${x.std?`<span>${x.stdSrc==='Abrechnung'?`bei ${x.std} Std. laut Abrechnung (SCHÄTZUNG)`:`auf ${x.std} Std. gerechnet (${x.std}/40)`}</span>`:''}${x.ruecklage?'<span>bleibt auf dem Konto</span>':''}</div></div><div class="bval">${sgn(x.val)}</div></div>`; };
   return `${banner()}
   <div class="seg toolbar" role="group" aria-label="Wer trägt die Kosten?">${[['allein','Ich trage alles'],['gemeinsam','Gemeinsam mit Mio']].map(([k,l])=>`<button data-act="bseg" data-k="${k}" class="${scen===k?'on':''}" aria-pressed="${scen===k}">${l}</button>`).join('')}</div>
   <div class="toolbar"><select id="bmon" aria-label="Monat">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mlab(x)}</option>`).join('')}</select>
    <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="bverm" ${verm?'checked':''}> Zimmervermietung Gahlendorf einrechnen</label></div>
   <div class="seg toolbar" role="group" aria-label="Arbeitszeit">${[[40,'40 Std./Woche (aktuell)'],[35,'35 Std./Woche']].map(([k,l])=>`<button data-act="bstd" data-k="${k}" class="${std===k?'on':''}" aria-pressed="${std===k}">${l}</button>`).join('')}</div>
-  ${std!==40?`<div class="small muted" style="margin:0 2px 8px">Gehalt (und Ø Sonderzahlung) linear auf 35/40 gerechnet – SCHÄTZUNG: netto sinkt bei deinem Gehalt etwa im gleichen Verhältnis (Steuer-Progression und Rentenbeitragsgrenze gleichen sich ungefähr aus).</div>`:''}
+  ${std!==40?`<div class="small muted" style="margin:0 2px 8px">Gehalt bei 35 Std. laut Budget Spalte N (aus den Gehaltsabrechnungen geschätzt – SCHÄTZUNG; ohne Wert linear 35/40); Ø Sonderzahlung linear 35/40.</div>`:''}
   <div class="grid2">${kpi('Einnahmen '+mlab(m),res.ein)}${kpi('Ausgaben',-res.aus)}${kpi('davon Gahlendorf',-res.gahl)}${kpi('Rest pro Monat',res.rest)}
    ${kpi('Rest mit Ø Sonderzahlung (+'+feur(sz)+')',res.rest+sz)}${kpi('Rest nach Rücklage ('+feur(res.ruecklage)+')',res.rest-res.ruecklage)}${full?kpi('Unterschied zu 40 Std.',res.rest-full.rest):''}</div>
   <div class="small muted" style="margin:6px 2px 0">${scen==='allein'?'Nur deine Posten – Einnahmen und Ausgaben von Mio sind nicht enthalten, gemeinsame Posten trägst du ganz.':'Ein Haushaltstopf: alle Einnahmen und Ausgaben von dir und Mio.'} Kredite Gahlendorf mit der Rate des gewählten Monats. Regelmäßiger Monat ohne Einmalzahlungen.</div>
