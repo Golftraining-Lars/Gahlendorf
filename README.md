@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.6.4
+- 30.11.2026: **Nur ein Abgleich gleichzeitig.** Gerätelog 15:04: Holen (beim Zurückkehren) und Senden (nach Konflikt) liefen parallel, jeder setzte den Rechenkern neu auf → „Rechenkern neu gestartet“ als Sendefehler. Neu: `withSync` – Speichern/Senden, Holen/Neu-Aufsetzen und Log-Senden warten aufeinander; innere Aufrufe (Holen aus dem Senden heraus) laufen ohne erneutes Warten.
 ## 1.6.3
 - 30.11.2026: **Wichtige Korrektur Sync.** Lief beim Start noch das Nachrechnen alter Änderungen, während die App einen neueren Repo-Stand holte, konnte ein Zwischenstand vom ALTEN Repo-Stand gesendet werden und neuere Repo-Änderungen überschreiben (passiert am 30.11. 14:55: Daten 8.81 – Wissensspeicher W1492 und Versionsnummer – überschrieben, Lars’ Änderungen kamen vollständig an). Neu: `textsBase`/`engBase` merken, von welchem Repo-Commit lokaler Stand und Rechenkern stammen; ein Schnappschuss aus einem Kern mit altem Stand wird verworfen, gesendet wird nur, wenn der lokale Stand zur Repo-Basis passt (sonst erst neu abgleichen).
 ## 1.6.2

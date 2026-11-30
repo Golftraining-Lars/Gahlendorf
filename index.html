@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.6.3';
+const APP_VERSION='1.6.4';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -325,7 +325,10 @@ let saveT=null;
 const PUSH_EVERY=120000;
 function markDirty(){ S.dirty=true; setSync('geändert'); clearTimeout(saveT); saveT=setTimeout(saveNow,3500); }
 async function snapshotTexts(){ const m=await engineCall('snapshot',{meta:{exported:new Date().toISOString(),editedBy:S.settings.who}}); return m.texts; }
-async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(saveNow,2500); return; } if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; const upto=S.seq;
+/* Immer nur EIN Abgleich gleichzeitig (seit 1.6.4): Speichern/Senden, Holen/Neu-Aufsetzen und Log-Senden teilen sich S.syncBusy.
+   Innere Aufrufe (Holen aus dem Senden heraus und umgekehrt) laufen ohne erneutes Warten. */
+async function withSync(fn){ while(S.syncBusy) await new Promise(r=>setTimeout(r,400)); S.syncBusy=true; try{ return await fn(); } finally{ S.syncBusy=false; } }
+async function saveNow(){ if(S.logUp||S.syncBusy){ clearTimeout(saveT); saveT=setTimeout(saveNow,2500); return; } if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; S.syncBusy=true; const upto=S.seq;
   try{ if(S.dirty){ const ss=S.postedSeq||0, eb=S.engBase; const snap=await snapshotTexts(); if(eb!==S.textsBase){ LOG.warn('Speichern','Zwischenstand verworfen – inzwischen neuer Repo-Stand geladen',String(eb).slice(0,10)+' ≠ '+String(S.textsBase).slice(0,10)); return; } S.texts=snap; await IDB.set('texts',S.texts); S.snapSeq=Math.max(S.snapSeq||0,ss); await IDB.set('snapSeq',S.snapSeq); S.dirty=false; }
     if(!canSync()){ setSync('lokal'); return; }
     if(!S.journal.length&&!Object.keys(S.photos).length){ setSync('synchron'); return; }
@@ -334,7 +337,7 @@ async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(sav
     S.forcePush=false; S.lastPush=Date.now(); await push(upto);
   }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); S.retryN=(S.retryN||0)+1; const d=U.retryDelay(S.retryN-1); clearTimeout(S.retryT); S.retryT=setTimeout(()=>{ S.forcePush=true; saveNow(); },d);
     LOG.err('Speichern/Senden',e,'online='+navigator.onLine+' · warten='+S.journal.length+' · Fotos='+Object.keys(S.photos||{}).length+' · Versuch '+S.retryN+', nächster in '+Math.round(d/1000)+' s');
-    toast(U.errText(e.message)+' (neuer Versuch in '+(d<60000?Math.round(d/1000)+' s':Math.round(d/60000)+' Min.')+')',8000); console.warn(e); } finally{ S.saving=false; } }
+    toast(U.errText(e.message)+' (neuer Versuch in '+(d<60000?Math.round(d/1000)+' s':Math.round(d/60000)+' Min.')+')',8000); console.warn(e); } finally{ S.saving=false; S.syncBusy=false; } }
 /* ============================== Sync über Worker ============================== */
 /* Zustand im Speicher (IndexedDB):
    texts      – aktueller lokaler Stand je Datei (meta.json, sheets/*.json), inkl. ungesendeter Änderungen
@@ -365,7 +368,7 @@ async function fetchRemote(m){ const texts={}; const old=S.base||{shas:{},texts:
 async function setTB(c){ S.textsBase=c||null; await IDB.set('textsBase',S.textsBase); }
 async function adopt(base){ S.base=base; await IDB.set('base',base); }
 async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){ setSync('nur lesen'); return; }
-  if(S.base&&S.textsBase!==S.base.commit){ if(attempt>=3) throw new Error('Lokaler Stand passt nicht zum Repo-Stand – bitte App neu öffnen'); LOG.warn('Sync','Senden angehalten: lokaler Stand stammt von '+String(S.textsBase).slice(0,10)+', Repo-Basis ist '+String(S.base.commit).slice(0,10)+' – gleiche neu ab'); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
+  if(S.base&&S.textsBase!==S.base.commit){ if(attempt>=3) throw new Error('Lokaler Stand passt nicht zum Repo-Stand – bitte App neu öffnen'); LOG.warn('Sync','Senden angehalten: lokaler Stand stammt von '+String(S.textsBase).slice(0,10)+', Repo-Basis ist '+String(S.base.commit).slice(0,10)+' – gleiche neu ab'); setSync('gleicht ab …'); await pull(true,true,true); return push(S.seq,attempt+1); }
   setSync('sendet …');
   const files=[]; for(const p in S.texts){ if(S.base.texts[p]!==S.texts[p]) files.push({path:p,text:S.texts[p]}); }
   for(const p in S.photos) files.push({path:p,base64:S.photos[p]});
@@ -376,7 +379,7 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   let r; try{ r=await fetchT(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body},90000,'Senden'); }
   catch(e){ throw new Error('Senden: '+(/Zeitüberschreitung/.test(e.message)?e.message:'Worker nicht erreichbar ('+(e.message||e)+')')+' · '+(body.length/1048576).toFixed(1)+' MB, online='+navigator.onLine); }
   if(r.status!==200&&r.status!==409) LOG.warn('Sync','Senden: HTTP '+r.status,'Dateien: '+names.slice(0,300)+' · '+(body.length/1024).toFixed(0)+' KB · '+(Date.now()-t0)+' ms');
-  if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
+  if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true,true); return push(S.seq,attempt+1); }
   const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error((j.error||'Fehler')+' (HTTP '+r.status+')');
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
   const prevTB=S.textsBase; const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)}); await setTB(j.commit); if(S.engBase===prevTB) S.engBase=j.commit;
@@ -387,7 +390,7 @@ async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete O
   const bad=[]; if(S.journal.length){ const m=await engineCall('ops',{ops:S.journal}); (m.res||[]).forEach((x,i)=>{ if(!x.ok){ const op=S.journal[i]; bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+x.error,JSON.stringify(op).slice(0,600)); } }); } // ein Rechengang für alle
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=S.postedSeq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),S.snapSeq||0); await IDB.set('snapSeq',S.snapSeq); setWB(WBCodec.fromTexts(S.texts)); render();
   if(bad.length){ LOG.err('Abgleich',bad.length+' Änderung(en) passten nicht mehr auf den neuen Stand und wurden nicht übernommen',bad.map(o=>JSON.stringify(o).slice(0,300)).join('\n')); toast(bad.length+' Änderung(en) konnten nach dem Abgleich nicht übernommen werden (Zeile inzwischen geändert) – Details im Fehlerlog',10000); } }
-async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest(); LS.set('lastPullOk',Date.now()); S.remoteCommit=m.commit;
+async function pull(force,noPush,inner){ if(!canSync()) return; if(!inner) return withSync(()=>pull(force,noPush,true)); try{ setSync('prüft …'); const m=await manifest(); LS.set('lastPullOk',Date.now()); S.remoteCommit=m.commit;
     if(S.base&&m.commit===S.base.commit&&!force){ setSync(S.journal.length?'geändert':'synchron'); if(S.journal.length||Object.keys(S.photos).length){ S.forcePush=true; saveNow(); } return; }
     if(S.base&&m.commit===S.base.commit&&force&&!S.journal.length){ setSync('synchron'); return; }
     const base=await fetchRemote(m);
@@ -913,16 +916,16 @@ function devInfo(){ return {App:APP_VERSION,Datenversion:(S.wb&&V('Übersicht',2
 function logPayload(force){ const all=LS.get('log',[]); if(!all.length) return null; const last=all[all.length-1].t; const since=LS.get('logUpT','');
   if(!force){ if(last===since) return null; const fresh=all.some(e=>e.t>since&&e.lvl!=='info'); const stale=Date.now()-(LS.get('logUpAt',0)||0)>864e5; if(!fresh&&!stale) return null; }
   const info=Object.assign(devInfo(),{'Log an Claude':'diese Übertragung'}); return {last,file:{path:U.logPath(DEV),text:JSON.stringify(U.logFile(all,info,HEALTH.last||[]),null,1)}}; }
-async function logUpload(why,force){ if(!canSync()||!S.settings.writeKey||!S.base||!navigator.onLine||S.saving||S.logUp) return false;
+async function logUpload(why,force){ if(!canSync()||!S.settings.writeKey||!S.base||!navigator.onLine||S.saving||S.logUp||S.syncBusy) return false;
   if(!force){ const since=LS.get('logUpT',''); if(!LS.get('log',[]).some(e=>e.t>since&&e.lvl!=='info')) return false; }
-  const lg=logPayload(force); if(!lg) return false; S.logUp=true; const base=S.base.commit;
+  const lg=logPayload(force); if(!lg) return false; S.logUp=true; S.syncBusy=true; const base=S.base.commit;
   try{ const body=JSON.stringify({base,message:'App-Log ('+(S.settings.who||'?')+', Gerät '+DEV+'): '+why,files:[lg.file]});
     const r=await fetchT(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body},45000,'Log senden');
     if(r.status===409){ S.logUpErr='Repo hatte neuen Stand – nächster Versuch nach dem Abgleich'; return false; }
     const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
     if(S.base&&S.base.commit===base){ S.base.commit=j.commit; await adopt(S.base); if(S.textsBase===base) await setTB(j.commit); if(S.engBase===base) S.engBase=j.commit; }
     LS.set('logUpT',lg.last); LS.set('logUpAt',Date.now()); S.logUpErr=''; return true;
-  }catch(e){ S.logUpErr=e.message||String(e); return false; } finally{ S.logUp=false; } }
+  }catch(e){ S.logUpErr=e.message||String(e); return false; } finally{ S.logUp=false; S.syncBusy=false; } }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') logUpload('App verlassen'); });
 /* ============================== Systemprüfung ============================== */
 /* Prüft laufend (nach Start, alle 10 Min., beim Zurückkehren) und ausführlich in der Ansicht „Systemprüfung“.
