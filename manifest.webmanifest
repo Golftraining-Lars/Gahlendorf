@@ -1,7 +1,7 @@
 {
-  "name": "Gahlendorf 10",
+  "name": "Gahlendorf",
   "short_name": "Gahlendorf",
-  "description": "Renovierung, Kosten, Finanzen und Wissen zu Gahlendorf 10 – Nachfolger der Arbeitsmappe Fehmarn.ods",
+  "description": "Renovierung, Kosten, Finanzen und Wissen zu Gahlendorf – Nachfolger der Arbeitsmappe Fehmarn.ods",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

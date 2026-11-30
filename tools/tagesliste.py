@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt die Tagesliste Gahlendorf 10 als HTML-Seite aus workbook.json (Daten-Repo).
+"""Erzeugt die Tagesliste Gahlendorf als HTML-Seite aus workbook.json (Daten-Repo).
 Nachfolger von tagesliste_generator.py (las früher Fehmarn.ods) – Layout und Logik unverändert.
 Aufruf: python3 tools/tagesliste.py <Daten-Ordner (meta.json + sheets/) | workbook.json> <ausgabe.html> [YYYY-MM-DD]
 Benötigt pandas. Liest die gespeicherten Werte (die App bzw. wbcli.js rechnen sie bei jedem Speichern neu)."""
@@ -103,7 +103,7 @@ termine = ''.join(f'<li><span class="date">{WT[r.d.weekday()][:2]} {fd(r.d)}</sp
 wart = ''.join(f'<li class="{"warn" if "überfällig" in str(r[9]) else "soon"}"><span class="nr">{e(r[0])}</span><span class="t">{e(clean(r[2]))}{("<br><small>" + e(short(clean(r[12]),220)) + "</small>") if clean(r[12]) else ""}</span><span class="tag">{e(r[9])}</span></li>' for _, r in wa.iterrows()) or '<li class="empty">Alles im grünen Bereich.</li>'
 ents = ''.join(f'<li><b>{e(r[1])}</b> – {e(short(r[2],140))}</li>' for _, r in en.head(3).iterrows())
 
-page = f'''<title>Tagesliste Gahlendorf 10</title>
+page = f'''<title>Tagesliste Gahlendorf</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
@@ -150,10 +150,10 @@ footer{{color:var(--muted);font-size:13px}}
 </style>
 <div class="wrap">
 <header>
-<div class="eyebrow">Gahlendorf 10 · Tagesliste</div>
+<div class="eyebrow">Gahlendorf · Tagesliste</div>
 <h1>{WT[today.weekday()]}, {today.strftime('%d.%m.%Y')}</h1>
 <div class="stats"><span class="stat r">{len(hd)} mit Termin heute</span><span class="stat r">{len(od)} überfällig · davon {p1o} Prio 1</span><span class="stat">{len(wk)} fällig in 7 Tagen · {p1w} Prio 1</span><span class="stat">{len(fr)} Termine</span></div>
-<p class="hint">Abhaken merkt sich nur dieses Gerät. Status ändern: in der App Gahlendorf 10 (golftraining-lars.github.io/Gahlendorf) oder Claude im Tagesliste-Chat sagen.</p>
+<p class="hint">Abhaken merkt sich nur dieses Gerät. Status ändern: in der App Gahlendorf (golftraining-lars.github.io/Gahlendorf) oder Claude im Tagesliste-Chat sagen.</p>
 </header>
 <section><h2>Termine &amp; Fristen</h2><p class="sub">nächste 7 Tage</p><ul class="plain">{termine}</ul></section>
 {block('Heute (fester Termin)', hdr, 'Aufgaben mit eigenem Termin heute', split=40) if len(hd) else ''}

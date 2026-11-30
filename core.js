@@ -4,9 +4,9 @@
    ausgeführt, im Journal gespeichert und bei einem Sync-Konflikt auf die frische
    Fassung erneut angewandt. */
 (function(root,f){ if(typeof module==='object'&&module.exports) module.exports=f(require('./engine.js'),require('./wbcodec.js')); else root.GCore=f(root.GEngine,root.WBCodec); })(typeof self!=='undefined'?self:this,function(E,C){
-  const VERSION='1.5.0';
+  const VERSION='1.6.0';
   // Schlüsselspalten: Zeilen werden über ihre ID gefunden, nicht über die Position
-  const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Kosten':null};
+  const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Regelmäßige Wartung':0,'Kosten':null};
   const toHF=v=>{ if(typeof v==='string'){ if(v[0]==='=') return v; return "'"+(v[0]==="'"?v.slice(1):v); } return v===undefined?null:v; };
   const fromHF=v=>{ if(typeof v==='string'&&v[0]==="'") { const s=v.slice(1); return (s[0]==='='||s[0]==="'")?"'"+s:s; } return v===undefined?null:v; };
   const plainVal=v=>{ if(v&&typeof v==='object'){ if('value' in v&&'type' in v) return {e:v.value}; } return v===undefined?null:v; };
@@ -35,7 +35,14 @@
     isDateCell(sheet,r,c){ if((DATECOLS[sheet]||[]).includes(c)) return true; const s=this.wb.sheets[this.idx[sheet]]; const fi=s&&s.fmt&&s.fmt[r+','+c]; return fi!=null&&/yy|dd/i.test(this.wb.fmts[fi]||''); }
     lv(sheet,r,c,v){ return typeof v==='number'&&v>20000&&v<80000&&this.isDateCell(sheet,r,c)?dstr(v):short(v); }
     // ---------- Operationen ----------
-    resolveRow(op){ if(op.key!==undefined&&op.key!==null&&KEYS[op.sheet]!=null){ const r=this.findRow(op.sheet,KEYS[op.sheet],op.key); if(r>=0) return r; } return op.r; }
+    resolveRow(op){ let r=op.r; if(op.key!==undefined&&op.key!==null&&KEYS[op.sheet]!=null){ const k=this.findRow(op.sheet,KEYS[op.sheet],op.key); if(k>=0) r=k; }
+      // Fingerabdruck (seit 1.6.0): {c, v} = Inhalt einer Kennspalte beim Erfassen der Änderung. Hat sich die Zeile inzwischen verschoben
+      // (z. B. ein Chat hat Zeilen eingefügt), wird sie über diesen Inhalt wiedergefunden – sonst lieber Fehler als falsche Zeile.
+      if(op.match&&op.match.v!=null&&op.match.v!==''){ const m=op.match; const cur=v=>v==null?'':String(v);
+        if(r==null||cur(this.value(op.sheet,r,m.c))!==String(m.v)){ const h=this.height(op.sheet); let best=-1;
+          for(let i=0;i<h;i++) if(cur(this.value(op.sheet,i,m.c))===String(m.v)&&(best<0||Math.abs(i-(r||0))<Math.abs(best-(r||0)))) best=i;
+          if(best<0) throw new Error('Zeile „'+String(m.v).slice(0,50)+'“ in '+op.sheet+' nicht mehr gefunden'); r=best; } }
+      return r; }
     apply(op){
       switch(op.op){
         case 'set': { const r=this.resolveRow(op); const old=this.input(op.sheet,r,op.c); if(op.log!==false) this.logRow(); if(op.log!==false) this._logR--;
@@ -47,6 +54,11 @@
           this.batch(()=>{ const parts=[]; for(const c in op.cells){ this.setRaw(op.sheet,r,Number(c),op.cells[c]); parts.push(C.colStr(Number(c))+(r+1)+': '+this.lv(op.sheet,r,Number(c),olds[c])+' → '+this.lv(op.sheet,r,Number(c),op.cells[c])); }
             if(op.log!==false) this.log(op.sheet+(op.key!=null?' (Nr. '+op.key+')':'')+' '+parts.join('; '),op.key,op.who); });
           return {r}; }
+        case 'bulk': { // Sammelaktion: viele Zeilen eines Blattes in EINEM Rechengang (rows:[{key|r, match?, cells}]), ein Protokolleintrag
+          const rs=op.rows.map(x=>({r:this.resolveRow(Object.assign({sheet:op.sheet},x)),cells:x.cells,key:x.key})); this.logRow(); this._logR--;
+          this.batch(()=>{ for(const x of rs) for(const c in x.cells) this.setRaw(op.sheet,x.r,Number(c),x.cells[c]);
+            if(op.log!==false) this.log(op.sheet+': Sammelaktion – '+(op.what||'')+' ('+rs.length+' Zeilen: '+rs.map(x=>x.key!=null?x.key:x.r+1).slice(0,40).join(', ')+(rs.length>40?' …':'')+')',null,op.who); });
+          return {n:rs.length}; }
         case 'version': { // Versionspflege wie bisher (Übersicht B3/C3, Legende A1, Arbeitsweise B12, Stand der Dinge A1)
           const old=String(this.value('Übersicht',2,1)||''); const nv=op.to; const by=op.by||'Renovierungsplan-Chat'; const d=op.date||today();
           const pre=[['Legende',0,0],['Stand der Dinge',0,0]].map(([sh,r,c])=>[sh,r,c,this.input(sh,r,c)]);

@@ -1,6 +1,6 @@
-# Gahlendorf 10 – App
+# Gahlendorf – App
 
-Progressive Web App für Renovierung, Kosten, Finanzen und Wissen rund um Gahlendorf 10 (Fehmarn).
+Progressive Web App für Renovierung, Kosten, Finanzen und Wissen rund um Gahlendorf.
 **Seit 24.11.2026 ersetzt sie die Arbeitsmappe `Fehmarn.ods`** (letzte ODS-Version 8.12, Entscheidung Lars).
 
 - **App (dieses Repo, öffentlich):** nur Code, keine Daten. Läuft über GitHub Pages.
@@ -36,12 +36,13 @@ Jede Änderung ist eine Operation. Sie wird lokal ausgeführt, im Journal gespei
 
 | Operation | Felder | Wirkung |
 |---|---|---|
-| `set` | `sheet, key\|r, c, input` | eine Zelle; Protokolleintrag (außer `log:false`) |
-| `sets` | `sheet, key\|r, cells:{Spalte:Wert}` | mehrere Zellen einer Zeile in einem Rechengang, ein Protokolleintrag |
+| `set` | `sheet, key\|r, match, c, input` | eine Zelle; Protokolleintrag (außer `log:false`) |
+| `sets` | `sheet, key\|r, match, cells:{Spalte:Wert}` | mehrere Zellen einer Zeile in einem Rechengang, ein Protokolleintrag |
 | `task` | `fields:{B:…, D:…, F:…, Z:Datum …}` | neue Aufgabe im Renovierungsplan: letzte Aufgabenzeile mit Formeln kopieren, H N P AD Z Y W leeren, C=offen, T=beide, O=Lars, nächste freie Nr. |
 | `ws` | `fields:{inhalt, nr, thema, typ, quelle, status, aufgabe}` | neuer Wissensspeicher-Eintrag mit nächster W-Nummer und heutigem Datum |
 | `row` | `sheet, col, fields:{Spalte:Wert}, copyFormulas` | neue Zeile am Blattende (z. B. Kontakte) |
 | `foto` | `nr, path, date` | Foto zu einer Aufgabe (Datei `bilder/aufgaben/<nr>-<zeit>.jpg`, Liste in `meta.json` → `fotos`) |
+| `bulk` | `sheet, rows:[{key\|r, match, cells}], what` | Sammelaktion: viele Zeilen in einem Rechengang, ein Protokolleintrag (z. B. überfällige Aufgaben verschieben) |
 | `version` | `to, date, by` | Versionspflege wie bisher: Übersicht B3/C3, Legende A1, Arbeitsweise B12, Stand der Dinge A1 |
 
 Jede Operation schreibt ins Blatt **Aenderungsprotokoll** (`[Lars] …`, `[Mio] …`, `[Renovierungsplan-Chat] …`).
@@ -83,6 +84,10 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.6.0
+- 30.11.2026: **Audit umgesetzt (Robustheit).** Senden/Abrufen mit Zeitlimit (`fetchT`, 45–90 s) – kein ewiges „sendet …“ mehr. Nach einem Sendefehler **automatische Wiederholung** (30 s, 2, 5, 15 Min.) und beim Zurückkehren in die App. **Rechenkern-Wächter:** Zeitlimit je Aufruf, bei Hängen/Absturz Neustart und erneutes Anwenden der noch nicht gesicherten Änderungen (`snapSeq` = bis wohin `texts` gesichert ist; seq darüber wird nachgeholt – auch beim nächsten Start, falls die App direkt nach einer Änderung geschlossen wurde). **Fingerabdruck** für Änderungen per Zeilennummer (`match:{c,v}` in `set`/`sets`/`bulk`): nach einem Konflikt wird die Zeile über ihren Inhalt wiedergefunden, sonst Fehler statt falscher Zeile; nicht übernommene Änderungen werden gemeldet. Fehlermeldungen in **Klartext** mit nächstem Schritt (`U.errText`). „Arbeitsmappe laden“ prüft den Inhalt und fragt, bevor ungesendete Änderungen verworfen werden. Systemprüfung: zählt nur Fehler der laufenden Version, erkennt „sendet/rechnet“ länger als 2 Min.; voller Einstellungsspeicher, nicht ladbare Fotos und Service-Worker-Fehler werden gemeldet statt verschluckt. Fehlerlog wird nur noch bei neuen Warnungen/Fehlern (oder 1×/Tag) mitgesendet.
+- **Bedienung:** Unterleiste je Bereich mit 4–6 Hauptpunkten + „Weitere (n)“, 44 px hoch. Tagesliste: Block **„Diese Woche“** (Termine, Zahlungen & Kredit 30 Tage mit Auszahlungsstand, „Warten auf Antwort / nachfragen“) und Sammelaktion **„Viele auf einmal verschieben“** (neue Operation `bulk`, ein Rechengang, mit Rückgängig). **Suche:** exakte Nr. zuerst, offene vor erledigten, „alle zeigen“, Eingabefeld sofort aktiv, durchsucht jetzt auch Kostenplan, Einkaufsliste und Budget. **Schrittfolge:** eine Aufgabe ist frühestens fällig, wenn ihre offenen Voraussetzungen fällig sind (`U.propagateDue`, Hinweis „wartet auf Nr. …“). Entscheidungen zeigen das Statusdetail (Spalte G). Datenstand in deutschem Format; Titel „Gahlendorf“ (Adresse aus dem öffentlichen Repo entfernt).
+- **wbcli** rechnet `FIXED`/`TEXT` jetzt wie die App deutsch („3.888 €“ statt „3,888 €“) – vorher schrieb jeder Wechsel zwischen App und Chat mehrere Blätter nur wegen des Zahlenformats neu. tests.js: Datenabgleich mit echtem Heute und deutschem Format.
 ## 1.5.0
 - 30.11.2026: **Ursache „Permission denied“ beim Teilen gefunden:** Chrome/Android teilt nur Text, CSV, PDF, Bilder, Audio und Video – `.xlsx`, `.json`, `.gz` werden immer abgelehnt, obwohl `navigator.canShare()` „ja“ meldet (Chromium `share_service_impl.cc`). Neu: Sicherung **speichert** Excel und gepackte Daten (Ordner „Download“), **teilen** nur noch die Daten als Textdatei `…_Daten.txt` (lässt sich über „Arbeitsmappe laden“ wieder einlesen). Prüfung über `U.shareAllowed` statt `canShare`.
 - **Systemprüfung** (Wissen → Systemprüfung): App-Version, Offline-Modus, Rechenkern (Startdauer), Arbeitsmappe (Pflichtblätter), Datenversion, Formelfehler, Monatsrechnung plausibel (13 Monate × 2 Szenarien), Abgleich (wartende Änderungen + Alter), zuletzt geholt/gesendet, Schreibrecht, Internet, Speicherplatz, Einstellungs- und Datenspeicher (Schreib-/Lesetest), App-Cache, Worker-Antwortzeit, Stand im Repo, Sicherung, Teilen. Läuft auch im Hintergrund (nach Start, alle 10 Min., beim Zurückkehren); Wechsel auf Warnung/Fehler → Fehlerlog, Fehler → roter Punkt auf „Wissen“.

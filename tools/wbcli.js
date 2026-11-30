@@ -14,6 +14,7 @@
    node tools/wbcli.js serial  24.11.2026                                        (Datum → Zahl für Datumszellen)          */
 const fs=require('fs'), path=require('path');
 const G=require('../core.js'), C=require('../wbcodec.js');
+require('../engine.js').setFixedLocale('de-DE'); // wie die App (engine-worker.js) – sonst „3,888 €“ statt „3.888 €“ und unnötige Unterschiede in jedem Commit
 const [,,cmd,file,...rest]=process.argv;
 if(cmd==='serial'&&file){ const [d,m,y]=file.split('.').map(Number); console.log(Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5)); process.exit(0); }
 if(!cmd||!file){ console.log(fs.readFileSync(__filename,'utf8').split('*/')[0]); process.exit(1); }

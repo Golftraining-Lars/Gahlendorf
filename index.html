@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gahlendorf 10</title>
+<title>Gahlendorf</title>
 <meta name="theme-color" content="#1f5f67">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 /* =====================================================================
-   Gahlendorf 10 – PWA (ersetzt seit Nov. 2026 die Arbeitsmappe Fehmarn.ods)
+   Gahlendorf – PWA (ersetzt seit Nov. 2026 die Arbeitsmappe Fehmarn.ods)
    Doku: siehe Block DEVDOCS am Ende dieser Datei.
    ===================================================================== */
 :root{
@@ -71,7 +71,9 @@ h2:first-child{margin-top:4px}
 .check:hover{border-color:var(--ok)} .check svg{width:16px;height:16px;opacity:0} .check:hover svg{opacity:.5}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .seg{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;max-width:100%}
-.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;min-height:40px;font-size:13.5px;white-space:nowrap;cursor:pointer}
+/* größere Tippfläche ohne größere Optik (Abhaken, Häkchen) */
+.check,.chk{position:relative}.check::after,.chk::after{content:"";position:absolute;inset:-9px}
 .seg button.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 input[type=search],input[type=text],input[type=number],input[type=date],input[type=url],input[type=password],select,textarea{
   width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 11px;min-width:0}
@@ -153,7 +155,8 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .menu{display:flex;flex-direction:column;gap:8px} .menu .btn{text-align:left;padding:12px 14px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .subnav{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 12px;padding:2px 2px 4px;scrollbar-width:none} .subnav::-webkit-scrollbar{display:none}
-.subnav button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg,inherit);border-radius:999px;padding:7px 13px;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.subnav button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg,inherit);border-radius:999px;padding:7px 14px;min-height:44px;font-size:14px;white-space:nowrap;cursor:pointer}
+.subnav.wrap{flex-wrap:wrap;overflow:visible;margin-top:-6px}.subnav button.more{border-style:dashed}
 .subnav button.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px} .tiles button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;font-size:14.5px}
 .item .acts{display:flex;gap:6px;align-items:center;margin-left:auto;padding-left:8px} .btn.sm{padding:6px 10px;font-size:13px}
@@ -168,7 +171,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 </head>
 <body>
 <header class="top">
-  <h1 id="ttl">Gahlendorf 10<span class="sub" id="sub"></span></h1>
+  <h1 id="ttl">Gahlendorf<span class="sub" id="sub"></span></h1>
   <button class="chip" id="srchChip" aria-label="Suche"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
   <button class="chip" id="engChip" title="Rechenkern" aria-label="Rechenkern-Status"><span class="dot"></span><span id="engTxt">lädt</span></button>
   <button class="chip" id="syncChip" title="Abgleich – tippen zum Abgleichen" aria-label="Abgleich-Status, tippen zum Abgleichen"><span class="dot"></span><span id="syncTxt" aria-live="polite">–</span></button>
@@ -186,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.5.0';
+const APP_VERSION='1.6.0';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -207,7 +210,7 @@ const LOG={ add(lvl,area,msg,extra){ try{ const st=(typeof S!=='undefined'&&S)||
   warn(area,msg,ctx){ this.add('warn',area,msg,ctx); }, info(area,msg,ctx){ this.add('info',area,msg,ctx); } };
 window.addEventListener('error',e=>LOG.err('Skript',e.error||e.message,(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')));
 window.addEventListener('unhandledrejection',e=>LOG.err('Promise (unbehandelt)',e.reason||'unbekannt'));
-const LS={ get(k,d){ try{ const v=localStorage.getItem('g10.'+k); return v==null?d:JSON.parse(v);}catch(e){return d} }, set(k,v){ try{localStorage.setItem('g10.'+k,JSON.stringify(v))}catch(e){} } };
+const LS={ get(k,d){ try{ const v=localStorage.getItem('g10.'+k); return v==null?d:JSON.parse(v);}catch(e){return d} }, set(k,v){ try{localStorage.setItem('g10.'+k,JSON.stringify(v)); LS.err=''; }catch(e){ if(!LS.err){ LS.err=e.name+': '+e.message; console.warn('Einstellungsspeicher',e); setTimeout(()=>{ try{ toast('Gerätespeicher voll oder gesperrt – Einstellungen und Fehlerlog werden gerade nicht gespeichert.',8000); }catch(_){} },0); } } }, err:'' };
 /* ============================== Zustand ============================== */
 const S={texts:null,base:null,photos:{},lastPush:0,forcePush:false,pushT:null,wb:null,by:{},enc:null,sha:'',journal:[],seq:0,engine:'aus',sync:'',tab:LS.get('tab','start'),
   settings:Object.assign({url:'',readKey:'',writeKey:'',who:'Lars'},LS.get('settings',{})),
@@ -259,14 +262,27 @@ function listFor(n,r,c){ const s=sh(n); const vn=s&&s.dv[r+','+c]; if(!vn) retur
   if(d.list) return d.list; const [sn,r0,c0,r1,c1]=d.range; const out=[]; for(let rr=r0;rr<=r1;rr++) for(let cc=c0;cc<=c1;cc++){ const v=V(sn,rr,cc); if(v!=null&&v!=='') out.push(String(v)); } return out; }
 /* ============================== Rechenkern ============================== */
 let W=null, wid=0; const waiters={};
+/* Zeitlimits je Aufruf (Handy: Start ca. 30 s, Änderung meist < 3 s). Antwortet der Kern nicht, wird er neu gestartet und
+   die noch nicht gesicherten Änderungen werden erneut angewandt (recoverEngine). */
+const ENG_LIMIT={init:300000,snapshot:120000,op:90000};
 function engineCall(cmd,data){ const t0=Date.now(); const lim=cmd==='init'?90000:8000; if(!W) return Promise.reject(new Error('Rechenkern nicht gestartet'));
-  return new Promise((res,rej)=>{ const id=++wid; waiters[id]={res:m=>{ const ms=Date.now()-t0; if(ms>lim) LOG.warn('Rechenkern','langsam: „'+cmd+'“ brauchte '+(ms/1000).toFixed(1)+' s',data&&data.op?JSON.stringify(data.op).slice(0,300):''); res(m); },rej:e=>{ e.ms=Date.now()-t0; rej(e); }}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
-function startEngine(){ if(W) W.terminate(); setEngine('lädt'); W=new Worker('engine-worker.js');
+  return new Promise((res,rej)=>{ const id=++wid; const hard=ENG_LIMIT[cmd]||120000;
+    const to=setTimeout(()=>{ if(!waiters[id]) return; delete waiters[id]; const e=new Error('Rechenkern antwortet nicht („'+cmd+'“ nach '+Math.round(hard/1000)+' s)'); LOG.err('Rechenkern',e,data&&data.op?JSON.stringify(data.op).slice(0,300):''); rej(e); recoverEngine('keine Antwort bei „'+cmd+'“'); },hard);
+    waiters[id]={res:m=>{ clearTimeout(to); const ms=Date.now()-t0; if(ms>lim) LOG.warn('Rechenkern','langsam: „'+cmd+'“ brauchte '+(ms/1000).toFixed(1)+' s',data&&data.op?JSON.stringify(data.op).slice(0,300):''); res(m); },rej:e=>{ clearTimeout(to); e.ms=Date.now()-t0; rej(e); }}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
+function rejectAll(msg){ for(const id in waiters){ const w=waiters[id]; delete waiters[id]; try{ w.rej(new Error(msg)); }catch(_){} } }
+/* Noch nicht im gesicherten Stand (texts) enthaltene Änderungen erneut einreihen (seq > snapSeq) */
+function queueReplay(){ const have=new Set(S.pendingOps.map(o=>o.seq)); let n=0; for(const o of S.journal) if((o.seq||0)>(S.snapSeq||0)&&!have.has(o.seq)){ S.pendingOps.push(o); n++; } S.pendingOps.sort((a,b)=>(a.seq||0)-(b.seq||0)); return n; }
+async function recoverEngine(why){ if(S.recovering) return; const now=Date.now(); S.recov=(S.recov||[]).filter(t=>now-t<600000);
+  if(S.recov.length>=2){ rejectAll('Rechenkern hängt'); setEngine('Fehler'); LOG.err('Rechenkern','Neustart mehrfach erfolglos – '+why); toast('Der Rechenkern hängt. Bitte die App schließen und neu öffnen – deine Änderungen sind gespeichert.',12000); return; }
+  S.recov.push(now); S.recovering=true;
+  try{ const n=queueReplay(); LOG.warn('Rechenkern','Neustart ('+why+')',n+' Änderung(en) werden erneut angewandt'); toast('Rechenkern neu gestartet – '+(n?n+' Änderung(en) werden erneut angewandt':'keine Änderung verloren'),6000); await startEngine(); }
+  finally{ S.recovering=false; } }
+function startEngine(){ if(W){ W.terminate(); rejectAll('Rechenkern neu gestartet'); } busy=0; setEngine('lädt'); W=new Worker('engine-worker.js');
   W.onmessage=(e)=>{ const m=e.data; const w=waiters[m.id]; if(!w) return; delete waiters[m.id]; m.ok?w.res(m):w.rej(new Error(m.error)); };
-  W.onerror=(e)=>{ setEngine('Fehler'); LOG.err('Rechenkern',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); };
+  W.onerror=(e)=>{ LOG.err('Rechenkern abgestürzt',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); rejectAll('Rechenkern abgestürzt'); recoverEngine('Absturz'); };
   S.engT0=Date.now(); clearInterval(S.engTick); S.engTick=setInterval(engProgress,500);
   return engineCall('init',{texts:S.texts}).then(m=>{ LS.set('engMs',Date.now()-S.engT0); LOG.info('Rechenkern','bereit nach '+((Date.now()-S.engT0)/1000).toFixed(1)+' s',(m.changes||[]).length+' Werte neu berechnet'); setTimeout(()=>HEALTH.run(false),1500); clearInterval(S.engTick); applyChanges(m.changes); setEngine('bereit'); render(); return flushPending(); })
-    .catch(err=>{ clearInterval(S.engTick); setEngine('Fehler'); LOG.err('Rechenkern-Start',err); toast('Rechenkern: '+err.message,6000); }); }
+    .catch(err=>{ if(/neu gestartet|abgestürzt|antwortet nicht|hängt/.test(err.message)) return; clearInterval(S.engTick); setEngine('Fehler'); LOG.err('Rechenkern-Start',err); toast('Rechenkern startet nicht: '+err.message+' – App schließen und neu öffnen',8000); }); }
 function setEngine(t){ S.engine=t; engProgress(); }
 /* Startanzeige: Fortschritt nach der Dauer des letzten Starts (geschätzt), dazu vorgemerkte Änderungen */
 function engProgress(){ const el=Date.now()-(S.engT0||Date.now()), est=LS.get('engMs',0);
@@ -281,14 +297,18 @@ function optimistic(op){ if(op.op==='foto'){ const f=S.wb.fotos||(S.wb.fotos={})
   for(const c in cells){ while(s.inp[r].length<=c){ s.inp[r].push(null); s.val[r].push(null); } s.inp[r][c]=cells[c]; s.val[r][c]=null; }
   // verknüpfter Status im Renovierungsplan (Formel aus Kostenplan) sofort mitziehen
   if(op.sheet==='Kostenplan'&&cells[2]!==undefined&&op.key!=null){ const rr=findRow(RP,0,op.key); if(rr>=0&&isF(RP,rr,2)) sh(RP).val[rr][2]=cells[2]; } }
-let busy=0; function setBusy(d){ busy+=d; if(S.engine==='bereit'||S.engine==='rechnet …') setEngine(busy>0?'rechnet …':'bereit'); }
+let busy=0; function setBusy(d){ busy=Math.max(0,busy+d); if(busy>0&&!S.busySince) S.busySince=Date.now(); if(!busy) S.busySince=0; if(S.engine==='bereit'||S.engine==='rechnet …') setEngine(busy>0?'rechnet …':'bereit'); }
+/* Kennspalte einer Zeile für den Fingerabdruck (siehe core.js resolveRow) */
+function idCol(sheet,r){ const pref={'Fristen':[1],'Regelmäßige Wartung':[0],'Einkaufsliste':[2],'Budget':[1],'Entscheidungen':[2]}; const cand=(pref[sheet]||[]).concat(typeof CARDS!=='undefined'&&CARDS[sheet]?[CARDS[sheet].title]:[]).concat([1,2,0]);
+  for(const c of cand){ const v=V(sheet,r,c); if(typeof v==='string'&&v.trim()) return c; } return null; }
 async function doOp(op){ if(canSync()&&!S.settings.writeKey){ toast('Dieses Gerät ist auf „nur lesen“ eingestellt (kein Schreib-Schlüssel).',4000); return null; }
+  if(op.r!=null&&op.key==null&&!op.match&&(op.op==='set'||op.op==='sets')){ const c=idCol(op.sheet,op.r); if(c!=null) op.match={c,v:String(V(op.sheet,op.r,c))}; }
   op.who=S.settings.who||'PWA'; op.ts=Date.now(); op.seq=++S.seq; crumb('Änderung '+op.op+(op.sheet?' '+op.sheet:'')+(op.r!=null?' Z'+(op.r+1):'')+(op.key!=null?' '+op.key:'')); S.journal.push(op); await IDB.set('journal',S.journal); setSync();
   optimistic(op); render();
   if(S.engine!=='bereit'&&S.engine!=='rechnet …'){ S.pendingOps.push(op); engProgress(); return null; }
-  return runOp(op); }
-async function runOp(op){ setBusy(1); try{ const m=await engineCall('op',{op}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render(); return m.res; } finally{ setBusy(-1); } }
-async function flushPending(){ while(S.pendingOps.length){ const op=S.pendingOps.shift(); try{ await runOp(op); }catch(e){ LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung fehlgeschlagen: '+e.message,6000); } } }
+  return runOp(op).catch(e=>{ if(/antwortet nicht|neu gestartet|abgestürzt|hängt/.test(e.message)) return null; /* Neustart holt die Änderung nach */ LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung nicht übernommen: '+U.errText(e.message),7000); return null; }); }
+async function runOp(op){ setBusy(1); S.postedSeq=Math.max(S.postedSeq||0,op.seq||0); try{ const m=await engineCall('op',{op}); applyInputs(m.inputs); applyChanges(m.changes); markDirty(); render(); return m.res; } finally{ setBusy(-1); } }
+async function flushPending(){ while(S.pendingOps.length&&S.engine==='bereit'||S.pendingOps.length&&S.engine==='rechnet …'){ const op=S.pendingOps.shift(); try{ await runOp(op); }catch(e){ if(/neu gestartet|abgestürzt/.test(e.message)) continue; LOG.err('Änderung',e,JSON.stringify(op).slice(0,600)); toast('Änderung nicht übernommen: '+U.errText(e.message),7000); } } }
 let saveT=null;
 /* Gesendet wird höchstens alle 2 Minuten (sofort beim Verlassen der App und mit „Jetzt abgleichen“).
    Seit 1.1.0 enthält ein Commit nur die geänderten Blätter (eine Datei je Blatt). */
@@ -296,13 +316,15 @@ const PUSH_EVERY=120000;
 function markDirty(){ S.dirty=true; setSync('geändert'); clearTimeout(saveT); saveT=setTimeout(saveNow,3500); }
 async function snapshotTexts(){ const m=await engineCall('snapshot',{meta:{exported:new Date().toISOString(),editedBy:S.settings.who}}); return m.texts; }
 async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(saveNow,2500); return; } if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; const upto=S.seq;
-  try{ if(S.dirty){ S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.dirty=false; }
+  try{ if(S.dirty){ const ss=S.postedSeq||0; S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=Math.max(S.snapSeq||0,ss); await IDB.set('snapSeq',S.snapSeq); S.dirty=false; }
     if(!canSync()){ setSync('lokal'); return; }
     if(!S.journal.length&&!Object.keys(S.photos).length){ setSync('synchron'); return; }
     const wait=PUSH_EVERY-(Date.now()-S.lastPush);
     if(wait>0&&!S.forcePush){ setSync('gespeichert · sendet in '+Math.ceil(wait/60000)+' Min.'); clearTimeout(S.pushT); S.pushT=setTimeout(()=>{ S.forcePush=true; saveNow(); },wait); return; }
     S.forcePush=false; S.lastPush=Date.now(); await push(upto);
-  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); LOG.err('Speichern/Senden',e,'online='+navigator.onLine+' · warten='+S.journal.length+' · Fotos='+Object.keys(S.photos||{}).length); toast('Speichern: '+e.message,6000); console.warn(e); } finally{ S.saving=false; } }
+  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); S.retryN=(S.retryN||0)+1; const d=U.retryDelay(S.retryN-1); clearTimeout(S.retryT); S.retryT=setTimeout(()=>{ S.forcePush=true; saveNow(); },d);
+    LOG.err('Speichern/Senden',e,'online='+navigator.onLine+' · warten='+S.journal.length+' · Fotos='+Object.keys(S.photos||{}).length+' · Versuch '+S.retryN+', nächster in '+Math.round(d/1000)+' s');
+    toast(U.errText(e.message)+' (neuer Versuch in '+(d<60000?Math.round(d/1000)+' s':Math.round(d/60000)+' Min.')+')',8000); console.warn(e); } finally{ S.saving=false; } }
 /* ============================== Sync über Worker ============================== */
 /* Zustand im Speicher (IndexedDB):
    texts      – aktueller lokaler Stand je Datei (meta.json, sheets/*.json), inkl. ungesendeter Änderungen
@@ -310,10 +332,12 @@ async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(sav
    journal    – noch nicht gesendete Operationen (werden bei Konflikt auf die frische Fassung erneut angewandt)
    photos     – noch nicht gesendete Fotos {pfad: base64} */
 const canSync=()=>!!(S.settings.url&&S.settings.readKey);
-function setSync(t){ if(t!=null) S.sync=t; const n=S.journal.length+Object.keys(S.photos||{}).length; $('#syncTxt').textContent=U.syncLabel(S.sync,n,canSync());
+function setSync(t){ if(t!=null){ if(t!==S.sync) S.syncSince=Date.now(); S.sync=t; } const n=S.journal.length+Object.keys(S.photos||{}).length; $('#syncTxt').textContent=U.syncLabel(S.sync,n,canSync());
   $('#syncChip').style.background=S.sync==='Fehler'?'rgba(255,120,110,.35)':''; }
 function hdrs(extra){ return Object.assign({'X-Read-Key':S.settings.readKey},extra||{}); }
-async function wget(q){ const t0=Date.now(); let r; try{ r=await fetch(S.settings.url+q,{headers:hdrs(),cache:'no-store'}); }catch(e){ throw new Error('Worker nicht erreichbar ('+(e.message||e)+', '+(Date.now()-t0)+' ms, online='+navigator.onLine+')'); }
+/* fetch mit Zeitlimit – ohne hing „sendet …“ bei einem stummen Server für immer */
+async function fetchT(url,opt,ms,what){ const ac=new AbortController(); const t=setTimeout(()=>ac.abort(),ms); try{ return await fetch(url,Object.assign({},opt||{},{signal:ac.signal})); }catch(e){ if(ac.signal.aborted) throw new Error('Zeitüberschreitung nach '+Math.round(ms/1000)+' s ('+(what||'Anfrage')+')'); throw e; } finally{ clearTimeout(t); } }
+async function wget(q){ const t0=Date.now(); let r; try{ r=await fetchT(S.settings.url+q,{headers:hdrs(),cache:'no-store'},45000,'Abruf'); }catch(e){ throw new Error('Worker nicht erreichbar ('+(e.message||e)+', '+(Date.now()-t0)+' ms, online='+navigator.onLine+')'); }
   if(!r.ok){ let e='HTTP '+r.status; try{ e=(await r.json()).error||e; }catch(_){} LOG.warn('Sync','Worker antwortet '+r.status+' auf '+q.slice(0,60),e+' · '+(Date.now()-t0)+' ms'); throw new Error(e+' (HTTP '+r.status+')'); }
   const ms=Date.now()-t0; if(ms>15000) LOG.warn('Sync','Worker langsam: '+(ms/1000).toFixed(1)+' s für '+q.slice(0,60)); return r; }
 async function manifest(){ const j=await (await wget('?manifest=1')).json(); if(!j.ok) throw new Error(j.error); return j; }
@@ -334,26 +358,27 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   const names=files.map(f=>f.path.replace(/^sheets\//,'').replace(/\.json$/,'')).join(', ');
   const lg=logPayload(); if(lg) files.push(lg.file);
   const body=JSON.stringify({base:S.base.commit,message:'App ('+(S.settings.who||'?')+'): '+names.slice(0,200),files}); const t0=Date.now();
-  let r; try{ r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body}); }
-  catch(e){ throw new Error('Senden: Worker nicht erreichbar ('+(e.message||e)+', '+(body.length/1048576).toFixed(1)+' MB, online='+navigator.onLine+')'); }
+  let r; try{ r=await fetchT(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body},90000,'Senden'); }
+  catch(e){ throw new Error('Senden: '+(/Zeitüberschreitung/.test(e.message)?e.message:'Worker nicht erreichbar ('+(e.message||e)+')')+' · '+(body.length/1048576).toFixed(1)+' MB, online='+navigator.onLine); }
   if(r.status!==200&&r.status!==409) LOG.warn('Sync','Senden: HTTP '+r.status,'Dateien: '+names.slice(0,300)+' · '+(body.length/1024).toFixed(0)+' KB · '+(Date.now()-t0)+' ms');
   if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
-  const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
+  const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error((j.error||'Fehler')+' (HTTP '+r.status+')');
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
   const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)});
-  if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now());
+  if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now()); S.retryN=0; clearTimeout(S.retryT);
   S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)+' · '+(Date.now()-t0)+' ms'); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
-  await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
-  for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ LOG.warn('Abgleich','Änderung nicht anwendbar: '+(e.message||e),JSON.stringify(op).slice(0,600)); console.warn('Op nicht anwendbar',op,e); } }
-  S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); setWB(WBCodec.fromTexts(S.texts)); render(); }
+  S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
+  const bad=[]; for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+(e.message||e),JSON.stringify(op).slice(0,600)); console.warn('Op nicht anwendbar',op,e); } }
+  S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=S.postedSeq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),S.snapSeq||0); await IDB.set('snapSeq',S.snapSeq); setWB(WBCodec.fromTexts(S.texts)); render();
+  if(bad.length){ LOG.err('Abgleich',bad.length+' Änderung(en) passten nicht mehr auf den neuen Stand und wurden nicht übernommen',bad.map(o=>JSON.stringify(o).slice(0,300)).join('\n')); toast(bad.length+' Änderung(en) konnten nach dem Abgleich nicht übernommen werden (Zeile inzwischen geändert) – Details im Fehlerlog',10000); } }
 async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest(); LS.set('lastPullOk',Date.now()); S.remoteCommit=m.commit;
     if(S.base&&m.commit===S.base.commit&&!force){ setSync(S.journal.length?'geändert':'synchron'); if(S.journal.length||Object.keys(S.photos).length){ S.forcePush=true; saveNow(); } return; }
     if(S.base&&m.commit===S.base.commit&&force&&!S.journal.length){ setSync('synchron'); return; }
     const base=await fetchRemote(m);
     if(S.journal.length){ await rebase(base); if(!noPush) await push(S.seq); }
-    else { await adopt(base); S.texts=Object.assign({},base.texts); await IDB.set('texts',S.texts); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
-  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
+    else { await adopt(base); S.texts=Object.assign({},base.texts); await IDB.set('texts',S.texts); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
+  }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); S.lastPullErr=e.message; LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
 /* ============================== Navigation ============================== */
 function curKey(){ const t=S.tab; return t==='blatt'?'blatt:'+S.sheetView:t==='bericht'?'bericht:'+S.report:t==='card'?'card:'+S.card:t; }
 function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; crumb('Ansicht '+tab+(arg?':'+arg:'')); LS.set('tab',tab); if(tab==='blatt') S.sheetView=arg||S.sheetView; LS.set('nav',{report:S.report,card:S.card,sheet:S.sheetView});
@@ -362,7 +387,9 @@ function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; crumb('Ansicht '
 function openKey(v){ LS.set('recent',U.pushRecent(LS.get('recent',[]),v,6)); if($('#dlg').open) $('#dlg').close();
   if(v.startsWith('blatt:')){ S.sheetView=v.slice(6); S.gridQ=''; go('blatt'); } else if(v.startsWith('bericht:')){ S.report=v.slice(8); go('bericht'); } else if(v.startsWith('card:')){ S.card=v.slice(5); S.cq=''; go('card'); } else go(v); }
 function areaNav(){ const k=curKey(); const a=U.areaOf(k); const A=U.AREAS[a]; const items=A.items.filter(([key])=>{ const m=key.match(/^(?:blatt|bericht|card):(.+)$/); return !m||sh(m[1]); });
-  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${items.map(([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}${key==='pruef'&&HEALTH.last&&U.healthWorst(HEALTH.last)!=='ok'?` <span class="cnt ${U.healthWorst(HEALTH.last)==='err'?'bad':''}">!</span>`:''}</button>`).join('')}</div>`; }
+  const {main,more}=U.navSplit(a,items,k); const open=!!(S.navMore&&S.navMore[a]);
+  const chip=([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}${key==='pruef'&&HEALTH.last&&U.healthWorst(HEALTH.last)!=='ok'?` <span class="cnt ${U.healthWorst(HEALTH.last)==='err'?'bad':''}">!</span>`:''}</button>`;
+  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${main.map(chip).join('')}${more.length?`<button data-act="navmore" data-a="${a}" class="more" aria-expanded="${open}">Weitere (${more.length}) ${open?'▴':'▾'}</button>`:''}</div>${open&&more.length?`<div class="subnav wrap">${more.map(chip).join('')}</div>`:''}`; }
 document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-area]'); if(!b) return; const a=b.dataset.area; const cur=U.areaOf(curKey()); const k=a===cur?U.AREAS[a].home:(LS.get('areaLast:'+a,null)||U.AREAS[a].home); openKey(k); });
 function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const area=U.areaOf(curKey()); document.querySelectorAll('nav.tabs button').forEach(b=>{ const on=b.dataset.area===area; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
@@ -379,12 +406,12 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
 const RP='Renovierungsplan';
 const COL={nr:0,todo:1,status:2,prio:3,phase:4,gewerk:5,ausf:6,abh:7,block:8,hinw:9,kostS:10,kostR:11,bem:12,eig:13,quelle:14,erl:15,etappe:18,fz:25,fa:26,anst:27,amp:28,wis:33};
 function tasks(){ const out=[]; const n=rowsOf(RP); for(let r=1;r<n;r++){ const nr=V(RP,r,0); if(typeof nr!=='number'||!V(RP,r,1)) continue;
-  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15)}); } return out; }
+  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15),dep:V(RP,r,7)}); } return U.propagateDue(out); }
 const ampCls=a=>a==='überfällig'?'überfällig':a==='jetzt anstoßen'?'jetzt':a==='bald'?'bald':a?'ok':'';
 function taskItem(x,showCheck){ const open=x.st==='offen'||x.st==='läuft';
   return `<div class="item" data-act="task" data-nr="${x.nr}" role="button" tabindex="0" aria-label="Aufgabe ${x.nr}: ${esc(String(x.t).slice(0,80))}">${showCheck&&open?`<span class="check" data-act="done" data-nr="${x.nr}" role="button" tabindex="0" title="erledigt (lange drücken: anderer Status)" aria-label="Nr. ${x.nr} erledigt – lange drücken für anderen Status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>`:''}
    <div class="nr">${x.nr}</div><div class="main"><div class="t clamp">${esc(x.t)}</div><div class="meta"><span class="pill ${esc(x.st)}">${esc(x.st||'–')}</span>
-   ${x.prio!=null?`<span>Prio ${esc(x.prio)}</span>`:''}${typeof x.due==='number'?`<span>fällig ${fdate(x.due)}</span>`:''}${x.amp&&open?`<span class="amp ${ampCls(x.amp)}">${esc(x.amp)}</span>`:''}${x.gew?`<span>${esc(x.gew)}</span>`:''}</div></div></div>`; }
+   ${x.prio!=null?`<span>Prio ${esc(x.prio)}</span>`:''}${typeof x.due==='number'?`<span>fällig ${fdate(x.due)}</span>`:''}${x.wartet&&open?`<span class="muted">wartet auf Nr. ${esc(x.wartet)}</span>`:''}${x.amp&&open?`<span class="amp ${ampCls(x.amp)}">${esc(x.amp)}</span>`:''}${x.gew?`<span>${esc(x.gew)}</span>`:''}</div></div></div>`; }
 function sortDue(a,b){ const da=typeof a.due==='number'?a.due:1e9, db=typeof b.due==='number'?b.due:1e9; return da-db||(a.prio||9)-(b.prio||9)||a.nr-b.nr; }
 /* Statusänderung: verknüpfte Aufgaben werden im Kostenplan geändert (Regel Arbeitsweise 18.11.2026) */
 function statusTarget(nr){ const r=findRow(RP,0,nr); if(r>=0&&isF(RP,r,2)&&String(I(RP,r,2)).includes('Kostenplan')){ return {sheet:'Kostenplan',key:nr,cStatus:2,cDate:3}; } return {sheet:RP,key:nr,cStatus:2,cDate:15}; }
@@ -392,6 +419,17 @@ async function setStatus(nr,st,extra){ const t=statusTarget(nr); const cells={[t
   if(st==='erledigt') cells[t.cDate]=todaySerial();
   if(extra&&extra.sheet===t.sheet) Object.assign(cells,extra.cells);
   await doOp({op:'sets',sheet:t.sheet,key:t.key,cells}); }
+/* Sammelaktion: überfällige Aufgaben ab einer Prio auf ein neues eigenes Datum (Spalte Z) – ein Rechengang, mit Rückgängig */
+function bulkDlg(){ const ts=tasks(); const T=todaySerial(); let minP=3, days=28;
+  const draw=()=>{ const nrs=U.bulkShift(ts,T,minP); d.querySelector('#bkN').textContent=nrs.length+' Aufgabe(n) werden auf den '+fdate(T+days)+' gelegt.'; return nrs; };
+  const d=openDlg('Überfälliges verschieben',`<p class="small">Alle überfälligen offenen Aufgaben ab der gewählten Prio bekommen ein eigenes Fälligkeitsdatum (Spalte Z). Prio 1–2 bleiben besser einzeln („Überfälliges aufräumen“).</p>
+   <label class="f"><span>ab Prio</span><select id="bkP">${[2,3,4,5,6].map(p=>`<option value="${p}" ${p===3?'selected':''}>${p} und weniger wichtig</option>`).join('')}</select></label>
+   <label class="f"><span>verschieben um</span><select id="bkD">${[[14,'2 Wochen'],[28,'4 Wochen'],[56,'8 Wochen']].map(([v,l])=>`<option value="${v}" ${v===28?'selected':''}>${l}</option>`).join('')}</select></label>
+   <p id="bkN" class="small"></p><div class="menu"><button class="btn primary" id="bkGo">Verschieben</button></div>`);
+  d.querySelector('#bkP').onchange=e=>{ minP=Number(e.target.value); draw(); }; d.querySelector('#bkD').onchange=e=>{ days=Number(e.target.value); draw(); }; draw();
+  d.querySelector('#bkGo').onclick=async()=>{ const nrs=draw(); if(!nrs.length){ d.close(); return; } d.close(); const old=nrs.map(nr=>({key:nr,cells:{25:V(RP,findRow(RP,0,nr),25)}}));
+    await doOp({op:'bulk',sheet:RP,rows:nrs.map(nr=>({key:nr,cells:{25:T+days}})),what:'überfällige Aufgaben ab Prio '+minP+' auf '+fdate(T+days)});
+    toast(nrs.length+' Aufgaben auf den '+fdate(T+days)+' verschoben',8000,['Rückgängig',()=>doOp({op:'bulk',sheet:RP,rows:old,what:'Sammelaktion rückgängig'})]); }; }
 /* Status mit „Rückgängig“: alter Status und altes Datum werden gemerkt */
 async function setStatusUndo(nr,st){ const t=statusTarget(nr); const r=findRow(t.sheet,0,nr); const old={[t.cStatus]:V(t.sheet,r,t.cStatus),[t.cDate]:V(t.sheet,r,t.cDate)};
   await setStatus(nr,st); toast('Nr. '+nr+': '+st,6000,['Rückgängig',async()=>{ await doOp({op:'sets',sheet:t.sheet,key:t.key,cells:old}); toast('Nr. '+nr+' zurückgesetzt'); }]); }
@@ -443,6 +481,10 @@ VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st
   const fr=[]; for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), was=V('Fristen',r,1), erl=V('Fristen',r,4); if(typeof d==='number'&&was&&erl!=='ja'&&d>=T&&d<=T+7) fr.push({r,d,was,typ:V('Fristen',r,2),bem:V('Fristen',r,7)}); }
   fr.sort((a,b)=>a.d-b.d);
   const wa=[]; for(let r=1;r<rowsOf('Regelmäßige Wartung');r++){ const st=String(V('Regelmäßige Wartung',r,9)||''); if(/überfällig|bald/.test(st)) wa.push({id:V('Regelmäßige Wartung',r,0),t:V('Regelmäßige Wartung',r,2),st,r}); }
+  const zahl=[]; for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), was=V('Fristen',r,1), erl=V('Fristen',r,4), typ=String(V('Fristen',r,2)||''); if(was&&erl!=='ja'&&/bank|steuer|zahl|kredit|rate/i.test(typ+' '+was)&&(typeof d!=='number'||d<=T+30)) zahl.push({r,d,was,typ}); }
+  zahl.sort((a,b)=>(typeof a.d==='number'?a.d:9e9)-(typeof b.d==='number'?b.d:9e9));
+  const rueck=open.filter(x=>/nachfrag|rückfrag|anrufen|abwarten|warten auf|antwort/i.test(x.t+' '+x.bem)).sort(sortDue);
+  const ausz=sh('Übersicht')?V('Übersicht',23,4):'';
   const ent=[]; for(let r=2;r<rowsOf('Entscheidungen');r++){ if(V('Entscheidungen',r,0)==='offen') ent.push({thema:V('Entscheidungen',r,1),txt:V('Entscheidungen',r,2),st:V('Entscheidungen',r,3)}); }
   const WT=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag']; const d=new Date();
   const focus=U.focusTasks(ts,T,5); const tri=U.triageList(ts,T);
@@ -451,9 +493,12 @@ VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st
   return `${banner()}
   <div class="card" style="margin-bottom:12px"><div class="small muted">Tagesliste</div><div style="font-size:20px;font-weight:650">${WT[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}</div>
    <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="amp überfällig">${ueber.length} überfällig · ${ueber.filter(x=>x.prio===1).length} Prio 1</span><span class="amp bald">${woche.length} in 7 Tagen</span><span class="amp ok">${fr.length} Termine</span></div>
-   ${tri.length?`<div class="toolbar" style="margin:10px 0 0"><button class="btn primary" data-act="triage">Überfälliges aufräumen (${tri.length})</button></div><div class="small muted" style="margin-top:4px">Je Aufgabe: neues Datum, erledigt oder entfällt – damit oben wieder nur steht, was wirklich dran ist.</div>`:''}</div>
+   ${tri.length?`<div class="toolbar" style="margin:10px 0 0"><button class="btn primary" data-act="triage">Überfälliges aufräumen (${tri.length})</button></div><div class="small muted" style="margin-top:4px">Je Aufgabe: neues Datum, erledigt oder entfällt – damit oben wieder nur steht, was wirklich dran ist.</div>`:''}${ueber.length>10?`<div class="toolbar" style="margin:8px 0 0"><button class="btn" data-act="bulkshift">Viele auf einmal verschieben …</button></div>`:''}</div>
   <h2>Heute dran</h2>${focus.length?`<div class="list">${focus.map(x=>taskItem(x,true)).join('')}</div>`:'<div class="empty">Nichts mit Prio 1–2 fällig. 👍</div>'}
-  ${fr.length?`<h2>Termine &amp; Fristen · 7 Tage</h2><div class="list">${fr.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${WT[dateOf(f.d).getUTCDay()].slice(0,2)} ${fdate(f.d).slice(0,6)}</div><div class="main"><div class="t">${esc(f.was)}</div>${f.bem?`<div class="small muted clamp">${esc(f.bem)}</div>`:''}<div class="meta"><span>${esc(f.typ||'')}</span></div></div></div>`).join('')}</div>`:''}
+  <h2>Diese Woche</h2>${fr.length?'':'<div class="small muted" style="margin:0 2px 8px">Keine Termine oder Fristen in den nächsten 7 Tagen.</div>'}
+  ${fr.length?`<div class="list">${fr.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${WT[dateOf(f.d).getUTCDay()].slice(0,2)} ${fdate(f.d).slice(0,6)}</div><div class="main"><div class="t">${esc(f.was)}</div>${f.bem?`<div class="small muted clamp">${esc(f.bem)}</div>`:''}<div class="meta"><span>${esc(f.typ||'')}</span></div></div></div>`).join('')}</div>`:''}
+  ${box('zahl','Zahlungen &amp; Kredit (30 Tage)',zahl.length,`${ausz?`<div class="small" style="margin:0 2px 8px">Auszahlung Kredit: ${esc(ausz)}</div>`:''}<div class="list">${zahl.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${typeof f.d==='number'?fdate(f.d).slice(0,6):'offen'}</div><div class="main"><div class="t">${esc(f.was)}</div><div class="meta"><span>${esc(f.typ)}</span>${typeof f.d==='number'&&f.d<T?'<span class="amp überfällig">überfällig</span>':''}</div></div></div>`).join('')}</div>`,zahl.some(f=>typeof f.d==='number'&&f.d<T))}
+  ${box('rueck','Warten auf Antwort / nachfragen',rueck.length,list(rueck,8,'offen'))}
   <h2>Weitere</h2>
   ${heute.length?box('heute','Fester Termin heute',heute.length,list(heute,40,'offen')):''}
   ${box('ueber','Überfällig',ueber.length,list(ueber,12,'ueber'),true)}
@@ -652,7 +697,7 @@ function newContactDlg(){ const L=['Name','Firma / Stelle','Rolle / Gewerk','Tel
   const d=openDlg('Neuer Kontakt',L.map((l,c)=>`<label class="f"><span>${l}</span>${c===5?`<textarea data-c="${c}"></textarea>`:`<input type="text" data-c="${c}" ${c===6?'value="Haus"':''}>`}</label>`).join(''),`<button class="btn primary" id="ok">Anlegen</button>`);
   d.querySelector('#ok').onclick=async()=>{ const fields={}; d.querySelectorAll('[data-c]').forEach(el=>{ if(el.value.trim()) fields[el.dataset.c]=el.value.trim(); }); if(!fields[0]&&!fields[1]){ toast('Name oder Firma fehlt'); return; } d.close(); await doOp({op:'row',sheet:'Kontakte',col:0,fields}); toast('Kontakt angelegt'); }; }
 VIEWS.entsch=()=>{ const n='Entscheidungen'; const rows=[]; for(let r=2;r<rowsOf(n);r++){ if(V(n,r,1)) rows.push(r); } rows.reverse();
-  return `<div class="list">${rows.map(r=>{ const off=V(n,r,0)==='offen'; return `<div class="item" data-act="cell" data-s="${n}" data-r="${r}" data-c="2"><div class="nr">${esc(off?'offen':String(V(n,r,0)||'').slice(0,6))}</div><div class="main"><div class="t">${esc(V(n,r,1))}</div><div class="small">${esc(V(n,r,2))}</div><div class="meta"><span class="${off?'amp jetzt':''}">${esc(V(n,r,3))}</span>${V(n,r,4)?`<span>Nr. ${esc(V(n,r,4))}</span>`:''}</div></div></div>`; }).join('')}</div>`; };
+  return `<div class="list">${rows.map(r=>{ const off=V(n,r,0)==='offen'; return `<div class="item" data-act="cell" data-s="${n}" data-r="${r}" data-c="2"><div class="nr">${esc(off?'offen':String(V(n,r,0)||'').slice(0,6))}</div><div class="main"><div class="t">${esc(V(n,r,1))}</div><div class="small">${esc(V(n,r,2))}</div><div class="meta"><span class="${off||V(n,r,3)==='offen'?'amp jetzt':''}">${esc(V(n,r,3))}</span>${V(n,r,6)?`<span class="muted">${esc(V(n,r,6))}</span>`:''}${V(n,r,4)?`<span>Nr. ${esc(V(n,r,4))}</span>`:''}</div></div></div>`; }).join('')}</div>`; };
 VIEWS.einst=()=>{ const s=S.settings; return `<div class="card" style="display:flex;flex-direction:column;gap:12px">
    <label class="f"><span>Worker-Adresse</span><input type="url" id="s_url" value="${esc(s.url)}" placeholder="https://gahlendorf-sync.<konto>.workers.dev"></label>
    <label class="f"><span>Lese-Schlüssel</span><input type="password" id="s_rk" value="${esc(s.readKey)}" autocomplete="off"></label>
@@ -660,7 +705,7 @@ VIEWS.einst=()=>{ const s=S.settings; return `<div class="card" style="display:f
    <label class="f"><span>Wer arbeitet auf diesem Gerät? (erscheint im Änderungsprotokoll)</span><select id="s_who">${['Lars','Mio'].map(o=>`<option ${s.who===o?'selected':''}>${o}</option>`).join('')}</select></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="saveset">Speichern & verbinden</button><button class="btn" data-act="sync">Jetzt abgleichen</button></div></div>
    <h2>Daten</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
-   <div class="kv small"><div class="k">Datenstand</div><div class="v">${esc((S.wb&&S.wb.exported)||'–')}</div><div class="k">Version (Übersicht B3)</div><div class="v">${esc(V('Übersicht',2,1)||'–')}</div><div class="k">Stand im Repo</div><div class="v">${esc(((S.base&&S.base.commit)||'–').slice(0,10))}</div>
+   <div class="kv small"><div class="k">Datenstand</div><div class="v">${esc(S.wb&&S.wb.exported?new Date(S.wb.exported).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}):'–')}</div><div class="k">Version (Übersicht B3)</div><div class="v">${esc(V('Übersicht',2,1)||'–')}</div><div class="k">Stand im Repo</div><div class="v">${esc(((S.base&&S.base.commit)||'–').slice(0,10))}</div>
    <div class="k">Nicht gesendet</div><div class="v">${S.journal.length} Änderung(en)</div><div class="k">Rechenkern</div><div class="v">${esc(S.engine)}</div><div class="k">App</div><div class="v">${APP_VERSION}</div></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Als Excel-Datei exportieren</button><label class="btn">Arbeitsmappe laden (.json / .json.gz / Daten-.txt)<input type="file" id="imp" accept=".json,.gz,.txt,application/json,application/gzip,text/plain" hidden></label>
    <button class="btn danger" data-act="reset">Lokale Daten löschen</button></div>
@@ -820,7 +865,10 @@ function statusPick(n,r){ const c=CARDS[n]||ORT; const L=listFor(n,r,c.status)||
 /* ============================== Suche über alles ============================== */
 VIEWS.suche=()=>{ const q=(S.gq2||'').trim(); const ql=q.toLowerCase(); let res='';
   if(q.length>=2){ const has=(...xs)=>xs.some(x=>x!=null&&String(x).toLowerCase().includes(ql));
-    const ts=tasks().filter(x=>String(x.nr)===q||has(x.t,x.bem,x.eig)).slice(0,25);
+    const tsAll=U.rankTasks(tasks().filter(x=>String(x.nr)===q||has(x.t,x.bem,x.eig)),q); const ts=tsAll.slice(0,S.srchAll?500:25);
+    const kp=[]; { const h=rowByLabel(KP,0,'Nr.'); if(h>=0) for(let r=h+1;r<rowsOf(KP)&&kp.length<15;r++){ if(typeof V(KP,r,0)==='number'&&has(V(KP,r,1),V(KP,r,0)===Number(q)?q:null)) kp.push(r); } }
+    const ek=[]; if(sh(EK)) for(let r=1;r<rowsOf(EK)&&ek.length<15;r++){ if(V(EK,r,2)&&has(V(EK,r,1),V(EK,r,2),V(EK,r,7))) ek.push(r); }
+    const bu=budgetRows().filter(x=>has(x.posten,x.bereich)).slice(0,15);
     const ws=[]; for(let r=rowsOf(WS)-1;r>=1&&ws.length<25;r--){ if(has(V(WS,r,0),V(WS,r,3),V(WS,r,5),V(WS,r,8))) ws.push(r); }
     const ct=[]; for(let r=1;r<rowsOf('Kontakte')&&ct.length<15;r++){ if((sh('Kontakte').inp[r]||[]).some((x,k)=>has(V('Kontakte',r,k)))) ct.push(r); }
     const en=[]; for(let r=2;r<rowsOf('Entscheidungen')&&en.length<15;r++){ if(has(V('Entscheidungen',r,1),V('Entscheidungen',r,2))) en.push(r); }
@@ -828,7 +876,10 @@ VIEWS.suche=()=>{ const q=(S.gq2||'').trim(); const ql=q.toLowerCase(); let res=
     const places=[]; U.AREA_ORDER.forEach(a=>U.AREAS[a].items.forEach(([k,l])=>{ if(has(l,k)) places.push([k,l,U.AREAS[a].label]); }));
     const blk=(t,arr,f)=>arr.length?`<div class="hit-h">${t} · ${arr.length}</div><div class="list">${arr.map(f).join('')}</div>`:'';
     res=blk('Bereiche',places,([k,l,a])=>`<div class="item" data-act="mehr" data-k="${esc(k)}" role="button" tabindex="0"><div class="main"><div class="t">${esc(l)}</div><div class="small muted">${esc(a)}</div></div></div>`)
-     +blk('Aufgaben',ts,x=>taskItem(x,true))
+     +(ts.length?blk('Aufgaben'+(tsAll.length>ts.length?' (die ersten '+ts.length+')':''),ts,x=>taskItem(x,true)).replace(/Aufgaben[^<]*· \d+/,'Aufgaben · '+tsAll.length)+(tsAll.length>ts.length?`<div class="toolbar" style="margin-top:6px"><button class="btn" data-act="srchall">alle ${tsAll.length} Aufgaben zeigen</button></div>`:''):'')
+     +blk('Kostenplan',kp,r=>`<div class="item" data-act="kp" data-r="${r}" role="button" tabindex="0"><div class="nr">${esc(V(KP,r,0))}</div><div class="main"><div class="t clamp">${esc(V(KP,r,1))}</div><div class="meta"><span>${esc(V(KP,r,2)||'')}</span></div></div></div>`)
+     +blk('Einkaufsliste',ek,r=>`<div class="item" data-act="rowcard" data-s="${esc(EK)}" data-r="${r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(V(EK,r,2))}</div><div class="meta"><span>${V(EK,r,0)==='ja'?'gekauft':'noch kaufen'}</span><span>${esc(V(EK,r,1)||'')}</span></div></div></div>`)
+     +blk('Budget',bu,x=>`<div class="item" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta"><span>${esc(x.bereich)}</span><span>${feur(Math.round(x.mon||0))}/Monat</span></div></div></div>`)
      +blk('Wissen',ws,r=>wsItem(r,q))
      +blk('Kontakte',ct,r=>`<div class="item" data-act="ct" data-r="${r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(V('Kontakte',r,0)||V('Kontakte',r,1))}</div><div class="small muted">${esc([V('Kontakte',r,1),V('Kontakte',r,2)].filter(Boolean).join(' · '))}</div></div></div>`)
      +blk('Entscheidungen',en,r=>`<div class="item" data-act="cell" data-s="Entscheidungen" data-r="${r}" data-c="2" role="button" tabindex="0"><div class="nr">${esc(String(V('Entscheidungen',r,0)||'').slice(0,6))}</div><div class="main"><div class="t">${esc(V('Entscheidungen',r,1))}</div><div class="small clamp">${esc(V('Entscheidungen',r,2))}</div></div></div>`)
@@ -844,13 +895,14 @@ function devInfo(){ return {App:APP_VERSION,Datenversion:(S.wb&&V('Übersicht',2
 /* Je Gerät eine Datei sheets/app-log-<id>.json im privaten Daten-Repo (nicht Teil der Arbeitsmappe). Claude liest sie mit
    „node tools/wbcli.js log <daten>“. Übertragen wird: mit jedem normalen Senden, 30 s nach einem Fehler/einer Warnung,
    beim Verlassen der App (falls neue Fehler/Warnungen) und per Knopf „Log an Claude senden“. */
-function logPayload(force){ const all=LS.get('log',[]); if(!all.length) return null; const last=all[all.length-1].t; if(!force&&last===LS.get('logUpT','')) return null;
-  return {last,file:{path:U.logPath(DEV),text:JSON.stringify(U.logFile(all,devInfo(),HEALTH.last||[]),null,1)}}; }
+function logPayload(force){ const all=LS.get('log',[]); if(!all.length) return null; const last=all[all.length-1].t; const since=LS.get('logUpT','');
+  if(!force){ if(last===since) return null; const fresh=all.some(e=>e.t>since&&e.lvl!=='info'); const stale=Date.now()-(LS.get('logUpAt',0)||0)>864e5; if(!fresh&&!stale) return null; }
+  const info=Object.assign(devInfo(),{'Log an Claude':'diese Übertragung'}); return {last,file:{path:U.logPath(DEV),text:JSON.stringify(U.logFile(all,info,HEALTH.last||[]),null,1)}}; }
 async function logUpload(why,force){ if(!canSync()||!S.settings.writeKey||!S.base||!navigator.onLine||S.saving||S.logUp) return false;
   if(!force){ const since=LS.get('logUpT',''); if(!LS.get('log',[]).some(e=>e.t>since&&e.lvl!=='info')) return false; }
   const lg=logPayload(force); if(!lg) return false; S.logUp=true; const base=S.base.commit;
   try{ const body=JSON.stringify({base,message:'App-Log ('+(S.settings.who||'?')+', Gerät '+DEV+'): '+why,files:[lg.file]});
-    const r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body});
+    const r=await fetchT(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body},45000,'Log senden');
     if(r.status===409){ S.logUpErr='Repo hatte neuen Stand – nächster Versuch nach dem Abgleich'; return false; }
     const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
     if(S.base&&S.base.commit===base){ S.base.commit=j.commit; await adopt(S.base); }
@@ -888,7 +940,10 @@ const HEALTH={last:null,at:0,running:false,
     try{ localStorage.setItem('g10.__t','1'); localStorage.removeItem('g10.__t'); }catch(e){ add('ls','Einstellungsspeicher','err','nicht beschreibbar: '+e.message); }
     const lb=LS.get('lastBackupT',0); add('sicherung','Sicherung per Knopf',!lb?'info':Date.now()-lb>30*864e5?'warn':'ok',lb?U.ageText(Date.now()-lb)+' – '+LS.get('lastBackup',''):'auf diesem Gerät noch keine (jede Änderung liegt ohnehin mit Verlauf im privaten Repo)');
     add('teilen','Teilen','info',navigator.share?'verfügbar für Text, PDF, Bilder – Excel/JSON lässt Android-Chrome nicht zu (darum „speichern“)':'in diesem Browser nicht verfügbar – „speichern“ nutzen');
-    const all=LS.get('log',[]); const e24=all.filter(e=>e.lvl==='error'&&Date.now()-Date.parse(e.t)<864e5).length; add('log','Fehler in 24 Std.',e24?'warn':'ok',e24?e24+' – siehe Fehlerlog':'keine');
+    const all=LS.get('log',[]); const e24=all.filter(e=>e.lvl==='error'&&e.v===APP_VERSION&&Date.now()-Date.parse(e.t)<864e5).length; add('log','Fehler in 24 Std.',e24?'warn':'ok',e24?e24+' in dieser Version – siehe Fehlerlog':'keine (in Version '+APP_VERSION+')');
+    if(S.saving&&S.syncSince&&Date.now()-S.syncSince>120000) add('hang','Senden hängt','err','„'+S.sync+'“ seit '+U.ageText(Date.now()-S.syncSince).replace('vor ','')+' – App schließen und neu öffnen');
+    if(S.busySince&&Date.now()-S.busySince>120000) add('hangk','Rechenkern hängt','err','„rechnet …“ seit '+U.ageText(Date.now()-S.busySince).replace('vor ','')+' – wird automatisch neu gestartet');
+    if(LS.err) add('ls','Einstellungsspeicher','err','nicht beschreibbar: '+LS.err);
     const ua=LS.get('logUpAt',0); add('logup','Fehlerlog an Claude',S.logUpErr?'warn':'info',(ua?'zuletzt übertragen '+U.ageText(Date.now()-ua):'noch nie übertragen')+(S.logUpErr?' · letzter Versuch: '+S.logUpErr:''));
     if(deep){
       try{ const k=await caches.keys(); const mine=k.filter(x=>x.startsWith('g10-app-')); add('cache','App-Dateien im Gerät',mine.includes('g10-app-'+APP_VERSION)?'ok':mine.length?'warn':'info',mine.length?mine.join(', '):'kein Cache'); }catch(e){}
@@ -1002,7 +1057,7 @@ async function addFoto(file,nr){ const bmp=await createImageBitmap(file); const 
   const path='bilder/aufgaben/'+nr+'-'+ts+'.jpg'; S.photos[path]=b64; await IDB.set('photos',S.photos);
   await doOp({op:'foto',nr:Number(nr),path,date:p2(d.getDate())+'.'+p2(d.getMonth()+1)+'.'+d.getFullYear()}); loadTaskFotos(nr); toast('Foto gespeichert – wird mit dem nächsten Abgleich gesendet'); }
 async function loadImgs(n){ const box=$('#imgs'); if(!box) return; const list=(S.wb.images&&S.wb.images[n])||[];
-  for(const p of list){ let url=await IDB.get('img:'+p); if(!url&&canSync()){ try{ const r=await fetch(S.settings.url+'?fresh=1&path='+encodeURIComponent(p),{headers:hdrs()}); if(r.ok){ const b=await r.blob(); url=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b); }); await IDB.set('img:'+p,url); } }catch(e){} }
+  for(const p of list){ let url=await IDB.get('img:'+p); if(!url&&canSync()){ try{ const r=await fetchT(S.settings.url+'?fresh=1&path='+encodeURIComponent(p),{headers:hdrs()},45000,'Foto'); if(!r.ok) throw new Error('HTTP '+r.status); if(r.ok){ const b=await r.blob(); url=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b); }); await IDB.set('img:'+p,url); } }catch(e){ S.fotoErr=S.fotoErr||{}; if(!S.fotoErr[p]){ S.fotoErr[p]=1; LOG.warn('Foto','nicht ladbar: '+p,e.message||String(e)); } } }
     if(url&&$('#imgs')){ const im=document.createElement('img'); im.src=url; im.alt=p; im.onclick=()=>openDlg(esc(n),`<img src="${url}" style="width:100%;border-radius:8px">`); box.appendChild(im); } } }
 function cellDlg(n,r,c){ const ref=colStr(c)+(r+1); const inp=I(n,r,c); const f=typeof inp==='string'&&inp[0]==='=';
   const hdr=V(n,0,c); const key=Object.prototype.hasOwnProperty.call(GKEYS,n)&&GKEYS[n]!=null?V(n,r,GKEYS[n]):null;
@@ -1034,6 +1089,9 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }
   if(k==='backup'){ backupNow(a); return; }
   if(k==='lgf'){ S.filter.lg=a.dataset.k; render(); return; }
+  if(k==='srchall'){ S.srchAll=true; render(); return; }
+  if(k==='bulkshift'){ bulkDlg(); return; }
+  if(k==='navmore'){ S.navMore=S.navMore||{}; S.navMore[a.dataset.a]=!S.navMore[a.dataset.a]; render(); return; }
   if(k==='pruefrun'){ HEALTH.deepT=0; render(); return; }
   if(k==='lgup'){ a.disabled=true; a.textContent='Sende …'; if(!HEALTH.last) await HEALTH.run(false); const ok=await logUpload('per Knopf',true); toast(ok?'Log liegt im Repo – Claude kann es jetzt lesen':'Senden nicht möglich: '+(S.logUpErr||(!canSync()?'keine Verbindung':!S.settings.writeKey?'kein Schreib-Schlüssel':!navigator.onLine?'offline':'Abgleich läuft – gleich nochmal'))+' → „Log kopieren“ und im Chat einfügen',6000); render(); return; }
   if(k==='lgcopy'){ const t=U.logText(LS.get('log',[]),devInfo(),HEALTH.last); try{ await navigator.clipboard.writeText(t); toast('Log kopiert – im Chat einfügen',4000); }catch(e){ openDlg('Log',`<textarea style="min-height:60vh;font-size:12px">${esc(t)}</textarea>`); } return; }
@@ -1081,7 +1139,20 @@ document.addEventListener('change',async e=>{ if(e.target.id==='fotoIn'&&e.targe
   if(e.target.id==='bmon'){ S.bm=Number(e.target.value); render(); return; }
   const fm={f_et:'et',f_gw:'gw',f_au:'au',f_s:'s'}; if(fm[e.target.id]){ S.filter[fm[e.target.id]]=e.target.value; S.fOpen=true; S.lim=300; LS.set('filter',S.filter); render(); return; }
   if(e.target.id==='wthema'||e.target.id==='wtyp'){ S.filter[e.target.id]=e.target.value; S.wlim=200; render(); return; }
-  if(e.target.id==='imp'){ const f=e.target.files[0]; if(!f) return; let wb; try{ wb=JSON.parse(/\.gz$/i.test(f.name)?await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text():await f.text()); }catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Datei nicht lesbar: '+err.message,6000); return; } S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; await IDB.set('journal',[]); render(); startEngine(); toast('Arbeitsmappe geladen'); } });
+  if(e.target.id==='imp'){ const f=e.target.files[0]; e.target.value=''; if(!f) return; importFile(f); } });
+/* Arbeitsmappe laden (.json, .json.gz, Daten-.txt) – prüft den Inhalt und fragt, bevor ungesendete Änderungen verworfen werden */
+async function importFile(f,ok){ let wb;
+  try{ let txt; if(/\.gz$/i.test(f.name)){ try{ txt=await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).text(); }catch(err){ throw new Error('Die .gz-Datei ist beschädigt oder unvollständig'); } } else txt=await f.text();
+    try{ wb=JSON.parse(txt); }catch(err){ throw new Error('Keine lesbare Arbeitsmappe (JSON fehlerhaft: '+err.message+')'); }
+    if(!wb||!Array.isArray(wb.sheets)||!wb.sheets.length||!wb.sheets.every(x=>x&&x.name&&Array.isArray(x.inp))) throw new Error('Das ist keine Gahlendorf-Arbeitsmappe (keine Blätter gefunden)'); }
+  catch(err){ LOG.err('Arbeitsmappe laden',err,f.name+' · '+mbs(f.size)); toast(err.message,8000); return; }
+  const pend=S.journal.length+Object.keys(S.photos||{}).length;
+  if(pend&&!ok){ const d=openDlg('Arbeitsmappe ersetzen?',`<p>${pend} Änderung(en) auf diesem Gerät sind noch nicht gesendet und gehen beim Laden verloren.</p><div class="menu"><button class="btn" id="impSend">Erst senden</button><button class="btn danger" id="impGo">Trotzdem laden</button></div>`);
+    d.querySelector('#impSend').onclick=async()=>{ d.close(); S.forcePush=true; await saveNow(); toast(S.journal.length?'Senden nicht möglich – Laden abgebrochen':'Gesendet – jetzt die Datei erneut wählen',6000); };
+    d.querySelector('#impGo').onclick=()=>{ d.close(); LOG.warn('Arbeitsmappe laden',pend+' ungesendete Änderung(en) verworfen'); importFile(f,true); }; return; }
+  try{ S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); setWB(WBCodec.fromTexts(S.texts)); await IDB.set('texts',S.texts); S.journal=[]; S.pendingOps=[]; S.photos={}; await IDB.set('journal',[]); await IDB.set('photos',{}); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq);
+    render(); startEngine(); toast('Arbeitsmappe geladen'); LOG.info('Arbeitsmappe laden',f.name+' · '+wb.sheets.length+' Blätter'); }
+  catch(err){ LOG.err('Arbeitsmappe laden',err,f.name); toast('Laden fehlgeschlagen: '+err.message,8000); } }
 /* Langer Druck auf den Kreis = Statusauswahl; Tastatur: Enter/Leertaste auf Listeneinträgen */
 let lpT=null;
 document.addEventListener('pointerdown',e=>{ const c=e.target.closest('.check[data-nr]'); if(!c) return; S.longFired=false; clearTimeout(lpT); lpT=setTimeout(()=>{ S.longFired=true; if(navigator.vibrate) try{navigator.vibrate(15);}catch(_){} statusMenu(Number(c.dataset.nr)); },550); });
@@ -1089,12 +1160,13 @@ document.addEventListener('pointerdown',e=>{ const c=e.target.closest('.check[da
 document.addEventListener('contextmenu',e=>{ if(e.target.closest('.check')) e.preventDefault(); });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button]')){ e.preventDefault(); e.target.click(); } });
 document.addEventListener('toggle',e=>{ const b=e.target.dataset&&e.target.dataset.box; if(b){ S.boxes[b]=e.target.open; LS.set('boxes',S.boxes); } },true);
-$('#srchChip').onclick=()=>go('suche');
+$('#srchChip').onclick=()=>{ S.srchAll=false; go('suche'); setTimeout(()=>{ const q=$('#gsuche'); if(q){ q.focus(); q.select(); } },60); };
 $('#syncChip').onclick=()=>{ if(S.journal.length){ S.forcePush=true; saveNow(); } else pull(true); }; $('#engChip').onclick=()=>toast('Rechenkern: '+S.engine);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pull(); else if(S.dirty||S.journal.length){ S.forcePush=true; saveNow(); } });
 window.addEventListener('online',()=>pull());
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&S.journal.length&&/Fehler|offline/.test(S.sync||'')&&!S.saving){ S.forcePush=true; saveNow(); } });
 /* Neue App-Version erkennen (Cache-Name in sw.js) und zum Neuladen anbieten – Android hält die App sonst im alten Stand offen */
-async function checkUpdate(){ try{ const t=await (await fetch('sw.js?ts='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/g10-app-([\d.]+)/); S.verChecked=Date.now(); if(!m||m[1]===APP_VERSION){ S.newVer=null; return; } S.newVer=m[1];
+async function checkUpdate(){ try{ const t=await (await fetchT('sw.js?ts='+Date.now(),{cache:'no-store'},15000,'Update-Prüfung')).text(); const m=t.match(/g10-app-([\d.]+)/); S.verChecked=Date.now(); if(!m||m[1]===APP_VERSION){ S.newVer=null; return; } S.newVer=m[1];
   LOG.info('Update','neue Version '+m[1]+' verfügbar (läuft: '+APP_VERSION+')'); if(document.getElementById('updBar')) return;
   const d=document.createElement('div'); d.id='updBar'; d.className='toast'; d.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'; d.innerHTML=`<span>Neue App-Version ${esc(m[1])} verfügbar</span><button>Jetzt aktualisieren</button>`;
   d.querySelector('button').onclick=async()=>{ try{ if(S.journal.length||S.dirty){ S.forcePush=true; await saveNow(); } const rs=await navigator.serviceWorker?.getRegistrations?.(); if(rs) for(const r of rs) await r.update(); const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }catch(_){} location.reload(); };
@@ -1133,7 +1205,7 @@ async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) 
   const done=how=>{ const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+how+' · '+base); LS.set('lastBackupT',Date.now()); LOG.info('Sicherung','fertig: '+how); };
   const msg=t_=>{ const m=d.querySelector('#bkMsg'); if(m) m.textContent=t_; };
   const dl=(f,lab)=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },30000);
-      done(lab+' gespeichert'); LOG.info('Sicherung','Speichern ausgelöst: '+f.name+' ('+mbs(f.size)+')','Hinweis: Ob Android die Datei wirklich ablegt, meldet der Browser nicht zurück – Benachrichtigung „Download abgeschlossen“ prüfen.');
+      LOG.info('Sicherung','Speichern ausgelöst: '+f.name+' ('+mbs(f.size)+')','Hinweis: Ob Android die Datei wirklich ablegt, meldet der Browser nicht zurück – Benachrichtigung „Download abgeschlossen“ prüfen.'); done(lab+' gespeichert');
       msg(lab+' wird gespeichert → Ordner „Download“ (Benachrichtigung „Download abgeschlossen“ abwarten).'); }
     catch(e){ LOG.err('Sicherung speichern',e,f.name+' · '+mbs(f.size)); msg('Speichern fehlgeschlagen: '+e.message); } };
   const share=async f=>{ LOG.info('Sicherung','Teilen gestartet: '+f.name+' ('+mbs(f.size)+')','Nutzer-Geste aktiv: '+(navigator.userActivation?navigator.userActivation.isActive:'?')); msg('Teilen wird geöffnet …'); let settled=false;
@@ -1146,18 +1218,19 @@ async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) 
  }catch(e){ LOG.err('Sicherung',e,'nach '+((Date.now()-T0)/1000).toFixed(1)+' s'); toast('Sicherung fehlgeschlagen: '+e.message+' – Details im Fehlerlog',7000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
 /* ============================== Start ============================== */
 async function boot(){
-  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>LOG.warn('Offline-Modus','Service Worker nicht registriert',e.message||String(e)));
   S.journal=(await IDB.get('journal'))||[]; S.seq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),0);
+  S.snapSeq=await IDB.get('snapSeq'); if(S.snapSeq==null) S.snapSeq=S.seq; S.postedSeq=S.snapSeq; // ältere Fassung: alles gilt als gesichert
   S.base=(await IDB.get('base'))||null; S.photos=(await IDB.get('photos'))||{}; S.texts=(await IDB.get('texts'))||null;
   if(!S.texts){ const old=await IDB.get('wb'); if(old){ S.texts=WBCodec.splitTexts(WBCodec.encodeSplit(old)); await IDB.set('texts',S.texts); await IDB.del('wb'); await IDB.del('sha'); } } // Übernahme aus App 1.0.x
-  if(S.texts){ setWB(WBCodec.fromTexts(S.texts)); render(); if(!S.base&&canSync()){ setSync('…'); await pull(true); } else { startEngine(); setSync(canSync()?'…':'lokal'); pull(); } }
-  else if(canSync()){ await pull(true); if(!S.wb) $('#view').innerHTML='<div class="empty">Keine Daten geladen. Verbindung prüfen.</div>'+VIEWS.einst(); }
+  if(S.texts){ setWB(WBCodec.fromTexts(S.texts)); render(); if(!S.base&&canSync()){ setSync('…'); await pull(true); } else { const n=queueReplay(); if(n) LOG.warn('Start',n+' Änderung(en) waren beim letzten Schließen noch nicht gesichert und werden nachgeholt'); startEngine(); setSync(canSync()?'…':'lokal'); pull(); } }
+  else if(canSync()){ await pull(true); if(!S.wb) $('#view').innerHTML='<div class="empty">Keine Daten geladen. '+esc(U.errText(S.lastPullErr||'Verbindung prüfen.'))+'</div>'+VIEWS.einst(); }
   else { S.tab='einst'; $('#view').innerHTML='<div class="banner">Willkommen. Bitte Verbindung eintragen oder eine Arbeitsmappe (JSON) laden.</div>'+VIEWS.einst(); setEngine('aus'); setSync('lokal'); }
 }
 boot();
 </script>
 <!-- DEVDOCS
-Gahlendorf 10 – PWA. Architektur, Regeln, Datenformat: siehe README.md im Repo.
+Gahlendorf – PWA. Architektur, Regeln, Datenformat: siehe README.md im Repo.
 -->
 </body>
 </html>

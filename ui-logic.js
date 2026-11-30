@@ -75,6 +75,11 @@
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['card:Fristen','Fristen'],['kontakte','Kontakte'],['card:Behörden & Versorgung','Behörden & Versorger'],['card:Sicherheit & Notfall','Notfall'],['bericht:Heizung Einstellung','Heizung'],['blatt:Schlüsselliste','Schlüssel'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn'],['blatt:Smart Home','Smart Home'],['blatt:Netzwerk & Verteiler','Netzwerk']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['blatt:Aenderungsprotokoll','Protokoll'],['bericht:Arbeitsweise','Arbeitsweise'],['archiv','Archiv & alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}};
   const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
+  /* Hauptpunkte je Bereich (immer sichtbar); der Rest steckt hinter „Weitere“ (seit 1.6.0) */
+  const MAIN={heute:['start','bericht:Stand der Dinge','bericht:Cockpit','suche'],bauen:['aufgaben','eigen','einkauf','card:Werkzeug','blatt:Ablauf','galerie'],
+    geld:['geld','monat','kosten','blatt:Kosten','blatt:Liquidität'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
+    wissen:['wissen','entsch','card:Notizen','einst','pruef','log']};
+  function navSplit(area,items,cur){ const M=MAIN[area]||[]; const main=items.filter(x=>M.includes(x[0])||x[0]===cur); const more=items.filter(x=>!main.includes(x)); return {main,more}; }
   function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
     const m=String(key).match(/^(?:blatt|bericht|card):(.+)$/); if(m){ const n=m[1]; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card):/,'')===n)) return a; }
     return 'wissen'; }
@@ -110,5 +115,29 @@
   const isLogPath=p=>/^sheets\/app-log-[a-z0-9]+\.json$/.test(String(p||''));
   function logFile(entries,info,checks,max){ const L=(entries||[]).slice(-(max||200)).map(e=>Object.assign({},e,{x:e.x?String(e.x).slice(0,1500):undefined}));
     return {format:'gahlendorf-app-log/1',updated:new Date().toISOString(),info:info||{},checks:checks||[],entries:L}; }
-  return {shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Fehlermeldungen in Klartext mit nächstem Schritt (Rohtext bleibt im Fehlerlog) */
+  function errText(msg,status){ const m=String(msg==null?'':msg); const st=Number(status)||Number((m.match(/HTTP (\d{3})/)||[])[1])||0;
+    if(st===401||/\bkey\b|Schlüssel abgelehnt/i.test(m)) return 'Schlüssel abgelehnt – unter Wissen → Einstellungen Lese- und Schreib-Schlüssel prüfen.';
+    if(st===403||/^path\b|\bpath /i.test(m)) return 'Der Sync-Server lässt diese Datei nicht zu – bitte Claude Bescheid geben (Fehlerlog).';
+    if(st===413||/zu gro(ss|ß)/i.test(m)) return 'Zu groß zum Senden (viele Fotos?) – die App versucht es erneut; bleibt es, Claude fragen.';
+    if(st===409||/stale base/i.test(m)) return 'Gleichzeitig wurde anderswo gespeichert – die App gleicht automatisch ab.';
+    if(/Zeitüberschreitung|antwortet nicht|timeout/i.test(m)) return 'Der Sync-Server antwortet nicht – die App versucht es gleich erneut.';
+    if(/Failed to fetch|NetworkError|nicht erreichbar|Load failed|internet/i.test(m)) return 'Keine Verbindung zum Sync-Server – Internet prüfen; die App versucht es erneut.';
+    if(st>=500||/\b(tree|ref|blob|commit|new commit|raw) \d{3}\b/.test(m)) return 'GitHub oder der Sync-Server hat gerade ein Problem – die App versucht es gleich erneut.';
+    if(/nicht mehr gefunden/.test(m)) return m+' – die Änderung wurde nicht übernommen.';
+    return m; }
+  /* Wiederholung nach Sendefehler: 30 s, 2, 5, 15 Min. (danach alle 15 Min.) */
+  const retryDelay=n=>[30,120,300,900][Math.min(Math.max(0,n),3)]*1000;
+  /* Suchtreffer Aufgaben: exakte Nr. zuerst, dann offen/läuft, dann der Rest (sonst Reihenfolge des Blatts) */
+  function rankTasks(ts,q){ const qq=String(q||'').trim(); const rk=x=>String(x.nr)===qq?0:(x.st==='offen'||x.st==='läuft')?1:2; return ts.map((x,i)=>[x,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(a=>a[0]); }
+  /* Sammelaktion: überfällige offene Aufgaben ab Prio p um n Tage verschieben (Liste der Nr.) */
+  function bulkShift(ts,T,minPrio){ return (ts||[]).filter(x=>(x.st==='offen'||x.st==='läuft')&&typeof x.due==='number'&&x.due<T&&Number(x.prio)>=minPrio).map(x=>x.nr); }
+  /* Schrittfolge: eine Aufgabe ist frühestens fällig, wenn ihre offenen Voraussetzungen („Abhängig von“) fällig sind.
+     Setzt x.due = max(eigene Fälligkeit, Fälligkeit der offenen Voraussetzungen) und x.wartet = Nr. der spätesten Voraussetzung. */
+  function propagateDue(ts){ const by=new Map(ts.map(x=>[x.nr,x])); const isOpen=x=>x&&(x.st==='offen'||x.st==='läuft');
+    for(const x of ts){ x.dueSheet=x.due; x.deps=(String(x.dep||'').match(/\d+/g)||[]).map(Number).filter(n=>n!==x.nr); }
+    for(let pass=0;pass<30;pass++){ let ch=false; for(const x of ts){ if(!isOpen(x)||typeof x.due!=='number') continue;
+      for(const d of x.deps){ const y=by.get(d); if(isOpen(y)&&typeof y.due==='number'&&y.due>x.due){ x.due=y.due; x.wartet=d; ch=true; } } } if(!ch) break; }
+    return ts; }
+  return {propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
