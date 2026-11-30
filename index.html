@@ -48,6 +48,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surf
 nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--muted);cursor:pointer;padding:6px 0}
 nav.tabs button svg{width:23px;height:23px}
 nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs button{position:relative}nav.tabs button.alert::after{content:"";position:absolute;top:5px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:22px 2px 8px;font-weight:650}
 h2:first-child{margin-top:4px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 14px}
@@ -185,7 +186,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.4.4';
+const APP_VERSION='1.5.0';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -195,8 +196,13 @@ const IDB={db:null,
   async del(k){ const db=await this.open(); return new Promise((res)=>{ const t=db.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=()=>res(); }); }
 };
 /* Fehlerlog (detailliert): Fehler, Warnungen und wichtige Schritte – nur auf diesem Gerät (localStorage), max. 300 Einträge */
-const LOG={ add(lvl,area,msg,extra){ try{ const st=(typeof S!=='undefined'&&S)||{}; const e={t:new Date().toISOString(),lvl,area,msg:String(msg==null?'':msg).slice(0,800),x:extra?String(extra).slice(0,3000):undefined,v:APP_VERSION,tab:st.tab,eng:st.engine,sync:st.sync};
-    LS.set('log',U.logPush(LS.get('log',[]),e,300)); if(lvl==='error') LS.set('logNew',(LS.get('logNew',0)||0)+1); if(lvl==='error') console.warn('[LOG]',area,msg,extra||''); }catch(_){} },
+/* Spur: die letzten Schritte (Ansicht, Tipp, Änderung) – wird an Fehler/Warnungen angehängt, damit man sieht, was davor geschah */
+const BC=[]; function crumb(t){ BC.push(new Date().toTimeString().slice(0,8)+' '+t); if(BC.length>12) BC.shift(); }
+const LOG={ add(lvl,area,msg,extra){ try{ const st=(typeof S!=='undefined'&&S)||{}; const e={t:new Date().toISOString(),lvl,area,msg:String(msg==null?'':msg).slice(0,800),x:extra?String(extra).slice(0,3000):undefined,v:APP_VERSION,tab:st.tab,eng:st.engine,sync:st.sync,on:navigator.onLine,vis:document.visibilityState};
+    if(lvl!=='info'&&BC.length) e.bc=BC.slice(-6).join(' › ');
+    LS.set('log',U.logPush(LS.get('log',[]),e,300)); if(lvl==='error') LS.set('logNew',(LS.get('logNew',0)||0)+1); if(lvl==='error') console.warn('[LOG]',area,msg,extra||'');
+    if(lvl!=='info'&&typeof logUpload==='function'){ clearTimeout(LOG.upT); LOG.upT=setTimeout(()=>logUpload(lvl==='error'?'Fehler':'Warnung'),30000); }
+    if(typeof healthBadge==='function') healthBadge(); }catch(_){} },
   err(area,e,ctx){ const msg=e&&e.message!=null?((e.name&&e.name!=='Error'?e.name+': ':'')+e.message):String(e); this.add('error',area,msg,[ctx,e&&e.stack].filter(Boolean).join('\n')); },
   warn(area,msg,ctx){ this.add('warn',area,msg,ctx); }, info(area,msg,ctx){ this.add('info',area,msg,ctx); } };
 window.addEventListener('error',e=>LOG.err('Skript',e.error||e.message,(e.filename||'')+':'+(e.lineno||'')+':'+(e.colno||'')));
@@ -253,12 +259,13 @@ function listFor(n,r,c){ const s=sh(n); const vn=s&&s.dv[r+','+c]; if(!vn) retur
   if(d.list) return d.list; const [sn,r0,c0,r1,c1]=d.range; const out=[]; for(let rr=r0;rr<=r1;rr++) for(let cc=c0;cc<=c1;cc++){ const v=V(sn,rr,cc); if(v!=null&&v!=='') out.push(String(v)); } return out; }
 /* ============================== Rechenkern ============================== */
 let W=null, wid=0; const waiters={};
-function engineCall(cmd,data){ return new Promise((res,rej)=>{ const id=++wid; waiters[id]={res,rej}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
+function engineCall(cmd,data){ const t0=Date.now(); const lim=cmd==='init'?90000:8000; if(!W) return Promise.reject(new Error('Rechenkern nicht gestartet'));
+  return new Promise((res,rej)=>{ const id=++wid; waiters[id]={res:m=>{ const ms=Date.now()-t0; if(ms>lim) LOG.warn('Rechenkern','langsam: „'+cmd+'“ brauchte '+(ms/1000).toFixed(1)+' s',data&&data.op?JSON.stringify(data.op).slice(0,300):''); res(m); },rej:e=>{ e.ms=Date.now()-t0; rej(e); }}; W.postMessage(Object.assign({id,cmd},data||{})); }); }
 function startEngine(){ if(W) W.terminate(); setEngine('lädt'); W=new Worker('engine-worker.js');
   W.onmessage=(e)=>{ const m=e.data; const w=waiters[m.id]; if(!w) return; delete waiters[m.id]; m.ok?w.res(m):w.rej(new Error(m.error)); };
   W.onerror=(e)=>{ setEngine('Fehler'); LOG.err('Rechenkern',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); };
   S.engT0=Date.now(); clearInterval(S.engTick); S.engTick=setInterval(engProgress,500);
-  return engineCall('init',{texts:S.texts}).then(m=>{ LS.set('engMs',Date.now()-S.engT0); clearInterval(S.engTick); applyChanges(m.changes); setEngine('bereit'); render(); return flushPending(); })
+  return engineCall('init',{texts:S.texts}).then(m=>{ LS.set('engMs',Date.now()-S.engT0); LOG.info('Rechenkern','bereit nach '+((Date.now()-S.engT0)/1000).toFixed(1)+' s',(m.changes||[]).length+' Werte neu berechnet'); setTimeout(()=>HEALTH.run(false),1500); clearInterval(S.engTick); applyChanges(m.changes); setEngine('bereit'); render(); return flushPending(); })
     .catch(err=>{ clearInterval(S.engTick); setEngine('Fehler'); LOG.err('Rechenkern-Start',err); toast('Rechenkern: '+err.message,6000); }); }
 function setEngine(t){ S.engine=t; engProgress(); }
 /* Startanzeige: Fortschritt nach der Dauer des letzten Starts (geschätzt), dazu vorgemerkte Änderungen */
@@ -276,7 +283,7 @@ function optimistic(op){ if(op.op==='foto'){ const f=S.wb.fotos||(S.wb.fotos={})
   if(op.sheet==='Kostenplan'&&cells[2]!==undefined&&op.key!=null){ const rr=findRow(RP,0,op.key); if(rr>=0&&isF(RP,rr,2)) sh(RP).val[rr][2]=cells[2]; } }
 let busy=0; function setBusy(d){ busy+=d; if(S.engine==='bereit'||S.engine==='rechnet …') setEngine(busy>0?'rechnet …':'bereit'); }
 async function doOp(op){ if(canSync()&&!S.settings.writeKey){ toast('Dieses Gerät ist auf „nur lesen“ eingestellt (kein Schreib-Schlüssel).',4000); return null; }
-  op.who=S.settings.who||'PWA'; op.ts=Date.now(); op.seq=++S.seq; S.journal.push(op); await IDB.set('journal',S.journal); setSync();
+  op.who=S.settings.who||'PWA'; op.ts=Date.now(); op.seq=++S.seq; crumb('Änderung '+op.op+(op.sheet?' '+op.sheet:'')+(op.r!=null?' Z'+(op.r+1):'')+(op.key!=null?' '+op.key:'')); S.journal.push(op); await IDB.set('journal',S.journal); setSync();
   optimistic(op); render();
   if(S.engine!=='bereit'&&S.engine!=='rechnet …'){ S.pendingOps.push(op); engProgress(); return null; }
   return runOp(op); }
@@ -288,7 +295,7 @@ let saveT=null;
 const PUSH_EVERY=120000;
 function markDirty(){ S.dirty=true; setSync('geändert'); clearTimeout(saveT); saveT=setTimeout(saveNow,3500); }
 async function snapshotTexts(){ const m=await engineCall('snapshot',{meta:{exported:new Date().toISOString(),editedBy:S.settings.who}}); return m.texts; }
-async function saveNow(){ if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; const upto=S.seq;
+async function saveNow(){ if(S.logUp){ clearTimeout(saveT); saveT=setTimeout(saveNow,2500); return; } if(S.saving||S.engine!=='bereit'){ if(S.dirty||S.forcePush){ clearTimeout(saveT); saveT=setTimeout(saveNow,3000); } return; } S.saving=true; const upto=S.seq;
   try{ if(S.dirty){ S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.dirty=false; }
     if(!canSync()){ setSync('lokal'); return; }
     if(!S.journal.length&&!Object.keys(S.photos).length){ setSync('synchron'); return; }
@@ -306,14 +313,16 @@ const canSync=()=>!!(S.settings.url&&S.settings.readKey);
 function setSync(t){ if(t!=null) S.sync=t; const n=S.journal.length+Object.keys(S.photos||{}).length; $('#syncTxt').textContent=U.syncLabel(S.sync,n,canSync());
   $('#syncChip').style.background=S.sync==='Fehler'?'rgba(255,120,110,.35)':''; }
 function hdrs(extra){ return Object.assign({'X-Read-Key':S.settings.readKey},extra||{}); }
-async function wget(q){ const r=await fetch(S.settings.url+q,{headers:hdrs(),cache:'no-store'}); if(!r.ok){ let e='HTTP '+r.status; try{ e=(await r.json()).error||e; }catch(_){} throw new Error(e); } return r; }
+async function wget(q){ const t0=Date.now(); let r; try{ r=await fetch(S.settings.url+q,{headers:hdrs(),cache:'no-store'}); }catch(e){ throw new Error('Worker nicht erreichbar ('+(e.message||e)+', '+(Date.now()-t0)+' ms, online='+navigator.onLine+')'); }
+  if(!r.ok){ let e='HTTP '+r.status; try{ e=(await r.json()).error||e; }catch(_){} LOG.warn('Sync','Worker antwortet '+r.status+' auf '+q.slice(0,60),e+' · '+(Date.now()-t0)+' ms'); throw new Error(e+' (HTTP '+r.status+')'); }
+  const ms=Date.now()-t0; if(ms>15000) LOG.warn('Sync','Worker langsam: '+(ms/1000).toFixed(1)+' s für '+q.slice(0,60)); return r; }
 async function manifest(){ const j=await (await wget('?manifest=1')).json(); if(!j.ok) throw new Error(j.error); return j; }
 async function fetchText(path,ref){ return (await wget('?fresh=1&path='+encodeURIComponent(path)+(ref?'&ref='+ref:''))).text(); }
 /* Frischen Stand holen: nur Dateien laden, deren Kennung sich geändert hat */
 async function fetchRemote(m){ const texts={}; const old=S.base||{shas:{},texts:{}};
   if(!m.files['meta.json']&&m.files['workbook.json']){ // Altbestand (App 1.0.x): eine große Datei → aufteilen
     const wb=JSON.parse(await fetchText('workbook.json',m.commit)); const t=WBCodec.splitTexts(WBCodec.encodeSplit(wb)); return {commit:m.commit,shas:{},texts:t,legacy:true}; }
-  const want=Object.keys(m.files).filter(p=>p==='meta.json'||p.startsWith('sheets/'));
+  const want=Object.keys(m.files).filter(p=>(p==='meta.json'||p.startsWith('sheets/'))&&!U.isLogPath(p));
   let n=0; for(const p of want){ if(old.shas[p]===m.files[p]&&old.texts[p]!=null){ texts[p]=old.texts[p]; continue; } setSync('lädt '+(++n)+' …'); texts[p]=await fetchText(p,m.commit); }
   return {commit:m.commit,shas:m.files,texts}; }
 async function adopt(base){ S.base=base; await IDB.set('base',base); }
@@ -323,18 +332,22 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   for(const p in S.photos) files.push({path:p,base64:S.photos[p]});
   if(!files.length){ S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); setSync('synchron'); return; }
   const names=files.map(f=>f.path.replace(/^sheets\//,'').replace(/\.json$/,'')).join(', ');
-  const body=JSON.stringify({base:S.base.commit,message:'App ('+(S.settings.who||'?')+'): '+names.slice(0,200),files});
-  const r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body});
+  const lg=logPayload(); if(lg) files.push(lg.file);
+  const body=JSON.stringify({base:S.base.commit,message:'App ('+(S.settings.who||'?')+'): '+names.slice(0,200),files}); const t0=Date.now();
+  let r; try{ r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body}); }
+  catch(e){ throw new Error('Senden: Worker nicht erreichbar ('+(e.message||e)+', '+(body.length/1048576).toFixed(1)+' MB, online='+navigator.onLine+')'); }
+  if(r.status!==200&&r.status!==409) LOG.warn('Sync','Senden: HTTP '+r.status,'Dateien: '+names.slice(0,300)+' · '+(body.length/1024).toFixed(0)+' KB · '+(Date.now()-t0)+' ms');
   if(r.status===409&&attempt<3){ LOG.info('Sync','Konflikt (409) – frische Fassung holen, Versuch '+(attempt+1)); setSync('gleicht ab …'); await pull(true,true); return push(S.seq,attempt+1); }
   const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
   const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)});
-  S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)); setSync(S.journal.length?'geändert':'synchron'); }
+  if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now());
+  S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)+' · '+(Date.now()-t0)+' ms'); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
   await adopt(base); S.texts=Object.assign({},base.texts); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
   for(const op of S.journal){ try{ await engineCall('op',{op}); }catch(e){ LOG.warn('Abgleich','Änderung nicht anwendbar: '+(e.message||e),JSON.stringify(op).slice(0,600)); console.warn('Op nicht anwendbar',op,e); } }
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); setWB(WBCodec.fromTexts(S.texts)); render(); }
-async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest();
+async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft …'); const m=await manifest(); LS.set('lastPullOk',Date.now()); S.remoteCommit=m.commit;
     if(S.base&&m.commit===S.base.commit&&!force){ setSync(S.journal.length?'geändert':'synchron'); if(S.journal.length||Object.keys(S.photos).length){ S.forcePush=true; saveNow(); } return; }
     if(S.base&&m.commit===S.base.commit&&force&&!S.journal.length){ setSync('synchron'); return; }
     const base=await fetchRemote(m);
@@ -343,13 +356,13 @@ async function pull(force,noPush){ if(!canSync()) return; try{ setSync('prüft �
   }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
 /* ============================== Navigation ============================== */
 function curKey(){ const t=S.tab; return t==='blatt'?'blatt:'+S.sheetView:t==='bericht'?'bericht:'+S.report:t==='card'?'card:'+S.card:t; }
-function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; LS.set('tab',tab); if(tab==='blatt') S.sheetView=arg||S.sheetView; LS.set('nav',{report:S.report,card:S.card,sheet:S.sheetView});
+function go(tab,arg){ if(tab==='mehr') tab='archiv'; S.tab=tab; crumb('Ansicht '+tab+(arg?':'+arg:'')); LS.set('tab',tab); if(tab==='blatt') S.sheetView=arg||S.sheetView; LS.set('nav',{report:S.report,card:S.card,sheet:S.sheetView});
   const a=U.areaOf(curKey()); LS.set('areaLast:'+a,curKey()); render(); window.scrollTo(0,0); }
 /* Schlüssel öffnen: Ansicht, 'blatt:X' (Tabelle), 'bericht:X' (Lesefassung), 'card:X' (Karten) */
 function openKey(v){ LS.set('recent',U.pushRecent(LS.get('recent',[]),v,6)); if($('#dlg').open) $('#dlg').close();
   if(v.startsWith('blatt:')){ S.sheetView=v.slice(6); S.gridQ=''; go('blatt'); } else if(v.startsWith('bericht:')){ S.report=v.slice(8); go('bericht'); } else if(v.startsWith('card:')){ S.card=v.slice(5); S.cq=''; go('card'); } else go(v); }
 function areaNav(){ const k=curKey(); const a=U.areaOf(k); const A=U.AREAS[a]; const items=A.items.filter(([key])=>{ const m=key.match(/^(?:blatt|bericht|card):(.+)$/); return !m||sh(m[1]); });
-  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${items.map(([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}</button>`).join('')}</div>`; }
+  return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${items.map(([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}${key==='pruef'&&HEALTH.last&&U.healthWorst(HEALTH.last)!=='ok'?` <span class="cnt ${U.healthWorst(HEALTH.last)==='err'?'bad':''}">!</span>`:''}</button>`).join('')}</div>`; }
 document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-area]'); if(!b) return; const a=b.dataset.area; const cur=U.areaOf(curKey()); const k=a===cur?U.AREAS[a].home:(LS.get('areaLast:'+a,null)||U.AREAS[a].home); openKey(k); });
 function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const area=U.areaOf(curKey()); document.querySelectorAll('nav.tabs button').forEach(b=>{ const on=b.dataset.area===area; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
@@ -357,7 +370,7 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const fab=document.querySelector('.fab'); if(fab) fab.remove();
   const keep=t==='blatt'?document.querySelector('.tablewrap'):null; const st=keep?[keep.scrollTop,keep.scrollLeft]:null;
   if(t==='log') LS.set('logNew',0);
-  v.innerHTML=(t==='suche'?'':areaNav())+(VIEWS[t]||VIEWS.start)();
+  v.innerHTML=(t==='suche'?'':areaNav())+(VIEWS[t]||VIEWS.start)(); healthBadge();
   if(st){ const k=document.querySelector('.tablewrap'); if(k){ k.scrollTop=st[0]; k.scrollLeft=st[1]; } }
   { const sn=document.querySelector('.subnav'), on=sn&&sn.querySelector('.on'); if(on) sn.scrollLeft=Math.max(0,on.offsetLeft-sn.clientWidth/2+on.offsetWidth/2); }
   if(t==='blatt') gridAfter();
@@ -649,12 +662,12 @@ VIEWS.einst=()=>{ const s=S.settings; return `<div class="card" style="display:f
    <h2>Daten</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
    <div class="kv small"><div class="k">Datenstand</div><div class="v">${esc((S.wb&&S.wb.exported)||'–')}</div><div class="k">Version (Übersicht B3)</div><div class="v">${esc(V('Übersicht',2,1)||'–')}</div><div class="k">Stand im Repo</div><div class="v">${esc(((S.base&&S.base.commit)||'–').slice(0,10))}</div>
    <div class="k">Nicht gesendet</div><div class="v">${S.journal.length} Änderung(en)</div><div class="k">Rechenkern</div><div class="v">${esc(S.engine)}</div><div class="k">App</div><div class="v">${APP_VERSION}</div></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Als Excel-Datei exportieren</button><label class="btn">Arbeitsmappe laden (JSON / .json.gz)<input type="file" id="imp" accept=".json,.gz,application/json,application/gzip" hidden></label>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="export">Als Excel-Datei exportieren</button><label class="btn">Arbeitsmappe laden (.json / .json.gz / Daten-.txt)<input type="file" id="imp" accept=".json,.gz,.txt,application/json,application/gzip,text/plain" hidden></label>
    <button class="btn danger" data-act="reset">Lokale Daten löschen</button></div>
    <div class="small muted">Die Excel-Datei enthält alle Blätter mit Formeln und lässt sich in LibreOffice öffnen und als .ods speichern – als Sicherung oder für den Notfall.</div></div>
    <h2>Sicherung</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">
    <div class="kv small"><div class="k">Letzte Sicherung (dieses Gerät)</div><div class="v">${esc(LS.get('lastBackup','–'))}</div><div class="k">Automatisch</div><div class="v">sonntags 18:36 als Excel in Dropbox „CLAUDE Gahlendorf/Export“ (dein Rechner muss dafür an sein)</div></div>
-   <button class="btn primary" data-act="backup">Sicherung jetzt erstellen</button><button class="btn" data-act="mehr" data-k="log">Fehlerlog ansehen${LS.get('logNew',0)?' ('+LS.get('logNew',0)+' neu)':''}</button>
+   <button class="btn primary" data-act="backup">Sicherung jetzt erstellen</button><button class="btn" data-act="mehr" data-k="pruef">Systemprüfung</button><button class="btn" data-act="mehr" data-k="log">Fehlerlog ansehen${LS.get('logNew',0)?' ('+LS.get('logNew',0)+' neu)':''}</button>
    <div class="small muted">Gleicht zuerst ab (alles liegt dann auch im GitHub-Daten-Repo) und erstellt zwei Dateien: <b>Excel</b> (alle Blätter mit Formeln) und <b>JSON</b> (exakte Wiederherstellung über „Arbeitsmappe laden“). Danach „Teilen“ antippen (z. B. Dropbox) oder die Dateien einzeln herunterladen.</div></div>`; };
 /* ============================== Eigenleistung ============================== */
 const EL='Eigenleistung';
@@ -823,15 +836,97 @@ VIEWS.suche=()=>{ const q=(S.gq2||'').trim(); const ql=q.toLowerCase(); let res=
     if(!res) res='<div class="empty">Nichts gefunden.</div>'; }
   return `<div class="toolbar"><input type="search" id="gsuche" placeholder="Alles durchsuchen: Aufgaben, Wissen, Kontakte, Listen …" aria-label="Alles durchsuchen" value="${esc(q)}" autofocus></div>${q.length<2?'<div class="small muted" style="margin:4px 2px">Mindestens 2 Zeichen. Nr. einer Aufgabe (z. B. 511) findet sie direkt.</div>':res}`; };
 /* ============================== Fehlerlog ============================== */
-function devInfo(){ return {App:APP_VERSION,Datenversion:V('Übersicht',2,1)||'–',Gerät:S.settings.who||'–',Rechenkern:S.engine,Sync:S.sync+' · '+S.journal.length+' warten',Worker:S.settings.url?S.settings.url.replace(/^https?:\/\//,''):'–','Stand im Repo':((S.base&&S.base.commit)||'–').slice(0,10),Online:String(navigator.onLine),Browser:navigator.userAgent,Erstellt:new Date().toISOString()}; }
+const DEV=(()=>{ let d=LS.get('dev',null); if(!d){ d=U.devId(); LS.set('dev',d); } return d; })();
+function devInfo(){ return {App:APP_VERSION,Datenversion:(S.wb&&V('Übersicht',2,1))||'–',Gerät:(S.settings.who||'–')+' · ID '+DEV,Rechenkern:S.engine+(LS.get('engMs',0)?' (Start '+(LS.get('engMs',0)/1000).toFixed(1)+' s)':''),Sync:S.sync+' · '+S.journal.length+' warten',Worker:S.settings.url?S.settings.url.replace(/^https?:\/\//,''):'–','Stand im Repo':((S.base&&S.base.commit)||'–').slice(0,10),
+  'Zuletzt geholt':U.ageText(LS.get('lastPullOk',0)?Date.now()-LS.get('lastPullOk',0):null),'Zuletzt gesendet':U.ageText(LS.get('lastPushOk',0)?Date.now()-LS.get('lastPushOk',0):null),'Log an Claude':LS.get('logUpAt',0)?U.ageText(Date.now()-LS.get('logUpAt',0)):'noch nie',
+  'Offline-Modus':navigator.serviceWorker&&navigator.serviceWorker.controller?'aktiv':'aus',Bildschirm:innerWidth+'×'+innerHeight+' @'+devicePixelRatio,Installiert:String(matchMedia('(display-mode: standalone)').matches),Online:String(navigator.onLine),Browser:navigator.userAgent,Erstellt:new Date().toISOString()}; }
+/* ============================== Fehlerlog → Daten-Repo ============================== */
+/* Je Gerät eine Datei sheets/app-log-<id>.json im privaten Daten-Repo (nicht Teil der Arbeitsmappe). Claude liest sie mit
+   „node tools/wbcli.js log <daten>“. Übertragen wird: mit jedem normalen Senden, 30 s nach einem Fehler/einer Warnung,
+   beim Verlassen der App (falls neue Fehler/Warnungen) und per Knopf „Log an Claude senden“. */
+function logPayload(force){ const all=LS.get('log',[]); if(!all.length) return null; const last=all[all.length-1].t; if(!force&&last===LS.get('logUpT','')) return null;
+  return {last,file:{path:U.logPath(DEV),text:JSON.stringify(U.logFile(all,devInfo(),HEALTH.last||[]),null,1)}}; }
+async function logUpload(why,force){ if(!canSync()||!S.settings.writeKey||!S.base||!navigator.onLine||S.saving||S.logUp) return false;
+  if(!force){ const since=LS.get('logUpT',''); if(!LS.get('log',[]).some(e=>e.t>since&&e.lvl!=='info')) return false; }
+  const lg=logPayload(force); if(!lg) return false; S.logUp=true; const base=S.base.commit;
+  try{ const body=JSON.stringify({base,message:'App-Log ('+(S.settings.who||'?')+', Gerät '+DEV+'): '+why,files:[lg.file]});
+    const r=await fetch(S.settings.url+'?commit=1',{method:'POST',headers:hdrs({'X-Write-Key':S.settings.writeKey,'Content-Type':'application/json'}),body});
+    if(r.status===409){ S.logUpErr='Repo hatte neuen Stand – nächster Versuch nach dem Abgleich'; return false; }
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error(j.error||('HTTP '+r.status));
+    if(S.base&&S.base.commit===base){ S.base.commit=j.commit; await adopt(S.base); }
+    LS.set('logUpT',lg.last); LS.set('logUpAt',Date.now()); S.logUpErr=''; return true;
+  }catch(e){ S.logUpErr=e.message||String(e); return false; } finally{ S.logUp=false; } }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') logUpload('App verlassen'); });
+/* ============================== Systemprüfung ============================== */
+/* Prüft laufend (nach Start, alle 10 Min., beim Zurückkehren) und ausführlich in der Ansicht „Systemprüfung“.
+   Wechselt eine Prüfung auf Warnung/Fehler, landet das im Fehlerlog; Fehler zeigen einen roten Punkt auf „Wissen“. */
+const mbs=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
+const HEALTH={last:null,at:0,running:false,
+  async run(deep){ if(this.running) return this.last; this.running=true; const C=[]; const add=(id,label,st,detail)=>C.push({id,label,st,detail:String(detail)});
+   try{
+    add('app','App-Version',S.newVer?'warn':'ok',APP_VERSION+(S.newVer?' – neue Version '+S.newVer+' liegt bereit → unten „Jetzt aktualisieren“ tippen':S.verChecked?' (aktuell)':''));
+    const ctl=navigator.serviceWorker&&navigator.serviceWorker.controller; add('sw','Offline-Modus','info',ctl?'aktiv':'nicht aktiv (wird nach dem nächsten Neuladen aktiv)');
+    const ems=LS.get('engMs',0); const eOk=S.engine==='bereit'||S.engine==='rechnet …';
+    add('eng','Rechenkern',S.engine==='Fehler'?'err':eOk?(ems>60000?'warn':'ok'):'info',S.engine+(ems?' · letzter Start '+(ems/1000).toFixed(1)+' s':''));
+    if(S.wb){ const miss=U.missingSheets(S.wb.sheets.map(x=>x.name)); add('blaetter','Arbeitsmappe',miss.length?'err':'ok',S.wb.sheets.length+' Blätter'+(miss.length?' – fehlt: '+miss.join(', '):', alle wichtigen vorhanden'));
+      const ver=V('Übersicht',2,1); add('datver','Datenversion',ver?'ok':'warn',ver||'nicht lesbar (Übersicht B3)');
+      if(eOk){ const fe=U.formulaErrors(S.wb,5); add('formeln','Formeln',fe.n?'warn':'ok',fe.n?fe.n+' Formelfehler: '+fe.list.join('; '):'keine Formelfehler');
+        try{ const rows=budgetRows(); const cm=creditMap(); const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const bad=[];
+          for(const scen of ['allein','gemeinsam']) for(let i=0;i<13;i++){ const mm=U.addMonths(m0,i); const b=U.budgetMonth(rows,mm,{scen,verm:false,credit:U.creditFor(cm,mm)}); for(const k of ['ein','aus','gahl']) if(!isFinite(b[k])) bad.push(scen+' '+mlab(mm)+' '+k); }
+          add('budget','Monatsrechnung',!rows.length?'warn':bad.length?'err':'ok',!rows.length?'keine Posten im Blatt Budget gefunden':bad.length?'ungültige Werte: '+bad.slice(0,4).join(', '):rows.length+' Posten, 13 Monate × 2 Szenarien plausibel');
+        }catch(e){ add('budget','Monatsrechnung','err','Rechnung bricht ab: '+e.message); } } }
+    else add('blaetter','Arbeitsmappe','err','keine Daten geladen');
+    if(!canSync()) add('sync','Abgleich','warn','keine Verbindung eingerichtet – Änderungen bleiben nur auf diesem Gerät');
+    else { const pend=S.journal.length+Object.keys(S.photos||{}).length; const oldest=S.journal.length?Date.now()-Math.min(...S.journal.map(o=>o.ts||Date.now())):0;
+      add('sync','Abgleich',S.sync==='Fehler'?'err':oldest>30*60000&&navigator.onLine?'warn':'ok',(S.sync||'–')+' · '+pend+' warten'+(oldest?' (älteste '+U.ageText(oldest)+')':''));
+      const lp=LS.get('lastPullOk',0); add('pull','Zuletzt vom Repo geholt',!lp||Date.now()-lp>864e5?'warn':'ok',U.ageText(lp?Date.now()-lp:null));
+      const ls=LS.get('lastPushOk',0); add('push','Zuletzt gesendet','info',U.ageText(ls?Date.now()-ls:null));
+      if(!S.settings.writeKey) add('write','Schreibrecht','warn','nur lesen (kein Schreib-Schlüssel eingetragen)'); }
+    add('online','Internet',navigator.onLine?'ok':'warn',navigator.onLine?'online':'offline – Änderungen werden später gesendet');
+    try{ const e=await navigator.storage.estimate(); const pc=e.quota?Math.round(100*e.usage/e.quota):0; const per=navigator.storage.persisted?await navigator.storage.persisted():null;
+      add('speicher','Speicher der App',pc>80?'warn':'ok',mbs(e.usage||0)+' belegt von '+mbs(e.quota||0)+' ('+pc+' %)'+(per===false?' · nicht vor Aufräumen geschützt':'')); }catch(e){ add('speicher','Speicher der App','info','nicht abfragbar'); }
+    try{ localStorage.setItem('g10.__t','1'); localStorage.removeItem('g10.__t'); }catch(e){ add('ls','Einstellungsspeicher','err','nicht beschreibbar: '+e.message); }
+    const lb=LS.get('lastBackupT',0); add('sicherung','Sicherung per Knopf',!lb?'info':Date.now()-lb>30*864e5?'warn':'ok',lb?U.ageText(Date.now()-lb)+' – '+LS.get('lastBackup',''):'auf diesem Gerät noch keine (jede Änderung liegt ohnehin mit Verlauf im privaten Repo)');
+    add('teilen','Teilen','info',navigator.share?'verfügbar für Text, PDF, Bilder – Excel/JSON lässt Android-Chrome nicht zu (darum „speichern“)':'in diesem Browser nicht verfügbar – „speichern“ nutzen');
+    const all=LS.get('log',[]); const e24=all.filter(e=>e.lvl==='error'&&Date.now()-Date.parse(e.t)<864e5).length; add('log','Fehler in 24 Std.',e24?'warn':'ok',e24?e24+' – siehe Fehlerlog':'keine');
+    const ua=LS.get('logUpAt',0); add('logup','Fehlerlog an Claude',S.logUpErr?'warn':'info',(ua?'zuletzt übertragen '+U.ageText(Date.now()-ua):'noch nie übertragen')+(S.logUpErr?' · letzter Versuch: '+S.logUpErr:''));
+    if(deep){
+      try{ const k=await caches.keys(); const mine=k.filter(x=>x.startsWith('g10-app-')); add('cache','App-Dateien im Gerät',mine.includes('g10-app-'+APP_VERSION)?'ok':mine.length?'warn':'info',mine.length?mine.join(', '):'kein Cache'); }catch(e){}
+      try{ await IDB.set('health',Date.now()); const v=await IDB.get('health'); add('idb','Datenspeicher (IndexedDB)',v?'ok':'err',v?'lesen/schreiben in Ordnung':'Lesen schlug fehl'); }catch(e){ add('idb','Datenspeicher (IndexedDB)','err',e.message); }
+      if(canSync()&&navigator.onLine){ const t0=Date.now(); try{ const m=await manifest(); const ms=Date.now()-t0; LS.set('lastPullOk',Date.now());
+          add('worker','Sync-Worker',ms>8000?'warn':'ok','antwortet in '+ms+' ms');
+          const same=S.base&&m.commit===S.base.commit; add('repo','Stand im Repo',same?'ok':'info',same?'aktuell ('+m.commit.slice(0,8)+')':'neuer Stand '+m.commit.slice(0,8)+' – wird geholt'); if(!same) pull();
+          const logs=Object.keys(m.files).filter(U.isLogPath); add('repologs','Fehlerlogs im Repo','info',logs.length?logs.map(p=>p.replace(/^sheets\/app-log-|\.json$/g,'')+(p===U.logPath(DEV)?' (dieses Gerät)':'')).join(', '):'noch keine');
+        }catch(e){ add('worker','Sync-Worker','err','nicht erreichbar: '+e.message+' ('+(Date.now()-t0)+' ms)'); } }
+    }
+   }catch(e){ add('pruef','Prüfung selbst','err',e.message); LOG.err('Systemprüfung',e); }
+   finally{ this.running=false; }
+   this.last=C; this.at=Date.now(); this.note(C); return C; },
+  note(C){ const prev=LS.get('healthSt',{}); const now=Object.assign({},prev);
+    for(const c of C){ now[c.id]=c.st; if(c.id==='log'||c.id==='logup') continue;
+      if((c.st==='err'||c.st==='warn')&&prev[c.id]!==c.st) LOG.add(c.st==='err'?'error':'warn','Systemprüfung',c.label+': '+c.detail);
+      if((prev[c.id]==='err'||prev[c.id]==='warn')&&c.st==='ok') LOG.info('Systemprüfung',c.label+' wieder in Ordnung: '+c.detail); }
+    LS.set('healthSt',now); healthBadge(); } };
+function healthBadge(){ try{ const b=document.querySelector('nav.tabs button[data-area="wissen"]'); if(!b) return; const w=U.healthWorst(HEALTH.last||[]); b.classList.toggle('alert',w==='err'||(LS.get('logNew',0)||0)>0); }catch(_){} }
+setInterval(()=>{ if(document.visibilityState==='visible') HEALTH.run(false); },600000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&Date.now()-HEALTH.at>60000) setTimeout(()=>HEALTH.run(false),3000); });
+VIEWS.pruef=()=>{ const C=HEALTH.last; if(!HEALTH.deepT||Date.now()-HEALTH.deepT>20000){ HEALTH.deepT=Date.now(); HEALTH.run(true).then(()=>{ if(S.tab==='pruef') render(); }); }
+  if(!C) return '<div class="empty">Prüfe …</div>';
+  const n=k=>C.filter(c=>c.st===k).length; const w=U.healthWorst(C);
+  const head=w==='err'?`<div class="banner" style="box-shadow:inset 4px 0 0 var(--bad)"><b>${n('err')} Problem(e)</b>${n('warn')?' und '+n('warn')+' Hinweis(e)':''} – Details unten. „Log an Claude senden“ tippen, dann im Chat Bescheid geben.</div>`
+    :w==='warn'?`<div class="banner"><b>${n('warn')} Hinweis(e)</b> – sonst läuft alles.</div>`:`<div class="banner" style="box-shadow:inset 4px 0 0 var(--ok)"><b>Alles in Ordnung.</b> ${C.length} Prüfungen bestanden.</div>`;
+  const pill=st=>`<span class="pill ${st==='err'?'überfällig':st==='warn'?'bald':'ok'}">${st==='err'?'Fehler':st==='warn'?'Hinweis':st==='ok'?'ok':'Info'}</span>`;
+  return head+`<div class="toolbar"><button class="btn primary" data-act="pruefrun">Erneut prüfen</button><button class="btn" data-act="lgup">Log an Claude senden</button><button class="btn" data-act="mehr" data-k="log">Fehlerlog</button></div>
+   <div class="small muted" style="margin:0 2px 8px">Geprüft ${esc(new Date(HEALTH.at).toLocaleTimeString('de-DE'))}${HEALTH.running?' · läuft …':''}. Die App prüft das auch selbst im Hintergrund und schreibt Auffälligkeiten ins Fehlerlog.</div>
+   <div class="list">${C.slice().sort((a,b)=>({err:0,warn:1,ok:2,info:3}[a.st])-({err:0,warn:1,ok:2,info:3}[b.st])).map(c=>`<div class="item"><div class="main"><div class="t">${pill(c.st)} ${esc(c.label)}</div><div class="small" style="overflow-wrap:anywhere">${esc(c.detail)}</div></div></div>`).join('')}</div>`; };
 VIEWS.log=()=>{ LS.set('logNew',0); const all=LS.get('log',[]); const f=S.filter.lg||'error'; const L=all.filter(e=>f==='alle'||(f==='error'?e.lvl==='error':e.lvl!=='info')).slice().reverse();
   const cnt=k=>all.filter(e=>k==='alle'||(k==='error'?e.lvl==='error':e.lvl!=='info')).length; const di=devInfo();
   const when=t=>{ const d=new Date(t); return d.toLocaleString('de-DE',{dateStyle:'short',timeStyle:'medium'}); };
   return `<div class="seg toolbar" role="group">${[['error','Fehler'],['warn','Fehler + Warnungen'],['alle','alles (mit Schritten)']].map(([k,l])=>`<button data-act="lgf" data-k="${k}" class="${f===k?'on':''}" aria-pressed="${f===k}">${l} (${cnt(k)})</button>`).join('')}</div>
-   <div class="toolbar"><button class="btn primary" data-act="lgcopy">Log kopieren</button><button class="btn" data-act="lgshare">Als Datei teilen</button><button class="btn danger" data-act="lgclear">Log leeren</button></div>
-   <div class="small muted" style="margin:0 2px 8px">Tipp: Bei Problemen „Log kopieren“ und in den Chat einfügen. Das Log bleibt nur auf diesem Gerät.</div>
+   <div class="toolbar"><button class="btn primary" data-act="lgup">Log an Claude senden</button><button class="btn" data-act="lgcopy">Log kopieren</button><button class="btn" data-act="lgshare">Als Datei teilen</button><button class="btn" data-act="mehr" data-k="pruef">Systemprüfung</button><button class="btn danger" data-act="lgclear">Log leeren</button></div>
+   <div class="small muted" style="margin:0 2px 8px">„Log an Claude senden“ legt das Log (mit Systemprüfung) im privaten Daten-Repo ab – Claude kann es dort direkt lesen. Fehler und Warnungen werden auch automatisch übertragen (30 s später bzw. beim Verlassen der App). Zuletzt übertragen: ${LS.get('logUpAt',0)?esc(U.ageText(Date.now()-LS.get('logUpAt',0))):'noch nie'}${S.logUpErr?' · <span class="neg">'+esc(S.logUpErr)+'</span>':''}.</div>
    <div class="list">${L.map(e=>`<details class="box"><summary><span class="pill ${e.lvl==='error'?'überfällig':e.lvl==='warn'?'bald':'ok'}">${e.lvl==='error'?'Fehler':e.lvl==='warn'?'Warnung':'Info'}</span> <span style="flex:1;min-width:0"><b>${esc(e.area)}</b> · ${esc(e.msg)}<br><span class="small muted">${esc(when(e.t))}</span></span></summary>
-     <div class="in small" style="white-space:pre-wrap;overflow-wrap:anywhere">App ${esc(e.v)} · Ansicht ${esc(e.tab||'-')} · Rechenkern ${esc(e.eng||'-')} · Sync ${esc(e.sync||'-')}${e.x?'\n\n'+esc(e.x):''}</div></details>`).join('')||'<div class="empty">Keine Einträge. 👍</div>'}</div>
+     <div class="in small" style="white-space:pre-wrap;overflow-wrap:anywhere">App ${esc(e.v)} · Ansicht ${esc(e.tab||'-')} · Rechenkern ${esc(e.eng||'-')} · Sync ${esc(e.sync||'-')}${e.on===false?' · offline':''}${e.vis==='hidden'?' · im Hintergrund':''}${e.x?'\n\n'+esc(e.x):''}${e.bc?'\n\nZuvor: '+esc(e.bc):''}</div></details>`).join('')||'<div class="empty">Keine Einträge. 👍</div>'}</div>
    <h2>Gerät</h2><div class="card"><div class="kv small">${Object.keys(di).map(k=>`<div class="k">${esc(k)}</div><div class="v" style="overflow-wrap:anywhere">${esc(di[k])}</div>`).join('')}</div></div>`; };
 /* ============================== Galerie ============================== */
 VIEWS.galerie=()=>{ const L=[]; const fo=S.wb.fotos||{}; Object.keys(fo).sort((a,b)=>b-a).forEach(nr=>fo[nr].forEach(f=>L.push({p:f.path,lab:'Nr. '+nr,nr:Number(nr),date:f.date||''})));
@@ -923,7 +1018,7 @@ function parseInput(s){ if(s==null) return null; const t=s.trim(); if(t==='') re
   const m=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if(m) return Math.round((Date.UTC(+m[3],+m[2]-1,+m[1])-Date.UTC(1899,11,30))/864e5);
   if(t[0]==="'"||t[0]==='=') return "'"+t; return s; }
 /* ============================== Ereignisse ============================== */
-document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act;
+document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act; crumb('Tipp '+k+(a.dataset.k?':'+a.dataset.k:'')+(a.dataset.r?' Z'+a.dataset.r:''));
   if(k==='close'){ tryClose(); return; }
   if(k==='done'){ e.stopPropagation(); if(S.longFired){ S.longFired=false; return; } const nr=Number(a.dataset.nr); a.style.background='var(--ok-soft)'; await setStatusUndo(nr,'erledigt'); return; }
   if(k==='triage'){ if(S.triSkip&&S.triDone) S.triSkip.forEach(n=>S.triDone.delete(n)); S.triSkip=new Set(); triageDlg(); return; }
@@ -939,9 +1034,11 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }
   if(k==='backup'){ backupNow(a); return; }
   if(k==='lgf'){ S.filter.lg=a.dataset.k; render(); return; }
-  if(k==='lgcopy'){ const t=U.logText(LS.get('log',[]),devInfo()); try{ await navigator.clipboard.writeText(t); toast('Log kopiert – im Chat einfügen',4000); }catch(e){ openDlg('Log',`<textarea style="min-height:60vh;font-size:12px">${esc(t)}</textarea>`); } return; }
-  if(k==='lgshare'){ const t=U.logText(LS.get('log',[]),devInfo()); const f=new File([t],'Gahlendorf_Fehlerlog_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt',{type:'text/plain'});
-    try{ if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:'Gahlendorf Fehlerlog'}); else { const x=document.createElement('a'); x.href=URL.createObjectURL(f); x.download=f.name; document.body.appendChild(x); x.click(); setTimeout(()=>x.remove(),3000); } }catch(e){ if(e.name!=='AbortError'){ LOG.err('Log teilen',e); toast('Teilen nicht möglich: '+e.message,5000); } } return; }
+  if(k==='pruefrun'){ HEALTH.deepT=0; render(); return; }
+  if(k==='lgup'){ a.disabled=true; a.textContent='Sende …'; if(!HEALTH.last) await HEALTH.run(false); const ok=await logUpload('per Knopf',true); toast(ok?'Log liegt im Repo – Claude kann es jetzt lesen':'Senden nicht möglich: '+(S.logUpErr||(!canSync()?'keine Verbindung':!S.settings.writeKey?'kein Schreib-Schlüssel':!navigator.onLine?'offline':'Abgleich läuft – gleich nochmal'))+' → „Log kopieren“ und im Chat einfügen',6000); render(); return; }
+  if(k==='lgcopy'){ const t=U.logText(LS.get('log',[]),devInfo(),HEALTH.last); try{ await navigator.clipboard.writeText(t); toast('Log kopiert – im Chat einfügen',4000); }catch(e){ openDlg('Log',`<textarea style="min-height:60vh;font-size:12px">${esc(t)}</textarea>`); } return; }
+  if(k==='lgshare'){ const t=U.logText(LS.get('log',[]),devInfo(),HEALTH.last); const f=new File([t],'Gahlendorf_Fehlerlog_'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt',{type:'text/plain'});
+    try{ if(navigator.share&&U.shareAllowed(f.name,f.type)) await navigator.share({files:[f],title:'Gahlendorf Fehlerlog'}); else { const x=document.createElement('a'); x.href=URL.createObjectURL(f); x.download=f.name; document.body.appendChild(x); x.click(); setTimeout(()=>x.remove(),3000); } }catch(e){ if(e.name!=='AbortError'){ LOG.err('Log teilen',e); toast('Teilen nicht möglich: '+e.message,5000); } } return; }
   if(k==='lgclear'){ if(!a.dataset.sure){ a.dataset.sure=1; a.textContent='Wirklich leeren?'; return; } LS.set('log',[]); LS.set('logNew',0); render(); toast('Log geleert'); return; }
   if(k==='cfilt'){ S.filter['cf:'+S.card]=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='cst'){ e.stopPropagation(); statusPick(a.dataset.s,Number(a.dataset.r)); return; }
@@ -997,7 +1094,7 @@ $('#syncChip').onclick=()=>{ if(S.journal.length){ S.forcePush=true; saveNow(); 
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') pull(); else if(S.dirty||S.journal.length){ S.forcePush=true; saveNow(); } });
 window.addEventListener('online',()=>pull());
 /* Neue App-Version erkennen (Cache-Name in sw.js) und zum Neuladen anbieten – Android hält die App sonst im alten Stand offen */
-async function checkUpdate(){ try{ const t=await (await fetch('sw.js?ts='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/g10-app-([\d.]+)/); if(!m||m[1]===APP_VERSION) return;
+async function checkUpdate(){ try{ const t=await (await fetch('sw.js?ts='+Date.now(),{cache:'no-store'})).text(); const m=t.match(/g10-app-([\d.]+)/); S.verChecked=Date.now(); if(!m||m[1]===APP_VERSION){ S.newVer=null; return; } S.newVer=m[1];
   LOG.info('Update','neue Version '+m[1]+' verfügbar (läuft: '+APP_VERSION+')'); if(document.getElementById('updBar')) return;
   const d=document.createElement('div'); d.id='updBar'; d.className='toast'; d.style.bottom='calc(70px + env(safe-area-inset-bottom,0px))'; d.innerHTML=`<span>Neue App-Version ${esc(m[1])} verfügbar</span><button>Jetzt aktualisieren</button>`;
   d.querySelector('button').onclick=async()=>{ try{ if(S.journal.length||S.dirty){ S.forcePush=true; await saveNow(); } const rs=await navigator.serviceWorker?.getRegistrations?.(); if(rs) for(const r of rs) await r.update(); const ks=await caches.keys(); await Promise.all(ks.map(k=>caches.delete(k))); }catch(_){} location.reload(); };
@@ -1014,35 +1111,39 @@ async function buildXlsx(){ if(!window.XLSX){ toast('Lade Export-Modul …'); aw
     ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:R,c:Cn}}); XLSX.utils.book_append_sheet(wb,ws,s.name.slice(0,31)); }
   return wb; }
 async function exportXlsx(){ const wb=await buildXlsx(); const ver=V('Übersicht',2,1)||''; XLSX.writeFile(wb,'Fehmarn_'+ver+'_'+new Date().toISOString().slice(0,10)+'.xlsx'); }
-/* Sicherung per Knopfdruck: 1) abgleichen 2) Excel + JSON bauen 3) Dialog: Teilen (eigener Tipp = Nutzer-Geste, sonst verweigert Android mit „Permission denied“) oder Herunterladen */
-async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) btn.textContent=t; };
-  try{ if(btn) btn.disabled=true;
+/* Sicherung per Knopfdruck: 1) abgleichen 2) Excel + Daten bauen 3) Dialog.
+   WICHTIG (Ursache „Permission denied“): Chrome/Android teilt nur Text, CSV, PDF, Bilder, Audio, Video – .xlsx, .json, .gz NIE
+   (navigator.canShare meldet trotzdem true). Darum: Excel und gepackte Daten SPEICHERN (Ordner „Download“), geteilt wird nur die Daten-Textdatei (.txt). */
+async function backupNow(btn){ const step=t=>{ LOG.info('Sicherung',t); if(btn) btn.textContent=t; }; const T0=Date.now();
+  try{ if(btn) btn.disabled=true; crumb('Sicherung');
   if(canSync()&&S.settings.writeKey&&(S.journal.length||S.dirty)){ step('Gleiche ab …'); S.forcePush=true; await saveNow(); for(let i=0;i<40&&(S.saving||S.journal.length);i++) await new Promise(r=>setTimeout(r,500)); if(S.journal.length) LOG.warn('Sicherung','Abgleich nicht vollständig – '+S.journal.length+' Änderung(en) noch nicht gesendet (Sicherung enthält sie trotzdem)'); }
   step('Erstelle Excel …'); const ver=V('Übersicht',2,1)||''; const base=U.backupName(new Date(),ver); const wb=await buildXlsx();
   const x=new File([XLSX.write(wb,{type:'array',bookType:'xlsx',compression:true})],base+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-  step('Erstelle JSON …'); const js=JSON.stringify(S.wb); let j;
+  step('Erstelle Daten …'); const js=JSON.stringify(S.wb); let j;
   if(window.CompressionStream){ const gz=await new Response(new Blob([js]).stream().pipeThrough(new CompressionStream('gzip'))).blob(); j=new File([gz],base+'.json.gz',{type:'application/gzip'}); }
   else j=new File([js],base+'.json',{type:'application/json'});
-  S.bkFiles=[x,j]; const mb=f=>(f.size/1048576).toFixed(1).replace('.',',')+' MB';
-  const canF=f=>{ try{ return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } };
-  const cx=canF(x), cj=canF(j); const why=!navigator.share?'Teilen wird von diesem Browser nicht unterstützt':(!cx?'Teilen von Excel-Dateien erlaubt dieser Browser nicht':'');
-  LOG.info('Sicherung','Dateien bereit: '+x.name+' ('+mb(x)+'), '+j.name+' ('+mb(j)+')','Teilen Excel: '+cx+', JSON: '+cj+' · '+navigator.userAgent);
-  const d=openDlg('Sicherung bereit',`<div class="kv small"><div class="k">Excel</div><div class="v">${esc(x.name)} · ${mb(x)}</div><div class="k">Daten (JSON, gepackt)</div><div class="v">${esc(j.name)} · ${mb(j)}</div></div>
-   ${cx?'<div class="small muted">„Teilen“ → z. B. <b>Dropbox</b> → Ordner „CLAUDE Gahlendorf/Export“. Klappt Teilen nicht, „herunterladen“ nehmen und die Datei in der Dropbox-App hochladen.</div>':`<div class="banner">${esc(why||'Teilen nicht möglich')} – bitte herunterladen und dann in der Dropbox-App hochladen.</div>`}
-   <div class="menu">${cx?'<button class="btn primary" id="bkShareX">Excel teilen</button>':''}${cj?'<button class="btn" id="bkShareJ">Daten (JSON) teilen</button>':''}<button class="btn ${cx?'':'primary'}" id="bkX">Excel herunterladen</button><button class="btn" id="bkJ">Daten (JSON) herunterladen</button></div>
-   <div class="small muted" id="bkMsg"></div>`);
-  const done=how=>{ const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+how+' · '+base); LOG.info('Sicherung','fertig: '+how); };
-  const dl=f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },8000); };
-  const msg=t=>{ const m=d.querySelector('#bkMsg'); if(m) m.textContent=t; };
-  const share=async(f,lab)=>{ LOG.info('Sicherung','Teilen gestartet: '+f.name+' ('+mb(f)+')'); msg('Teilen wird geöffnet …'); let settled=false;
-    const watch=setTimeout(()=>{ if(!settled){ LOG.warn('Sicherung','Teilen reagiert nach 8 s nicht ('+f.name+')',navigator.userAgent); msg('Teilen reagiert nicht – bitte „herunterladen“ nehmen.'); } },8000);
-    try{ await navigator.share({files:[f],title:'Gahlendorf Sicherung'}); settled=true; done(lab+' geteilt'); msg(lab+' geteilt ✓'); toast(lab+' geteilt',3000); }
-    catch(e){ settled=true; if(e.name==='AbortError'){ LOG.info('Sicherung','Teilen abgebrochen'); msg('Teilen abgebrochen'); return; } LOG.err('Sicherung teilen',e,f.name+' · '+navigator.userAgent); msg('Teilen nicht möglich ('+e.message+') – bitte herunterladen.'); }
+  const t=new File([js],base+'_Daten.txt',{type:'text/plain'});
+  const canT=!!navigator.share&&U.shareAllowed(t.name,t.type);
+  LOG.info('Sicherung','Dateien bereit nach '+((Date.now()-T0)/1000).toFixed(1)+' s: '+x.name+' ('+mbs(x.size)+'), '+j.name+' ('+mbs(j.size)+'), '+t.name+' ('+mbs(t.size)+')',
+    'Teilen möglich: Excel '+U.shareAllowed(x.name,x.type)+', gepackt '+U.shareAllowed(j.name,j.type)+', Text '+canT+' · navigator.share='+!!navigator.share+' · '+navigator.userAgent);
+  const d=openDlg('Sicherung bereit',`<div class="kv small"><div class="k">Excel</div><div class="v">${esc(x.name)} · ${mbs(x.size)}</div><div class="k">Daten (gepackt)</div><div class="v">${esc(j.name)} · ${mbs(j.size)}</div><div class="k">Daten als Text</div><div class="v">${esc(t.name)} · ${mbs(t.size)}</div></div>
+   <div class="small muted">Android erlaubt das <b>Teilen</b> von Excel-Dateien nicht – darum <b>speichern</b>: Die Datei landet im Ordner „Download“. Von dort in der Dropbox-App hochladen (+ → Dateien hochladen → „CLAUDE Gahlendorf/Export“).${canT?' Direkt an Dropbox &amp; Co. geht „Daten teilen“ – die Textdatei lässt sich in der App wieder laden.':''}</div>
+   <div class="menu"><button class="btn primary" id="bkX">Excel speichern</button><button class="btn" id="bkJ">Daten speichern (gepackt)</button>${canT?'<button class="btn" id="bkT">Daten teilen (Textdatei)</button>':''}</div>
+   <div class="small" id="bkMsg" role="status"></div>`);
+  const done=how=>{ const st=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}); LS.set('lastBackup',st+' · '+how+' · '+base); LS.set('lastBackupT',Date.now()); LOG.info('Sicherung','fertig: '+how); };
+  const msg=t_=>{ const m=d.querySelector('#bkMsg'); if(m) m.textContent=t_; };
+  const dl=(f,lab)=>{ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },30000);
+      done(lab+' gespeichert'); LOG.info('Sicherung','Speichern ausgelöst: '+f.name+' ('+mbs(f.size)+')','Hinweis: Ob Android die Datei wirklich ablegt, meldet der Browser nicht zurück – Benachrichtigung „Download abgeschlossen“ prüfen.');
+      msg(lab+' wird gespeichert → Ordner „Download“ (Benachrichtigung „Download abgeschlossen“ abwarten).'); }
+    catch(e){ LOG.err('Sicherung speichern',e,f.name+' · '+mbs(f.size)); msg('Speichern fehlgeschlagen: '+e.message); } };
+  const share=async f=>{ LOG.info('Sicherung','Teilen gestartet: '+f.name+' ('+mbs(f.size)+')','Nutzer-Geste aktiv: '+(navigator.userActivation?navigator.userActivation.isActive:'?')); msg('Teilen wird geöffnet …'); let settled=false;
+    const watch=setTimeout(()=>{ if(!settled){ LOG.warn('Sicherung','Teilen reagiert nach 10 s nicht ('+f.name+', '+mbs(f.size)+')',navigator.userAgent); msg('Teilen reagiert nicht – bitte „speichern“ nehmen.'); } },10000);
+    try{ await navigator.share({files:[f],title:'Gahlendorf Sicherung'}); settled=true; done('Daten geteilt'); msg('Geteilt ✓'); toast('Daten geteilt',3000); }
+    catch(e){ settled=true; if(e.name==='AbortError'){ LOG.info('Sicherung','Teilen abgebrochen (vom Nutzer oder vom Zielprogramm)'); msg('Teilen abgebrochen'); return; }
+      LOG.err('Sicherung teilen',e,f.name+' · '+mbs(f.size)+' · '+f.type+' · Geste '+(navigator.userActivation?navigator.userActivation.isActive:'?')+' · '+navigator.userAgent); msg('Teilen nicht möglich ('+e.message+') – bitte „speichern“ nehmen.'); }
     finally{ clearTimeout(watch); } };
-  const sx=d.querySelector('#bkShareX'); if(sx) sx.onclick=()=>share(x,'Excel'); const sj=d.querySelector('#bkShareJ'); if(sj) sj.onclick=()=>share(j,'JSON');
-  d.querySelector('#bkX').onclick=()=>{ try{ dl(x); done('Excel heruntergeladen'); msg('Excel wird heruntergeladen (Ordner „Download“).'); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
-  d.querySelector('#bkJ').onclick=()=>{ try{ dl(j); done('JSON heruntergeladen'); msg('Daten werden heruntergeladen (Ordner „Download“).'); }catch(e){ LOG.err('Sicherung herunterladen',e); toast('Herunterladen fehlgeschlagen: '+e.message,6000); } };
- }catch(e){ LOG.err('Sicherung',e); toast('Sicherung fehlgeschlagen: '+e.message+' – Details im Fehlerlog',7000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
+  d.querySelector('#bkX').onclick=()=>dl(x,'Excel'); d.querySelector('#bkJ').onclick=()=>dl(j,'Daten'); const bt=d.querySelector('#bkT'); if(bt) bt.onclick=()=>share(t);
+ }catch(e){ LOG.err('Sicherung',e,'nach '+((Date.now()-T0)/1000).toFixed(1)+' s'); toast('Sicherung fehlgeschlagen: '+e.message+' – Details im Fehlerlog',7000); } finally{ if(btn){ btn.disabled=false; btn.textContent='Sicherung jetzt erstellen'; } } }
 /* ============================== Start ============================== */
 async function boot(){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

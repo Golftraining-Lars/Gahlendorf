@@ -10,6 +10,7 @@
    node tools/wbcli.js script  <daten> <skript.js>                      (module.exports = async (book,h) => {...})
    node tools/wbcli.js verify  <daten>                                   (neu rechnen, mit gespeicherten Werten vergleichen)
    node tools/wbcli.js xlsx    <daten> <ziel.xlsx>                       (Export für LibreOffice/Excel)
+   node tools/wbcli.js log     <daten> [alle|N]                         (Fehlerlogs der App-Geräte: sheets/app-log-*.json; Standard: Fehler+Warnungen, letzte 40)
    node tools/wbcli.js serial  24.11.2026                                        (Datum → Zahl für Datumszellen)          */
 const fs=require('fs'), path=require('path');
 const G=require('../core.js'), C=require('../wbcodec.js');
@@ -24,6 +25,13 @@ const save=(book,meta)=>{ const m=Object.assign({exported:new Date().toISOString
   const e=book.encoded(m); fs.writeFileSync(file+'.tmp',JSON.stringify(e)); fs.renameSync(file+'.tmp',file); };
 const fmt=v=>v==null?'':(typeof v==='object'&&v.e?v.e:String(v));
 (async()=>{
+  if(cmd==='log'){ const dir=path.join(file,'sheets'); const fl=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>/^app-log-[a-z0-9]+\.json$/.test(f)):[]; if(!fl.length){ console.log('Keine App-Logs im Repo (sheets/app-log-*.json).'); return; }
+    const all=rest[0]==='alle'; const n=Number(rest[0])||40;
+    for(const f of fl){ const L=JSON.parse(fs.readFileSync(path.join(dir,f),'utf8')); console.log('=== '+f+' · übertragen '+L.updated); for(const k in L.info||{}) console.log('  '+k+': '+L.info[k]);
+      if((L.checks||[]).length){ console.log('  --- Systemprüfung'); for(const c of L.checks) console.log('  '+(c.st==='err'?'✗':c.st==='warn'?'!':'✓')+' '+c.label+': '+c.detail); }
+      const E=(L.entries||[]).filter(e=>all||e.lvl!=='info').slice(-n); console.log('  --- '+(all?'alle':'Fehler/Warnungen')+' ('+E.length+')');
+      for(const e of E){ console.log('  ['+e.t+'] '+String(e.lvl).toUpperCase()+' '+e.area+': '+e.msg+' (App '+e.v+', '+(e.tab||'-')+', Kern '+(e.eng||'-')+', Sync '+(e.sync||'-')+(e.on===false?', offline':'')+')'); if(e.x) console.log('      '+String(e.x).replace(/\n/g,'\n      ')); if(e.bc) console.log('      Zuvor: '+e.bc); } }
+    return; }
   if(cmd==='split'){ const t=C.splitTexts(C.encodeSplit(load())); for(const p in t){ const fp=path.join(rest[0],p); fs.mkdirSync(path.dirname(fp),{recursive:true}); fs.writeFileSync(fp,t[p]); } console.log(Object.keys(t).length,'Dateien'); return; }
   if(cmd==='info'){ const w=C.decodeAny(load()); console.log('Version',w.sheets.find(s=>s.name==='Übersicht').inp[2][1],'· exportiert',w.exported); for(const s of w.sheets) console.log((s.hidden?'  (ausgeblendet) ':'  ')+s.name+' · '+s.inp.length+' Zeilen'); return; }
   if(cmd==='read'||cmd==='find'){ const w=C.decodeAny(load()); const s=w.sheets.find(x=>x.name===rest[0]); if(!s) throw new Error('Blatt fehlt');

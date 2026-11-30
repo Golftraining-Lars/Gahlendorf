@@ -20,7 +20,7 @@ Progressive Web App für Renovierung, Kosten, Finanzen und Wissen rund um Gahlen
 | `ui-logic.js` | Reine Oberflächen-Logik ohne DOM (Bereiche/Navigation `AREAS`, Heute dran, Aufräumen, Filter, Monatliche Kosten, Links, Klartext-Status, Datumsrechnung) – von `tests.js` geprüft |
 | `wbcodec.js` | Kompaktes Speicherformat (Formeln relativ kodiert, Vorlagen + Läufe je Spalte); `encodeSplit`/`fromTexts` = eine Datei je Blatt |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installierbar, App-Hülle offline |
-| `tools/wbcli.js` | Kommandozeile für die Claude-Chats (gleiche Ops wie die App) |
+| `tools/wbcli.js` | Kommandozeile für die Claude-Chats (gleiche Ops wie die App; `log` zeigt die Fehlerlogs der Geräte) |
 | `tools/build_data.sh` (+ `ods_extras.py`, `ods_images.py`, `ods2json.js`) | Einmaliger Import aus einer `.ods` (Migration / Notfall) |
 | `worker/` | Cloudflare Worker + `wrangler.toml` |
 | `tests.js` | Commit-Gate: `node tests.js` muss grün sein (Exitcode 0) |
@@ -71,8 +71,11 @@ node tools/wbcli.js apply  ../gahlendorf-daten/workbook.json ops.json     # Ops 
 node tools/wbcli.js script ../gahlendorf-daten/workbook.json skript.js    # freie Änderungen über die Book-API
 node tools/wbcli.js xlsx   ../gahlendorf-daten/workbook.json Fehmarn.xlsx # Export für LibreOffice
 node tools/wbcli.js serial 24.11.2026                                     # Datum → Zahl (Datumszellen)
+node tools/wbcli.js log    ../gahlendorf-daten [alle|N]                   # Fehlerlogs + Systemprüfung der App-Geräte (sheets/app-log-*.json)
 python3 tools/tagesliste.py ../gahlendorf-daten/workbook.json tagesliste.html 2026-11-24  # Tagesliste-Seite
 ```
+**Fehlerlog der App:** Jedes Gerät legt sein Log samt Systemprüfung als `sheets/app-log-<geräte-id>.json` im Daten-Repo ab (mit jedem Senden, 30 s nach Fehler/Warnung, beim Verlassen der App, per Knopf „Log an Claude senden“). Die Datei steht **nicht** in `meta.json` – App und `wbcli` übergehen sie beim Laden. Lesen: `node tools/wbcli.js log ../gahlendorf-daten`.
+
 Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Startprompt_Gahlendorf_Chat.txt`.
 
 ## Standardregeln (wie bei der Golf-PWA)
@@ -80,6 +83,11 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.5.0
+- 30.11.2026: **Ursache „Permission denied“ beim Teilen gefunden:** Chrome/Android teilt nur Text, CSV, PDF, Bilder, Audio und Video – `.xlsx`, `.json`, `.gz` werden immer abgelehnt, obwohl `navigator.canShare()` „ja“ meldet (Chromium `share_service_impl.cc`). Neu: Sicherung **speichert** Excel und gepackte Daten (Ordner „Download“), **teilen** nur noch die Daten als Textdatei `…_Daten.txt` (lässt sich über „Arbeitsmappe laden“ wieder einlesen). Prüfung über `U.shareAllowed` statt `canShare`.
+- **Systemprüfung** (Wissen → Systemprüfung): App-Version, Offline-Modus, Rechenkern (Startdauer), Arbeitsmappe (Pflichtblätter), Datenversion, Formelfehler, Monatsrechnung plausibel (13 Monate × 2 Szenarien), Abgleich (wartende Änderungen + Alter), zuletzt geholt/gesendet, Schreibrecht, Internet, Speicherplatz, Einstellungs- und Datenspeicher (Schreib-/Lesetest), App-Cache, Worker-Antwortzeit, Stand im Repo, Sicherung, Teilen. Läuft auch im Hintergrund (nach Start, alle 10 Min., beim Zurückkehren); Wechsel auf Warnung/Fehler → Fehlerlog, Fehler → roter Punkt auf „Wissen“.
+- **Fehlerlog detaillierter:** Spur der letzten Schritte („Zuvor: Ansicht … › Tipp … › Änderung …“) an jedem Fehler, online/Hintergrund, Dauer von Rechenkern-Aufrufen (Warnung ab 8 s) und Worker-Anfragen (HTTP-Status, ms, Größe), Rechenkern-Startzeit, Teilen mit Dateityp/Größe/Nutzer-Geste.
+- **Log an Claude:** Log + Systemprüfung landen als `sheets/app-log-<id>.json` im Daten-Repo (automatisch bzw. per Knopf); `wbcli.js log` zeigt sie an.
 ## 1.4.4
 - 30.11.2026: **Update-Hinweis.** Die App prüft beim Start und beim Zurückkehren, ob eine neue Version veröffentlicht ist (Cache-Name in `sw.js`), und zeigt „Neue App-Version … – Jetzt aktualisieren“ (sendet vorher offene Änderungen, leert den App-Cache, lädt neu). Anlass: Lars’ Handy lief nach dem Update noch mit 1.4.0.
 ## 1.4.3
