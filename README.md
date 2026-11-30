@@ -13,7 +13,7 @@ Progressive Web App für Renovierung, Kosten, Finanzen und Wissen rund um Gahlen
 
 | Datei | Aufgabe |
 |---|---|
-| `index.html` | Oberfläche (Start, Aufgaben, Kosten, Wissen, Mehr/alle Blätter), Speicher (IndexedDB), Sync, Export |
+| `index.html` | Oberfläche (Start, Aufgaben, Kosten, Monatlich, Wissen, Mehr/alle Blätter), Speicher (IndexedDB), Sync, Export |
 | `engine-worker.js` | Rechenkern im Hintergrund (Web Worker) |
 | `engine.js` | HyperFormula + Zusatzfunktionen, damit die ODS-Formeln **unverändert** wie in LibreOffice rechnen |
 | `core.js` | Arbeitsmappe im Rechenkern: Operationen, Protokoll, Schnappschuss – gemeinsam für App, Tests und Chat-Werkzeug |
@@ -80,6 +80,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.3.0
+- 30.11.2026: **Neuer Reiter „Monatlich“** (Wunsch Lars): monatliche Einnahmen und Ausgaben aus dem Blatt **Budget** – Szenario „Ich trage alles“ (ohne Posten von Mio) oder „Gemeinsam mit Mio“, Schalter Zimmervermietung, Monatsauswahl (36 Monate), Kennzahlen (Einnahmen, Ausgaben, davon Gahlendorf, Rest, Rest mit Ø Sonderzahlung, Rest nach Rücklage), **Verlauf** (12 Monate + jede spätere Änderung), Posten nach Bereich mit Summen. Gahlendorf-Kredite mit der **Rate des jeweiligen Monats** aus „Laufende Kosten“ → Monatstabelle (Zinsphase, Bereitstellungszinsen, Tilgung, KfW-Vollrate). Jeder Posten antippen = bearbeiten (Betrag, Turnus, Person, ab/bis, Status, Hinweis, entfernen); „+ Posten“ füllt die nächste freie Budget-Zeile. Automatisch berechnete Beträge (Kredite, Vermietung, Wärmepumpe) sind gesperrt und verweisen auf das Quellblatt. Logik in `ui-logic.js` (`budgetMonth`, `creditFor`) mit Tests.
 ## 1.2.0
 - 24.11.2026: **Bedienung (Audit 1–13).** Start: Block „Heute dran“ (max. 5: fester Termin heute, dann Prio 1–2 fällig), weitere Bereiche einklappbar mit Anzahl; **„Überfälliges aufräumen“** (je Aufgabe +1 Woche / +1 Monat / +3 Monate / Datum / erledigt / entfällt / überspringen; setzt Spalte Z bzw. den Status – Kostenplan-Regel bleibt). Aufgabendialog: Knöpfe unten immer sichtbar, Nachfrage bei ungespeicherten Änderungen, Schnellknöpfe für die Fälligkeit, „Meine Bemerkungen“ (Spalte N) oben, Bemerkungen (M) einklappbar. Langer Druck auf den Erledigt-Kreis = Statusauswahl. **Rückgängig** (6 s) nach erledigt/Status/Datum/Einkauf. Startanzeige des Rechenkerns mit Fortschritt (nach der Dauer des letzten Starts) und vorgemerkten Änderungen. Statusanzeige oben in Klartext („Alles gespeichert“, „3 Änderungen warten“). Aufgaben: Filter Etappe/Gewerk/Ausführung, „Ohne Datum“, Sortierung, „weitere laden“. Wissen: Themen-Leiste, Filter Thema/Typ, Aufgaben-Nummern antippbar, „weitere laden“. Mehr: Suche, zuletzt geöffnet. Tabellen: Zeile als Karte (Zeilennummer bzw. am Handy jede Zelle), Spaltenauswahl je Blatt. Neue Ansichten **Eigenleistung**, **Einkaufsliste** (abhaken), **Fotos & Bilder**. Bedienbarkeit mit Tastatur/Bildschirmleser (Rollen, Beschriftungen). Neue Datei `ui-logic.js` (reine Logik, in `tests.js` geprüft).
 ## 1.1.0

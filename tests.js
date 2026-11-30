@@ -73,6 +73,22 @@ t('Aufgaben: Filter Etappe/Gewerk, ohne Datum, Sortierung',()=>{ const ts=[mk(1,
   eq(UL.filterTasks(ts,{a:'offen',et:'E1'}).map(x=>x.nr),[1,2]); eq(UL.filterTasks(ts,{a:'ohne'}).map(x=>x.nr),[2]); eq(UL.filterTasks(ts,{a:'offen',s:'prio'}).map(x=>x.nr),[3,2,1]);
   eq(UL.filterTasks(ts,{a:'offen',s:'nrab'}).map(x=>x.nr),[3,2,1]); eq(UL.filterTasks(ts,{a:'offen',q:'2'}).map(x=>x.nr),[2]); eq(UL.filterTasks(ts,{a:'erledigt'}).map(x=>x.nr),[4]); });
 t('Aufgabennummern im Text erkennen',()=>{ eq(UL.taskRefs('siehe Nr. 511 und Nr. 505, 56, 504; Statik (Nr. 25/487)'),[511,505,56,504,25,487]); eq(UL.taskRefs('ohne'),[]); eq(UL.numList('82, 207 · SH-20'),[82,207,20]); eq(UL.numList(7),[7]); });
+t('Monatliche Kosten: aktiv ab/bis, Szenario allein/gemeinsam, Vermietung, Rücklage, Kreditrate des Monats',()=>{ const M=UL.fromYMD(2027,0,1), A=UL.fromYMD(2027,3,1);
+  const rows=[{bereich:'Einkommen Lars',posten:'Gehalt',art:'Einnahme',person:'Lars',mon:4000},{bereich:'Einkommen Mio',posten:'Gehalt Mio',art:'Einnahme',person:'Mio',mon:1800},
+   {bereich:'Privat Mio',posten:'Handy',art:'Ausgabe',person:'Mio',mon:30},{bereich:'Gahlendorf laufend',posten:'Strom',art:'Ausgabe',person:'Lars',mon:123},
+   {bereich:'Gahlendorf laufend',posten:'Rücklage Instandhaltung',art:'Ausgabe',person:'Lars',mon:200,ruecklage:true},
+   {bereich:'Gahlendorf Hauptkredite',posten:'Kredit FuchsBau',art:'Ausgabe',person:'Lars',mon:1149.71,credit:'fb'},
+   {bereich:'Gahlendorf Zusatzkredite',posten:'Wüstenrot',art:'Ausgabe',person:'Lars',mon:354.78,ab:M},
+   {bereich:'Privat Mio',posten:'DSL',art:'Ausgabe',person:'Mio',mon:80,bis:UL.fromYMD(2027,1,20)},
+   {bereich:'Gahlendorf Vermietung',posten:'Mieteinnahmen',art:'Einnahme',person:'Lars',mon:2230,verm:true,ab:UL.fromYMD(2027,1,20)},
+   {bereich:'Gahlendorf Zimmermieten (Detail)',posten:'Miete EG',art:'Einnahme',person:'Lars',mon:550,detail:true,verm:true}];
+  const cm={[2027*12+0]:{fb:757.58,kfw:354.17},[2027*12+3]:{fb:1149.71,kfw:354.17}};
+  const a=UL.budgetMonth(rows,M,{scen:'allein',credit:UL.creditFor(cm,M)}); eq([a.ein,Math.round(a.aus*100)/100,Math.round(a.gahl*100)/100,a.ruecklage],[4000,1235.36,1235.36,200]);
+  const dez=UL.budgetMonth(rows,UL.fromYMD(2026,11,1),{scen:'allein'}); eq(Math.round(dez.aus*100)/100,1272.71);
+  const g=UL.budgetMonth(rows,M,{scen:'gemeinsam',credit:UL.creditFor(cm,M)}); eq([g.ein,Math.round(g.aus*100)/100],[5800,1345.36]);
+  const ap=UL.budgetMonth(rows,A,{scen:'gemeinsam',verm:true,credit:UL.creditFor(cm,A)}); eq([ap.ein,Math.round(ap.aus*100)/100],[8030,1657.49]);
+  eq(UL.creditFor(cm,UL.fromYMD(2028,5,1)).fb,1149.71); eq(UL.creditFor(cm,UL.fromYMD(2026,5,1)),null); eq(a.groups.find(x=>x.bereich==='Gahlendorf laufend').sum,-123); });
+t('Reiter „Monatlich“ vorhanden',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['data-tab="monat"','VIEWS.monat=','function budDlg','function newBudDlg']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
 t('Zuletzt geöffnet',()=>{ eq(UL.pushRecent(['a','b','c'],'b',3),['b','a','c']); eq(UL.pushRecent(['a','b','c'],'d',3),['d','a','b']); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */

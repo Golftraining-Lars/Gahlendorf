@@ -54,5 +54,18 @@
   function groupBy(arr,key){ const m=new Map(); for(const x of arr){ const k=key(x)||'ohne Bereich'; if(!m.has(k)) m.set(k,[]); m.get(k).push(x); } return [...m.entries()]; }
   /* Zuletzt geöffnet: vorne einfügen, ohne Doppelte, höchstens n */
   function pushRecent(list,k,n){ return [k].concat((list||[]).filter(x=>x!==k)).slice(0,n||6); }
-  return {isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Monatliche Kosten (Blatt Budget): gilt ein Posten im Monat m (Seriennummer Monatsanfang)? ab ≤ m, bis ≥ m */
+  function budgetActive(x,m){ return (x.ab==null||x.ab<=m)&&(x.bis==null||m<=x.bis); }
+  /* Summen für einen Monat. o.scen: 'allein' (ohne Posten von Mio) | 'gemeinsam'; o.verm: Zimmervermietung einrechnen;
+     o.credit: {fb,kfw} = Kreditraten dieses Monats (statt der vollen Rate aus dem Budget). Rücklage zählt nicht als Abfluss. */
+  function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,groups:[]}; const G=new Map();
+    for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
+      let v=typeof x.mon==='number'?x.mon:0; if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
+      const val=x.art==='Einnahme'?v:-v;
+      if(x.ruecklage) out.ruecklage+=v; else if(val>0) out.ein+=val; else { out.aus-=val; if(/^Gahlendorf/.test(x.bereich||'')) out.gahl-=val; }
+      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val})); if(!x.ruecklage) g.sum+=val; }
+    out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
+  /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
+  function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const ks=Object.keys(map).map(Number).filter(x=>x<k); return ks.length?map[Math.max(...ks)]:null; }
+  return {budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
