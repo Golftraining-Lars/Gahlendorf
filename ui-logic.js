@@ -67,5 +67,24 @@
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
   /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
   function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const ks=Object.keys(map).map(Number).filter(x=>x<k); return ks.length?map[Math.max(...ks)]:null; }
-  return {budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Navigation nach Bereichen (statt Blattliste). Schlüssel: Ansicht ('aufgaben'), 'blatt:<Name>' (Tabelle), 'bericht:<Name>' (Lesefassung), 'card:<Name>' (Karten) */
+  const AREAS={
+    heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['bericht:Stand der Dinge','Stand der Dinge'],['bericht:Cockpit','Cockpit'],['suche','Suche']]},
+    bauen:{label:'Bauen',home:'aufgaben',items:[['aufgaben','Aufgaben'],['eigen','Eigenleistung'],['einkauf','Einkaufsliste'],['card:Werkzeug','Werkzeug'],['blatt:Material','Material'],['bericht:Schrittfolge','Schrittfolge'],['blatt:Ablauf','Etappen'],['galerie','Fotos'],['card:Mängel','Mängel'],['blatt:Feuchtemessung','Feuchte'],['blatt:Aufmaß','Aufmaß'],['blatt:Grundrissvarianten','Grundrisse'],['blatt:Kleinmaterial','Kleinmaterial'],['blatt:Nach Etappe (automatisch)','Nach Etappe'],['blatt:Gantt kritisch','Gantt']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['kosten','Renovierung'],['blatt:Kosten','Belege'],['bericht:Kostenübersicht','Kostenübersicht'],['blatt:Einmalzahlungen & Kredite','Kredite & Einmalzahlungen'],['blatt:Liquidität','Liquidität'],['blatt:Konto Ist','Konto Ist'],['blatt:Förderung','Förderung'],['blatt:Nachweis Bank','Nachweis Bank'],['blatt:Budget','Budget (Tabelle)'],['blatt:Finanzplan','Finanzplan'],['blatt:Laufende Kosten','Laufende Kosten'],['blatt:Heizungsvergleich','Heizungsvergleich'],['blatt:Vermietungskonzept','Vermietung'],['bericht:Finanzen Überblick','Finanzen Überblick']]},
+    haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['card:Fristen','Fristen'],['kontakte','Kontakte'],['card:Behörden & Versorgung','Behörden & Versorger'],['card:Sicherheit & Notfall','Notfall'],['bericht:Heizung Einstellung','Heizung'],['blatt:Schlüsselliste','Schlüssel'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn'],['blatt:Smart Home','Smart Home'],['blatt:Netzwerk & Verteiler','Netzwerk']]},
+    wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['blatt:Aenderungsprotokoll','Protokoll'],['bericht:Arbeitsweise','Arbeitsweise'],['archiv','Archiv & alle Blätter'],['einst','Einstellungen & Sicherung']]}};
+  const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
+  function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
+    const m=String(key).match(/^(?:blatt|bericht|card):(.+)$/); if(m){ const n=m[1]; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card):/,'')===n)) return a; }
+    return 'wissen'; }
+  /* Blätter, die in keinem Bereich vorkommen → Archiv */
+  function archiveSheets(names){ const used=new Set(); AREA_ORDER.forEach(a=>AREAS[a].items.forEach(x=>{ const m=x[0].match(/^(?:blatt|bericht|card):(.+)$/); if(m) used.add(m[1]); })); return names.filter(n=>!used.has(n)); }
+  /* Text sicher als HTML, Telefonnummern und Mails antippbar */
+  function linkify(t){ const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const re=/([\w.+-]+@[\w-]+\.[\w.-]+)|((?:\+49|0)\d[\d \/-]{4,}\d)/g; let out='',i=0,m; const s=String(t==null?'':t);
+    while((m=re.exec(s))){ out+=e(s.slice(i,m.index)); if(m[1]) out+=`<a href="mailto:${e(m[1])}">${e(m[1])}</a>`; else { const tel=m[2].replace(/[^\d+]/g,''); out+=`<a href="tel:${tel}">${e(m[2])}</a>`; } i=m.index+m[0].length; }
+    return out+e(s.slice(i)); }
+  function backupName(d,ver){ const p=n=>String(n).padStart(2,'0'); return `Gahlendorf_Sicherung_${ver?ver+'_':''}${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+  return {AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

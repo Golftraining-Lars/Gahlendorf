@@ -88,7 +88,13 @@ t('Monatliche Kosten: aktiv ab/bis, Szenario allein/gemeinsam, Vermietung, Rück
   const g=UL.budgetMonth(rows,M,{scen:'gemeinsam',credit:UL.creditFor(cm,M)}); eq([g.ein,Math.round(g.aus*100)/100],[5800,1345.36]);
   const ap=UL.budgetMonth(rows,A,{scen:'gemeinsam',verm:true,credit:UL.creditFor(cm,A)}); eq([ap.ein,Math.round(ap.aus*100)/100],[8030,1657.49]);
   eq(UL.creditFor(cm,UL.fromYMD(2028,5,1)).fb,1149.71); eq(UL.creditFor(cm,UL.fromYMD(2026,5,1)),null); eq(a.groups.find(x=>x.bereich==='Gahlendorf laufend').sum,-123); });
-t('Reiter „Monatlich“ vorhanden',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['data-tab="monat"','VIEWS.monat=','function budDlg','function newBudDlg']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
+t('Reiter „Monatlich“ vorhanden',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['VIEWS.monat=','function budDlg','function newBudDlg']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
+t('Bereiche: Zuordnung, Archiv, jede Ansicht hat einen Bereich',()=>{ eq(UL.AREA_ORDER,['heute','bauen','geld','haus','wissen']); eq(UL.areaOf('card:Werkzeug'),'bauen'); eq(UL.areaOf('blatt:Werkzeug'),'bauen'); eq(UL.areaOf('monat'),'geld'); eq(UL.areaOf('kontakte'),'haus'); eq(UL.areaOf('start'),'heute'); eq(UL.areaOf('blatt:Unbekannt'),'wissen');
+  eq(UL.archiveSheets(['Legende','Werkzeug','Budget','Listen']),['Legende','Listen']);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const a of UL.AREA_ORDER) for(const [k] of UL.AREAS[a].items){ if(/^(blatt|bericht|card):/.test(k)) continue; if(!h.includes('VIEWS.'+k+'=')) throw new Error('Ansicht fehlt: '+k); } });
+t('Telefon und Mail antippbar, HTML sicher',()=>{ eq(UL.linkify('Tel 04371 506-0 · info@stadt.de <b>'),'Tel <a href="tel:043715060">04371 506-0</a> · <a href="mailto:info@stadt.de">info@stadt.de</a> &lt;b&gt;'); eq(UL.linkify('am 24.10.2026'),'am 24.10.2026'); });
+t('Sicherung: Dateiname',()=>{ eq(UL.backupName(new Date(2026,10,30,7,5),'8.72'),'Gahlendorf_Sicherung_8.72_2026-11-30_0705'); });
+t('Oberfläche 1.4: Bereiche, Suche, Karten, Sicherung',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['data-area="bauen"','id="srchChip"','VIEWS.card=','VIEWS.suche=','VIEWS.geld=','VIEWS.haus=','VIEWS.archiv=','async function backupNow','data-act="backup"','function areaNav']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
 t('Zuletzt geöffnet',()=>{ eq(UL.pushRecent(['a','b','c'],'b',3),['b','a','c']); eq(UL.pushRecent(['a','b','c'],'d',3),['d','a','b']); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */

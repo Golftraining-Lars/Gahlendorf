@@ -13,11 +13,11 @@ Progressive Web App für Renovierung, Kosten, Finanzen und Wissen rund um Gahlen
 
 | Datei | Aufgabe |
 |---|---|
-| `index.html` | Oberfläche (Start, Aufgaben, Kosten, Monatlich, Wissen, Mehr/alle Blätter), Speicher (IndexedDB), Sync, Export |
+| `index.html` | Oberfläche in fünf Bereichen (Heute, Bauen, Geld, Haus, Wissen) mit Unterleiste, Suche über alles, Kartenansichten, Sicherung per Knopfdruck, Speicher (IndexedDB), Sync, Export |
 | `engine-worker.js` | Rechenkern im Hintergrund (Web Worker) |
 | `engine.js` | HyperFormula + Zusatzfunktionen, damit die ODS-Formeln **unverändert** wie in LibreOffice rechnen |
 | `core.js` | Arbeitsmappe im Rechenkern: Operationen, Protokoll, Schnappschuss – gemeinsam für App, Tests und Chat-Werkzeug |
-| `ui-logic.js` | Reine Oberflächen-Logik ohne DOM (Heute dran, Aufräumen, Filter, Klartext-Status, Datumsrechnung) – von `tests.js` geprüft |
+| `ui-logic.js` | Reine Oberflächen-Logik ohne DOM (Bereiche/Navigation `AREAS`, Heute dran, Aufräumen, Filter, Monatliche Kosten, Links, Klartext-Status, Datumsrechnung) – von `tests.js` geprüft |
 | `wbcodec.js` | Kompaktes Speicherformat (Formeln relativ kodiert, Vorlagen + Läufe je Spalte); `encodeSplit`/`fromTexts` = eine Datei je Blatt |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installierbar, App-Hülle offline |
 | `tools/wbcli.js` | Kommandozeile für die Claude-Chats (gleiche Ops wie die App) |
@@ -59,7 +59,7 @@ Jede Operation schreibt ins Blatt **Aenderungsprotokoll** (`[Lars] …`, `[Mio] 
 1. **GitHub-Token** (github.com → Settings → Developer settings → Fine-grained tokens): nur Repo `Gahlendorf-Daten`, Berechtigung *Contents: Read and write*.
 2. **Cloudflare Worker** (bei Updates nur den Code ersetzen und *Deploy*) (dash.cloudflare.com → Workers & Pages → Create → Worker `gahlendorf-sync`): Inhalt von `worker/worker.js` einfügen, Deploy. Unter *Settings → Variables and Secrets* drei **Secrets** anlegen: `GITHUB_TOKEN` (Token aus 1), `READ_KEY` und `WRITE_KEY` (je eine lange Zufallszeichenkette, z. B. 40 Zeichen aus einem Passwortmanager).
 3. **GitHub Pages** für dieses Repo: Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
-4. **App öffnen** (`https://golftraining-lars.github.io/Gahlendorf/`), *Mehr → Einstellungen*: Worker-Adresse, Lese- und Schreib-Schlüssel, Name → *Speichern & verbinden*. Danach „Zum Startbildschirm hinzufügen“.
+4. **App öffnen** (`https://golftraining-lars.github.io/Gahlendorf/`), *Wissen → Einstellungen & Sicherung*: Worker-Adresse, Lese- und Schreib-Schlüssel, Name → *Speichern & verbinden*. Danach „Zum Startbildschirm hinzufügen“.
 5. Auf Mios Gerät genauso, mit Name „Mio“ (Schreib-Schlüssel leer lassen = nur lesen).
 
 ## Arbeiten mit Claude-Chats
@@ -80,6 +80,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.4.0
+- 30.11.2026: **Übersichtlicher (Freigabe Lars).** Unten fünf **Bereiche** statt Blattliste: **Heute** (Tagesliste, Stand der Dinge, Cockpit) · **Bauen** (Aufgaben, Eigenleistung, Einkauf, Werkzeug, Material, Schrittfolge, Etappen, Fotos, Mängel, Feuchte, Aufmaß, Grundrisse …) · **Geld** (neuer Überblick: Rest pro Monat allein/gemeinsam, knappster Monat, Konten, Renovierungspuffer, Prognose; Monatlich, Renovierung, Belege, Kredite, Liquidität, Konto Ist, Förderung …) · **Haus** (neuer Überblick: fällige Wartung mit „✓ heute“, Fristen 30 Tage; Kontakte, Behörden & Versorger, Notfall, Heizung, Schlüssel, Mobilität, Familie, Freizeit, Garten …) · **Wissen** (Wissensspeicher, Entscheidungen, Notizen, Protokoll, Arbeitsweise, Archiv, Einstellungen). Jeder Bereich hat oben eine **Unterleiste**; der Bereich merkt sich die zuletzt geöffnete Seite. Blätter ohne Bereich (Legende, Listen, Vorlauftest, Archiv, Strategien …) liegen unter **Archiv & alle Blätter** (Tabellen nur noch als „Experte“). **Suche über alles** (Lupe oben): Aufgaben, Wissen, Kontakte, Entscheidungen, Listen und Bereiche. **Kartenansichten** statt Tabelle für Wartung (✓ heute erledigt, mit Rückgängig), Fristen (abhaken), Werkzeug (Status antippen: da/fehlt/bestellt/prüfen), Mängel, Notizen und die Ortslisten (Telefon und Mail antippbar). **Sicherung per Knopfdruck** (Wissen → Einstellungen & Sicherung): erst abgleichen, dann Excel + JSON teilen (Handy, z. B. in Dropbox) bzw. herunterladen; Zeitpunkt der letzten Sicherung wird angezeigt.
 ## 1.3.0
 - 30.11.2026: **Neuer Reiter „Monatlich“** (Wunsch Lars): monatliche Einnahmen und Ausgaben aus dem Blatt **Budget** – Szenario „Ich trage alles“ (ohne Posten von Mio) oder „Gemeinsam mit Mio“, Schalter Zimmervermietung, Monatsauswahl (36 Monate), Kennzahlen (Einnahmen, Ausgaben, davon Gahlendorf, Rest, Rest mit Ø Sonderzahlung, Rest nach Rücklage), **Verlauf** (12 Monate + jede spätere Änderung), Posten nach Bereich mit Summen. Gahlendorf-Kredite mit der **Rate des jeweiligen Monats** aus „Laufende Kosten“ → Monatstabelle (Zinsphase, Bereitstellungszinsen, Tilgung, KfW-Vollrate). Jeder Posten antippen = bearbeiten (Betrag, Turnus, Person, ab/bis, Status, Hinweis, entfernen); „+ Posten“ füllt die nächste freie Budget-Zeile. Automatisch berechnete Beträge (Kredite, Vermietung, Wärmepumpe) sind gesperrt und verweisen auf das Quellblatt. Logik in `ui-logic.js` (`budgetMonth`, `creditFor`) mit Tests.
 ## 1.2.0
