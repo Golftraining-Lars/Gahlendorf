@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.2
+- 30.11.2026: **Monatsrechnung vor der ersten Kreditauszahlung korrigiert.** Lag ein Monat vor dem Beginn der Monatstabelle („Laufende Kosten“), nahm die App die volle Endrate aus dem Budget (FuchsBau + KfW) – jetzt 0 € bis zur Auszahlung (`U.creditFor` liefert `{fb:0,kfw:0,vor:true}`).
 ## 1.7.1
 - 30.11.2026: Arbeitszeit-Schalter nutzt bei 35 Std. den Nettowert aus Budget **Spalte N „bei 35 Std./Woche (netto)“** (in den Daten aus Gehaltsabrechnungen geschätzt); ohne Wert weiter linear 35/40.
 ## 1.7.0

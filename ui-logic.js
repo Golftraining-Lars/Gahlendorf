@@ -69,7 +69,8 @@
       if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined,stdSrc:std?(o.std===35&&typeof x.b35==='number'?'Abrechnung':'linear'):undefined})); if(!x.ruecklage) g.sum+=val; }
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
   /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
-  function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const ks=Object.keys(map).map(Number).filter(x=>x<k); return ks.length?map[Math.max(...ks)]:null; }
+  function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const all=Object.keys(map||{}).map(Number); const ks=all.filter(x=>x<k); if(ks.length) return map[Math.max(...ks)];
+    return all.length?{fb:0,kfw:0,vor:true}:null; } // vor der ersten Auszahlung: noch keine Rate (seit 1.7.2 – vorher volle Rate)
   /* Navigation nach Bereichen (statt Blattliste). Schlüssel: Ansicht ('aufgaben'), 'blatt:<Name>' (Tabelle), 'bericht:<Name>' (Lesefassung), 'card:<Name>' (Karten) */
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['bericht:Stand der Dinge','Stand der Dinge'],['bericht:Cockpit','Cockpit'],['suche','Suche']]},
