@@ -175,5 +175,11 @@
   /* Budget „+ Posten“: freie Zeile („frei …“) nehmen, sonst am Ende anhängen – höchstens bis Zeile 130 (so weit rechnen Finanzplan und Finanzen-Überblick) */
   const BUDGET_MAX_ROW=130;
   function budgetSlot(freeR,nRows){ if(freeR>=0) return {mode:'free',r:freeR}; if(nRows>=BUDGET_MAX_ROW) return {err:'Budget ist bis Zeile '+BUDGET_MAX_ROW+' voll – bitte im Chat den Bereich erweitern lassen.'}; return {mode:'append',r:nRows}; }
-  return {STD_FULL,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Budget: Bestätigung (Spalte AA = Datum), Automatik lösen, Entfernen (seit 1.8.1) */
+  const BU_OK_COL=26; const budgetOwnCols=()=>[0,1,2,3,4,5,7,8,9,10,11].concat(Array.from({length:12},(_,i)=>14+i));
+  function todaySerial(d){ d=d||new Date(); return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5); }
+  function budgetUnlink(pairs,note,link,dstr){ const cells={}; for(const [c,v] of pairs) cells[c]=(v===''||v===undefined)?null:v; const src=link||'verknüpftes Blatt';
+    cells[11]=((cells[11]!=null?String(cells[11]):note)||'').replace(/\s*$/,'')+(note||cells[11]?' | ':'')+'Automatik gelöst '+dstr+' (vorher aus: '+src+') – Wert eingefroren, jetzt von Hand gepflegt'; cells[12]=null; return cells; }
+  function budgetClear(){ const cells={0:'frei (neuer Posten)'}; for(const c of budgetOwnCols()) if(c) cells[c]=null; cells[12]=null; cells[13]=null; cells[BU_OK_COL]=null; return cells; }
+  return {STD_FULL,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

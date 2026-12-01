@@ -168,6 +168,10 @@ t('Budget: Turnus „je Monat“ und Sonderzahlungen als eigener Bereich',()=>{ 
   const mai35=UL.budgetMonth(rows,UL.fromYMD(2027,4,1),{scen:'allein',std:35}); eq(mai35.sonder,2625);
   eq(UL.monthVal({turnus:'je Monat',mv:[null]},UL.fromYMD(2027,0,1)),0); if(!UL.isSonder({bereich:'Sonderzahlungen Mio'})) throw new Error('isSonder');
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Gehalts-Sonderzahlungen',1,true/.test(h)) throw new Error('alte Ø-Sonderzahlung'); });
+t('Budget: bestätigen, Automatik lösen, entfernen',()=>{ eq(UL.BU_OK_COL,26); eq(UL.todaySerial(new Date(2026,11,1)),46357);
+  const c=UL.budgetUnlink([[4,2230],[7,46438],[1,'Miete']],'aus Laufende Kosten','Finanzplan Zeile 77','01.12.2026'); eq([c[4],c[7],c[1],c[12]],[2230,46438,'Miete',null]); if(!/Automatik gelöst 01\.12\.2026 \(vorher aus: Finanzplan Zeile 77\)/.test(c[11])||!/^aus Laufende Kosten/.test(c[11])) throw new Error(c[11]);
+  const d=UL.budgetClear(); eq([d[0],d[1],d[4],d[14],d[25],d[26],d[6]],['frei (neuer Posten)',null,null,null,null,null,undefined]);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/data-act="bok"/.test(h)||!/\.item\.okb\{/.test(h)||!/id="own"/.test(h)) throw new Error('UI fehlt'); if(/\$\{auto\?'':'<button class="btn danger" id="del"/.test(h)) throw new Error('Entfernen bei Automatik gesperrt'); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');

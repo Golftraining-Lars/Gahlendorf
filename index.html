@@ -56,6 +56,7 @@ h2:first-child{margin-top:4px}
 .kpi .l{font-size:12.5px;color:var(--muted)} .kpi .v{font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi.bad .v{color:var(--bad)} .kpi.ok .v{color:var(--ok)} .kpi.warn .v{color:var(--warn)}
 .list{display:flex;flex-direction:column;gap:8px}
+.item.okb{background:var(--ok-soft);border-color:var(--ok)}.item .okc{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok);flex:none}
 .item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:flex;gap:10px;align-items:flex-start;cursor:pointer;min-width:0}
 .item:active{background:var(--surface2)}
 .item .nr{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px;min-width:34px;padding-top:1px}
@@ -189,7 +190,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.8.0';
+const APP_VERSION='1.8.1';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -772,7 +773,7 @@ const BU='Budget';
 const BLISTS={2:['Einnahme','Ausgabe'],3:['Lars','Mio','gemeinsam'],5:['monatlich','jährlich','je Monat'],9:['Bestand','Vermietung'],10:['Ist','Plan','Schätzung']};
 function budgetRows(){ const n=BU; if(!sh(n)) return []; const h=rowByLabel(n,0,'Bereich'); const out=[]; const num=v=>typeof v==='number'?v:null;
   for(let r=h+1;r<rowsOf(n);r++){ const be=V(n,r,0), po=V(n,r,1); if(!po||!be) continue; const bereich=String(be), posten=String(po);
-    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),b35:num(V(n,r,13)),mv:Array.from({length:12},(_,i)=>num(V(n,r,14+i))),schalter:V(n,r,9),status:V(n,r,10),
+    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),b35:num(V(n,r,13)),mv:Array.from({length:12},(_,i)=>num(V(n,r,14+i))),ok:num(V(n,r,U.BU_OK_COL)),schalter:V(n,r,9),status:V(n,r,10),
       detail:/\(Detail\)/.test(bereich), verm:/^Gahlendorf (Vermietung|Zimmermieten)/.test(bereich)||V(n,r,9)==='Vermietung', ruecklage:/^Rücklage/.test(posten),
       credit:/FuchsBau/i.test(posten)?'fb':/KfW 124/.test(posten)?'kfw':null}); }
   return out; }
@@ -790,7 +791,7 @@ VIEWS.monat=()=>{ if(!sh(BU)) return '<div class="empty">Blatt Budget fehlt.</di
   const ver=months.slice(0,25).map(mm=>({mm,r:calc(mm)})); const show=ver.filter((x,i)=>i<13||Math.round(x.r.rest)!==Math.round(ver[i-1].r.rest));
   const groups=res.groups.slice().sort((a,b)=>(b.sum>0)-(a.sum>0)||(a.sum>0?b.sum-a.sum:a.sum-b.sum));
   const item=x=>{ const per=x.turnus==='jährlich'&&typeof x.betrag==='number'?` · ${feur(x.betrag)}/Jahr`:x.turnus===U.JE_MONAT?' · je Monat verschieden':''; const rng=[x.ab?'ab '+fdate(x.ab):'',x.bis?'bis '+fdate(x.bis):''].filter(Boolean).join(' ');
-    return `<div class="item" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta">${x.person?`<span class="pill">${esc(x.person)}</span>`:''}${x.status?`<span>${esc(x.status)}</span>`:''}${per?`<span>${esc(per.slice(3))}</span>`:''}${rng?`<span>${esc(rng)}</span>`:''}${x.credit?'<span>Rate dieses Monats</span>':''}${x.std?`<span>${x.stdSrc==='Abrechnung'?`bei ${x.std} Std. laut Abrechnung (SCHÄTZUNG)`:`auf ${x.std} Std. gerechnet (${x.std}/40)`}</span>`:''}${x.ruecklage?'<span>bleibt auf dem Konto</span>':''}</div></div><div class="bval">${sgn(x.val)}</div></div>`; };
+    return `<div class="item${x.ok?' okb':''}" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><input type="checkbox" class="okc" data-act="bok" data-r="${x.r}" ${x.ok?'checked':''} aria-label="Posten bestätigt" title="bestätigt"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta">${x.person?`<span class="pill">${esc(x.person)}</span>`:''}${x.status?`<span>${esc(x.status)}</span>`:''}${per?`<span>${esc(per.slice(3))}</span>`:''}${rng?`<span>${esc(rng)}</span>`:''}${x.credit?'<span>Rate dieses Monats</span>':''}${x.std?`<span>${x.stdSrc==='Abrechnung'?`bei ${x.std} Std. laut Abrechnung (SCHÄTZUNG)`:`auf ${x.std} Std. gerechnet (${x.std}/40)`}</span>`:''}${x.ruecklage?'<span>bleibt auf dem Konto</span>':''}${x.ok?`<span>✓ bestätigt ${fdate(x.ok)}</span>`:''}</div></div><div class="bval">${sgn(x.val)}</div></div>`; };
   return `${banner()}
   <div class="seg toolbar" role="group" aria-label="Wer trägt die Kosten?">${[['allein','Ich trage alles'],['gemeinsam','Gemeinsam mit Mio']].map(([k,l])=>`<button data-act="bseg" data-k="${k}" class="${scen===k?'on':''}" aria-pressed="${scen===k}">${l}</button>`).join('')}</div>
   <div class="toolbar"><select id="bmon" aria-label="Monat">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mlab(x)}</option>`).join('')}</select>
@@ -804,7 +805,7 @@ VIEWS.monat=()=>{ if(!sh(BU)) return '<div class="empty">Blatt Budget fehlt.</di
    ${show.map(x=>`<tr data-act="bmon" data-m="${x.mm}" class="${x.mm===m?'cur':''}"><td>${mlab(x.mm)}</td><td>${feur(-Math.round(x.r.gahl))}</td><td>${sgn(x.r.rest)}</td><td>${sgn(x.r.rest-x.r.sonder)}</td></tr>`).join('')}</tbody></table>
    <div class="small muted" style="margin-top:6px">Monat antippen = Details unten. Ab dem 13. Monat nur Monate, in denen sich etwas ändert.</div></div>
   <h2>Posten ${mlab(m)}</h2>
-  ${groups.map(g=>`<details class="box" data-box="bu:${esc(g.bereich)}" ${S.boxes['bu:'+g.bereich]?'open':''}><summary>${esc(g.bereich)} <span class="cnt">${g.items.length}</span><span class="sum">${sgn(g.sum)}</span></summary><div class="in"><div class="list">${g.items.map(item).join('')}</div><div class="toolbar" style="margin-top:8px"><button class="btn" data-act="bren" data-b="${esc(g.bereich)}">Bereich umbenennen</button></div></div></details>`).join('')}
+  ${groups.map(g=>`<details class="box" data-box="bu:${esc(g.bereich)}" ${S.boxes['bu:'+g.bereich]?'open':''}><summary>${esc(g.bereich)} <span class="cnt">${g.items.filter(i=>i.ok).length?g.items.filter(i=>i.ok).length+'/':''}${g.items.length}</span><span class="sum">${sgn(g.sum)}</span></summary><div class="in"><div class="list">${g.items.map(item).join('')}</div><div class="toolbar" style="margin-top:8px"><button class="btn" data-act="bren" data-b="${esc(g.bereich)}">Bereich umbenennen</button></div></div></details>`).join('')}
   <div class="toolbar" style="margin-top:14px"><button class="btn" data-act="bren" data-b="">Bereiche umbenennen</button><button class="btn" data-act="mehr" data-k="blatt:${BU}">Als Tabelle</button><button class="btn" data-act="mehr" data-k="blatt:Laufende Kosten">Kreditraten</button><button class="btn" data-act="tab" data-t="geld">Geld-Überblick</button></div>`; };
 /* Bereich: Auswahlliste zum Antippen (Datalist geht auf Android nicht) + „Neuer Bereich …“ (seit 1.7.3) */
 function bereichField(id,cur,list,dataC){ const L=!cur||list.includes(cur)?list:[cur].concat(list);
@@ -825,7 +826,9 @@ function bereichRenameDlg(pre){ const n=BU, FU='Finanzen Überblick'; const h=ro
     if(S.boxes['bu:'+o]!=null){ S.boxes['bu:'+neu]=S.boxes['bu:'+o]; delete S.boxes['bu:'+o]; LS.set('boxes',S.boxes); }
     d.close(); await Promise.all(x.ops.map(op=>doOp(op))); toast(`„${o}“ heißt jetzt „${neu}“ (${x.n} Posten${x.fu?' + Überblick':''})`); }; }
 function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=U.bereichList(budgetRows());
-  const d=openDlg(esc(V(n,r,1)||'Posten'),`${auto?`<div class="banner">Betrag wird automatisch berechnet – ändern in: ${esc(V(n,r,12)||V(n,r,11)||'verknüpftes Blatt')}</div>`:''}
+  const fcols=U.budgetOwnCols().filter(c=>isF(n,r,c)); const okv=V(n,r,U.BU_OK_COL);
+  const d=openDlg(esc(V(n,r,1)||'Posten'),`${fcols.length?`<div class="banner">${auto?'Betrag wird':'Felder werden'} automatisch berechnet – Quelle: ${esc(V(n,r,12)||V(n,r,11)||'verknüpftes Blatt')}.<div style="margin-top:8px"><button class="btn" id="own">Selbst bearbeiten (Automatik lösen)</button></div></div>`:''}
+   <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="okc" ${typeof okv==='number'?'checked':''} style="width:22px;height:22px;accent-color:var(--ok)"><span>Posten bestätigt${typeof okv==='number'?' am '+fdate(okv):''}</span></label>
    ${fieldFor(n,r,1,'Posten')}${isF(n,r,0)?fieldFor(n,r,0,'Bereich'):bereichField('f_0',String(V(n,r,0)||''),bereiche,0)}
    <div class="row2">${fieldFor(n,r,4,'Betrag (€)',{num:true})}${fieldFor(n,r,5,'Turnus',{list:BLISTS[5]})}</div>
    ${V(n,r,5)===U.JE_MONAT?`<div class="small muted">Turnus „je Monat“: Betrag je Kalendermonat (Budget Spalten O–Z), Feld „Betrag“ bleibt leer.</div><div class="row2">${MON.map((mo,i)=>fieldFor(n,r,14+i,mo+' (€)',{num:true})).join('')}</div>`:''}
@@ -833,10 +836,12 @@ function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=U.bereichL
    <div class="row2">${fieldFor(n,r,7,'ab (leer = sofort)',{date:true})}${fieldFor(n,r,8,'bis (leer = offen)',{date:true})}</div>
    <div class="row2">${fieldFor(n,r,10,'Status',{list:BLISTS[10]})}${fieldFor(n,r,9,'Schalter',{list:BLISTS[9]})}</div>
    ${fieldFor(n,r,11,'Quelle / Hinweis',{long:true})}<div class="small muted">pro Monat: ${esc(F(n,r,6))||'–'} · Person „Mio“ zählt nur im Szenario „gemeinsam“.</div>`,
-   `${auto?'':'<button class="btn danger" id="del">Entfernen</button>'}<button class="btn primary" id="sv">Speichern</button>`);
-  wireBereich(d); d.querySelector('#sv').onclick=async()=>{ const bs=d.querySelector('[data-bsel]'); if(bs&&!bs.value){ toast('Namen für den neuen Bereich eintragen'); return; } const k=await saveFields(n,null,r,d); d.close(); toast(k?'Gespeichert – Summen rechnen nach':'Keine Änderung'); };
+   `<button class="btn danger" id="del">Entfernen</button><button class="btn primary" id="sv">Speichern</button>`);
+  wireBereich(d); d.querySelector('#sv').onclick=async()=>{ const bs=d.querySelector('[data-bsel]'); if(bs&&!bs.value){ toast('Namen für den neuen Bereich eintragen'); return; } const k=await saveFields(n,null,r,d); const okNow=d.querySelector('#okc').checked, okWas=typeof okv==='number'; let k2=0; if(okNow!==okWas){ await doOp({op:'sets',sheet:n,r,match:{c:1,v:V(n,r,1)},cells:{[U.BU_OK_COL]:okNow?U.todaySerial():null}}); k2=1; } d.close(); toast(k||k2?'Gespeichert – Summen rechnen nach':'Keine Änderung'); };
+  const own=d.querySelector('#own'); if(own) own.onclick=async()=>{ if(!own.dataset.sure){ own.dataset.sure=1; own.textContent='Wirklich lösen? Danach rechnet der Posten nicht mehr automatisch mit'; return; }
+    const cells=U.budgetUnlink(fcols.map(c=>[c,V(n,r,c)]),String(V(n,r,11)||''),String(V(n,r,12)||''),fdate(U.todaySerial())); d.close(); await doOp({op:'sets',sheet:n,r,match:{c:1,v:V(n,r,1)},cells}); toast('Automatik gelöst – jetzt frei bearbeitbar'); setTimeout(()=>budDlg(r),400); };
   const del=d.querySelector('#del'); if(del) del.onclick=async()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='Wirklich entfernen?'; return; }
-    const cells={0:'frei (neuer Posten)'}; [1,2,3,4,5,7,8,9,10,11].forEach(c=>{ if(!isF(n,r,c)) cells[c]=null; }); d.close(); await doOp({op:'sets',sheet:n,r,cells}); toast('Posten entfernt'); }; }
+    const cells=U.budgetClear(); d.close(); await doOp({op:'sets',sheet:n,r,match:{c:1,v:V(n,r,1)},cells}); toast(fcols.length?'Automatischer Posten entfernt – zählt im Budget nicht mehr':'Posten entfernt'); }; }
 function newBudDlg(){ const n=BU; let r=-1; for(let i=rowByLabel(n,0,'Bereich')+1;i<rowsOf(n);i++){ if(String(V(n,i,0)||'').startsWith('frei')&&!V(n,i,1)){ r=i; break; } }
   const slot=U.budgetSlot(r,rowsOf(n)); if(slot.err){ toast(slot.err,6000); return; } const bereiche=U.bereichList(budgetRows()); const bdef=bereiche.includes('Gahlendorf laufend')?'Gahlendorf laufend':(bereiche.find(b=>/^Gahlendorf/.test(b))||bereiche[0]||'');
   const sel=(id,l,L,v)=>`<label class="f"><span>${l}</span><select id="${id}">${L.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
@@ -1127,6 +1132,7 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='elf'){ S.filter.el=a.dataset.k; render(); return; }
   if(k==='bstd'){ S.filter.bstd=Number(a.dataset.k); LS.set('filter',S.filter); render(); return; }
   if(k==='bren'){ bereichRenameDlg(a.dataset.b||''); return; }
+  if(k==='bok'){ e.stopPropagation(); const r=Number(a.dataset.r); const on=a.checked; const it=a.closest('.item'); if(it) it.classList.toggle('okb',on); await doOp({op:'sets',sheet:BU,r,match:{c:1,v:V(BU,r,1)},cells:{[U.BU_OK_COL]:on?U.todaySerial():null}}); toast(on?'Bestätigt':'Bestätigung entfernt'); return; }
   if(k==='bseg'){ S.filter.bs=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='bmon'){ S.bm=Number(a.dataset.m); render(); const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('Posten')); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }

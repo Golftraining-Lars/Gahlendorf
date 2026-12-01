@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.1
+- 01.12.2026: Geld → Monatlich: **Posten bestätigen** – Häkchen links an jedem Posten (und im Posten-Dialog); bestätigte Posten sind grün, Datum in Budget Spalte AA (`U.BU_OK_COL`), Gruppenkopf zeigt „bestätigt/gesamt“. **Automatische Posten bearbeiten und entfernen:** Knopf „Selbst bearbeiten (Automatik lösen)“ friert die berechneten Werte ein (Formeln → Werte, Hinweis in „Quelle“, Verknüpfung leer; `U.budgetUnlink`), danach normal bearbeitbar; „Entfernen“ geht jetzt auch bei automatischen Posten (`U.budgetClear`, Zeile wird „frei (neuer Posten)“).
 ## 1.8.0
 - 01.12.2026: **Budget-Turnus „je Monat“** – Beträge je Kalendermonat in Budget Spalten O–Z (Jan–Dez), Feld „Betrag“ leer; „pro Monat (auto)“ zeigt den Wert des Stand-Monats aus dem Finanzen-Überblick. `U.monthVal` liest den Monatswert, `U.budgetMonth` rechnet damit (35-Std.-Schalter gilt auch für „Gehalts-Sonderzahlungen“). Posten-Dialog zeigt bei „je Monat“ die 12 Monatsfelder. **Sonderzahlungen als eigene Bereiche** („Sonderzahlungen …“, `U.isSonder`): Geld → Monatlich zeigt „davon Sonderzahlungen“ und „Rest ohne Sonderzahlungen“; der Verlauf hat die Spalte „ohne Sonderz.“ statt „mit Sonderz.“ (vorher Ø Sonderzahlung aus dem Finanzplan aufgeschlagen).
 ## 1.7.6
