@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.7.2';
+const APP_VERSION='1.7.3';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -804,30 +804,48 @@ VIEWS.monat=()=>{ if(!sh(BU)) return '<div class="empty">Blatt Budget fehlt.</di
    ${show.map(x=>`<tr data-act="bmon" data-m="${x.mm}" class="${x.mm===m?'cur':''}"><td>${mlab(x.mm)}</td><td>${feur(-Math.round(x.r.gahl))}</td><td>${sgn(x.r.rest)}</td><td>${sgn(x.r.rest+sz)}</td></tr>`).join('')}</tbody></table>
    <div class="small muted" style="margin-top:6px">Monat antippen = Details unten. Ab dem 13. Monat nur Monate, in denen sich etwas ändert.</div></div>
   <h2>Posten ${mlab(m)}</h2>
-  ${groups.map(g=>`<details class="box" data-box="bu:${esc(g.bereich)}" ${S.boxes['bu:'+g.bereich]?'open':''}><summary>${esc(g.bereich)} <span class="cnt">${g.items.length}</span><span class="sum">${sgn(g.sum)}</span></summary><div class="in"><div class="list">${g.items.map(item).join('')}</div></div></details>`).join('')}
-  <div class="toolbar" style="margin-top:14px"><button class="btn" data-act="mehr" data-k="blatt:${BU}">Als Tabelle</button><button class="btn" data-act="mehr" data-k="blatt:Laufende Kosten">Kreditraten</button><button class="btn" data-act="tab" data-t="geld">Geld-Überblick</button></div>`; };
-function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=[...new Set(budgetRows().map(x=>x.bereich))];
+  ${groups.map(g=>`<details class="box" data-box="bu:${esc(g.bereich)}" ${S.boxes['bu:'+g.bereich]?'open':''}><summary>${esc(g.bereich)} <span class="cnt">${g.items.length}</span><span class="sum">${sgn(g.sum)}</span></summary><div class="in"><div class="list">${g.items.map(item).join('')}</div><div class="toolbar" style="margin-top:8px"><button class="btn" data-act="bren" data-b="${esc(g.bereich)}">Bereich umbenennen</button></div></div></details>`).join('')}
+  <div class="toolbar" style="margin-top:14px"><button class="btn" data-act="bren" data-b="">Bereiche umbenennen</button><button class="btn" data-act="mehr" data-k="blatt:${BU}">Als Tabelle</button><button class="btn" data-act="mehr" data-k="blatt:Laufende Kosten">Kreditraten</button><button class="btn" data-act="tab" data-t="geld">Geld-Überblick</button></div>`; };
+/* Bereich: Auswahlliste zum Antippen (Datalist geht auf Android nicht) + „Neuer Bereich …“ (seit 1.7.3) */
+function bereichField(id,cur,list,dataC){ const L=!cur||list.includes(cur)?list:[cur].concat(list);
+  return `<label class="f"><span>Bereich</span><select id="${id}" data-bsel ${dataC!=null?`data-c="${dataC}"`:''}>${L.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}<option value="" data-neu>+ Neuer Bereich …</option></select></label>
+   <label class="f" data-bneu style="display:none"><span>Name des neuen Bereichs</span><input type="text" placeholder="z. B. Gahlendorf Garten" autocomplete="off"></label>`; }
+function wireBereich(d){ const s=d.querySelector('[data-bsel]'); if(!s) return; const box=d.querySelector('[data-bneu]'), inp=box.querySelector('input'), neu=s.querySelector('[data-neu]');
+  const sync=()=>{ neu.value=inp.value.trim().replace(/\s+/g,' '); }; s.onchange=()=>{ const on=s.selectedOptions[0]===neu; box.style.display=on?'':'none'; if(on){ sync(); inp.focus(); } }; inp.oninput=sync; }
+/* Bereich umbenennen: alle Budget-Zeilen (Spalte A) + gleichnamige Zeile im Finanzen-Überblick, in einem Rechengang */
+function bereichRenameDlg(pre){ const n=BU, FU='Finanzen Überblick'; const h=rowByLabel(n,0,'Bereich'); const bud=[]; for(let r=h+1;r<rowsOf(n);r++){ const v=V(n,r,0); if(v!=null&&v!==''&&!isF(n,r,0)) bud.push({r,v:String(v)}); }
+  const fu=[]; if(sh(FU)){ const fh=rowByLabel(FU,0,'Bereich'); if(fh>=0) for(let r=fh+1;r<rowsOf(FU);r++){ const v=V(FU,r,0); if(v==null||v===''||String(v)==='Summe') break; if(!isF(FU,r,0)) fu.push({r,v:String(v)}); } }
+  const list=U.bereichList(bud.map(x=>({bereich:x.v}))); if(!list.length){ toast('Keine Bereiche gefunden'); return; } const cur=list.includes(pre)?pre:list[0];
+  const d=openDlg('Bereich umbenennen',`<label class="f"><span>Bereich</span><select id="ro">${list.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select></label>
+   <label class="f"><span>Neuer Name</span><input type="text" id="rn" value="${esc(cur)}" autocomplete="off"></label><div id="ri" class="small muted"></div>`,`<button class="btn primary" id="ok">Umbenennen</button>`);
+  const g=id=>d.querySelector('#'+id); const upd=()=>{ const o=g('ro').value, x=U.renameBereich(o,g('rn').value,bud,fu); const cnt=bud.filter(b=>b.v===o).length;
+    g('ri').innerHTML=`${cnt} Posten${fu.some(b=>b.v===o)?' · Zeile im Finanzen-Überblick wird mit umbenannt':''}${x.warn&&x.warn.length?x.warn.map(w=>`<div class="banner" style="margin-top:6px">${esc(w)}</div>`).join(''):''}`; return x; };
+  g('ro').onchange=()=>{ g('rn').value=g('ro').value; upd(); g('rn').focus(); }; g('rn').oninput=upd; upd();
+  g('ok').onclick=async()=>{ const o=g('ro').value, x=upd(); if(x.err){ toast(x.err); return; } const neu=x.ops[0].rows[0].cells[0];
+    if(S.boxes['bu:'+o]!=null){ S.boxes['bu:'+neu]=S.boxes['bu:'+o]; delete S.boxes['bu:'+o]; LS.set('boxes',S.boxes); }
+    d.close(); await Promise.all(x.ops.map(op=>doOp(op))); toast(`„${o}“ heißt jetzt „${neu}“ (${x.n} Posten${x.fu?' + Überblick':''})`); }; }
+function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=U.bereichList(budgetRows());
   const d=openDlg(esc(V(n,r,1)||'Posten'),`${auto?`<div class="banner">Betrag wird automatisch berechnet – ändern in: ${esc(V(n,r,12)||V(n,r,11)||'verknüpftes Blatt')}</div>`:''}
-   ${fieldFor(n,r,1,'Posten')}${fieldFor(n,r,0,'Bereich',{list:bereiche})}
+   ${fieldFor(n,r,1,'Posten')}${isF(n,r,0)?fieldFor(n,r,0,'Bereich'):bereichField('f_0',String(V(n,r,0)||''),bereiche,0)}
    <div class="row2">${fieldFor(n,r,4,'Betrag (€)',{num:true})}${fieldFor(n,r,5,'Turnus',{list:BLISTS[5]})}</div>
    <div class="row2">${fieldFor(n,r,2,'Art',{list:BLISTS[2]})}${fieldFor(n,r,3,'Person',{list:BLISTS[3]})}</div>
    <div class="row2">${fieldFor(n,r,7,'ab (leer = sofort)',{date:true})}${fieldFor(n,r,8,'bis (leer = offen)',{date:true})}</div>
    <div class="row2">${fieldFor(n,r,10,'Status',{list:BLISTS[10]})}${fieldFor(n,r,9,'Schalter',{list:BLISTS[9]})}</div>
    ${fieldFor(n,r,11,'Quelle / Hinweis',{long:true})}<div class="small muted">pro Monat: ${esc(F(n,r,6))||'–'} · Person „Mio“ zählt nur im Szenario „gemeinsam“.</div>`,
    `${auto?'':'<button class="btn danger" id="del">Entfernen</button>'}<button class="btn primary" id="sv">Speichern</button>`);
-  d.querySelector('#sv').onclick=async()=>{ const k=await saveFields(n,null,r,d); d.close(); toast(k?'Gespeichert – Summen rechnen nach':'Keine Änderung'); };
+  wireBereich(d); d.querySelector('#sv').onclick=async()=>{ const bs=d.querySelector('[data-bsel]'); if(bs&&!bs.value){ toast('Namen für den neuen Bereich eintragen'); return; } const k=await saveFields(n,null,r,d); d.close(); toast(k?'Gespeichert – Summen rechnen nach':'Keine Änderung'); };
   const del=d.querySelector('#del'); if(del) del.onclick=async()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='Wirklich entfernen?'; return; }
     const cells={0:'frei (neuer Posten)'}; [1,2,3,4,5,7,8,9,10,11].forEach(c=>{ if(!isF(n,r,c)) cells[c]=null; }); d.close(); await doOp({op:'sets',sheet:n,r,cells}); toast('Posten entfernt'); }; }
 function newBudDlg(){ const n=BU; let r=-1; for(let i=rowByLabel(n,0,'Bereich')+1;i<rowsOf(n);i++){ if(String(V(n,i,0)||'').startsWith('frei')&&!V(n,i,1)){ r=i; break; } }
-  if(r<0){ toast('Keine freie Zeile im Budget – bitte im Chat neue Zeilen anlegen lassen.',5000); return; } const bereiche=[...new Set(budgetRows().map(x=>x.bereich))];
+  if(r<0){ toast('Keine freie Zeile im Budget – bitte im Chat neue Zeilen anlegen lassen.',5000); return; } const bereiche=U.bereichList(budgetRows()); const bdef=bereiche.includes('Gahlendorf laufend')?'Gahlendorf laufend':(bereiche.find(b=>/^Gahlendorf/.test(b))||bereiche[0]||'');
   const sel=(id,l,L,v)=>`<label class="f"><span>${l}</span><select id="${id}">${L.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   const d=openDlg('Neuer Posten',`<label class="f"><span>Posten</span><input type="text" id="np"></label>
-   <label class="f"><span>Bereich</span><input type="text" id="nb" list="nbl" value="Gahlendorf laufend"><datalist id="nbl">${bereiche.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></label>
+   ${bereichField('nb',bdef,bereiche)}
    <div class="row2"><label class="f"><span>Betrag (€)</span><input type="text" inputmode="decimal" id="ne"></label>${sel('nt','Turnus',BLISTS[5],'monatlich')}</div>
    <div class="row2">${sel('na','Art',BLISTS[2],'Ausgabe')}${sel('nw','Person',BLISTS[3],'Lars')}</div>
    <div class="row2"><label class="f"><span>ab (leer = sofort)</span><input type="date" id="nab"></label><label class="f"><span>bis (leer = offen)</span><input type="date" id="nbis"></label></div>
-   ${sel('ns','Status',BLISTS[10],'Plan')}<label class="f"><span>Quelle / Hinweis</span><input type="text" id="nh"></label>`,`<button class="btn primary" id="ok">Anlegen</button>`);
-  d.querySelector('#ok').onclick=async()=>{ const g=id=>d.querySelector('#'+id).value.trim(); const po=g('np'); const be=parseInput(g('ne')); if(!po||typeof be!=='number'){ toast('Posten und Betrag eintragen'); return; }
+   ${sel('ns','Status',BLISTS[10],'Plan')}<label class="f"><span>Quelle / Hinweis</span><input type="text" id="nh"></label>`,`<button class="btn primary" id="ok">Anlegen</button>`); wireBereich(d);
+  d.querySelector('#ok').onclick=async()=>{ const g=id=>d.querySelector('#'+id).value.trim(); const po=g('np'); const be=parseInput(g('ne')); if(!po||typeof be!=='number'){ toast('Posten und Betrag eintragen'); return; } if(!g('nb')){ toast('Bereich wählen oder Namen für den neuen Bereich eintragen'); return; }
     const dt=id=>{ const v=g(id); if(!v) return null; const [y,mo,da]=v.split('-').map(Number); return Math.round((Date.UTC(y,mo-1,da)-Date.UTC(1899,11,30))/864e5); };
     d.close(); await doOp({op:'sets',sheet:n,r,cells:{0:g('nb')||'Sonstiges',1:po,2:g('na'),3:g('nw'),4:be,5:g('nt'),7:dt('nab'),8:dt('nbis'),10:g('ns'),11:g('nh')||null}}); toast('Posten angelegt'); }; }
 /* ============================== Geld – Überblick ============================== */
@@ -1106,6 +1124,7 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='gal'){ galDlg(Number(a.dataset.i)); return; }
   if(k==='elf'){ S.filter.el=a.dataset.k; render(); return; }
   if(k==='bstd'){ S.filter.bstd=Number(a.dataset.k); LS.set('filter',S.filter); render(); return; }
+  if(k==='bren'){ bereichRenameDlg(a.dataset.b||''); return; }
   if(k==='bseg'){ S.filter.bs=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='bmon'){ S.bm=Number(a.dataset.m); render(); const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('Posten')); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }

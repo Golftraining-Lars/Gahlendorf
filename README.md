@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.3
+- 01.12.2026: **Bereich antippen statt tippen.** „+ Posten“ und der Posten-Dialog in Geld → Monatlich zeigen den Bereich als Auswahlliste (vorher Textfeld mit Vorschlagsliste, die auf Android nicht antippbar war); Standard „Gahlendorf laufend“; Eintrag **„+ Neuer Bereich …“** blendet ein Namensfeld ein. **Bereiche umbenennen:** Knopf in jeder Bereichsgruppe und unten („Bereiche umbenennen“) – benennt alle Budget-Zeilen (Spalte A) und die gleichnamige Zeile im Abschnitt „Budget nach Bereich“ des Finanzen-Überblicks in einem Rechengang um (Operation `bulk` mit Fingerabdruck). Hinweise vor dem Umbenennen, wenn der Name „Gahlendorf“ am Anfang verliert/bekommt (Kachel „davon Gahlendorf“), „(Detail)“ oder den Vermietungs-Schalter berührt oder einen bestehenden Bereich trifft (zusammenlegen). Logik `U.bereichList`, `U.renameBereich` mit Tests.
 ## 1.7.2
 - 30.11.2026: **Monatsrechnung vor der ersten Kreditauszahlung korrigiert.** Lag ein Monat vor dem Beginn der Monatstabelle („Laufende Kosten“), nahm die App die volle Endrate aus dem Budget (FuchsBau + KfW) – jetzt 0 € bis zur Auszahlung (`U.creditFor` liefert `{fb:0,kfw:0,vor:true}`).
 ## 1.7.1

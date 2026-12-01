@@ -155,5 +155,18 @@
         if(typeof x.etn==='number'){ const e=deps.filter(n=>{ const y=T.get(n); return open(y)&&typeof y.etn==='number'&&y.etn>x.etn; }); if(e.length) H.push('Etappen-Regel: Vorgänger Nr. '+e.join(', ')+' liegt in einer späteren Etappe.'); } }
       if(H.length) out[x.nr]=H; }
     return out; }
-  return {STD_FULL,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Bereiche im Budget: Liste (Gahlendorf zuerst wie im Blatt) und Umbenennen (Budget Spalte A + gleichnamige Zeilen im Finanzen-Überblick) */
+  function bereichList(rows){ const L=[]; for(const x of rows||[]){ const b=String(x.bereich||'').trim(); if(b&&!/^frei/.test(b)&&!L.includes(b)) L.push(b); } return L; }
+  function renameBereich(old,neu,bud,fu){ old=String(old||'').trim(); neu=String(neu||'').trim().replace(/\s+/g,' ');
+    if(!neu) return {err:'Bitte einen Namen eintragen'}; if(neu===old) return {err:'Name ist unverändert'}; if(/^frei/i.test(neu)) return {err:'„frei…“ ist für leere Zeilen reserviert'};
+    const rows=(bud||[]).filter(x=>x.v===old).map(x=>({r:x.r,match:{c:0,v:old},cells:{0:neu}})); if(!rows.length) return {err:'Bereich nicht gefunden'};
+    const fuRows=(fu||[]).filter(x=>x.v===old).map(x=>({r:x.r,match:{c:0,v:old},cells:{0:neu}}));
+    const warn=[]; if((bud||[]).some(x=>x.v===neu)) warn.push('„'+neu+'“ gibt es schon – die Posten werden zusammengelegt.');
+    if(/^Gahlendorf/.test(old)&&!/^Gahlendorf/.test(neu)) warn.push('Ohne „Gahlendorf“ am Anfang zählt der Bereich nicht mehr bei „davon Gahlendorf“.');
+    if(!/^Gahlendorf/.test(old)&&/^Gahlendorf/.test(neu)) warn.push('Mit „Gahlendorf“ am Anfang zählt der Bereich ab jetzt bei „davon Gahlendorf“.');
+    if(/\(Detail\)/.test(old)!==/\(Detail\)/.test(neu)) warn.push(/\(Detail\)/.test(old)?'Ohne „(Detail)“ zählen die Posten doppelt (sie sind schon in einer Summe enthalten).':'Mit „(Detail)“ zählen die Posten nicht mehr in der Monatsrechnung.');
+    const vm=s=>/^Gahlendorf (Vermietung|Zimmermieten)/.test(s); if(vm(old)!==vm(neu)) warn.push(vm(old)?'Der Bereich hängt dann nicht mehr am Schalter „mit Vermietung“.':'Der Bereich hängt dann am Schalter „mit Vermietung“.');
+    if((fu||[]).length&&!fuRows.length&&!/\(Detail\)/.test(old)) warn.push('Im Finanzen-Überblick gibt es keine Zeile mit diesem Namen – dort bleibt die Übersicht unverändert.');
+    return {ops:[{op:'bulk',sheet:'Budget',rows,what:'Bereich umbenennen: '+old+' → '+neu}].concat(fuRows.length?[{op:'bulk',sheet:'Finanzen Überblick',rows:fuRows,what:'Bereich umbenennen (Überblick): '+old+' → '+neu}]:[]),n:rows.length,fu:fuRows.length,warn}; }
+  return {STD_FULL,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

@@ -146,6 +146,18 @@ t('1.7.0: Arbeitszeit-Schalter – Gehalt linear 35/40',()=>{ const rows=[{berei
 t('1.7.2: vor der ersten Kreditauszahlung keine Rate',()=>{ const map={[2027*12+0]:{fb:757.58,kfw:354.17},[2027*12+3]:{fb:1149.71,kfw:354.17}}; eq(UL.creditFor(map,UL.fromYMD(2026,11,1)),{fb:0,kfw:0,vor:true}); eq(UL.creditFor(map,UL.fromYMD(2027,1,1)).fb,757.58); eq(UL.creditFor(map,UL.fromYMD(2029,11,1)).fb,1149.71); eq(UL.creditFor({},UL.fromYMD(2027,1,1)),null);
   const rows=[{bereich:'Gahlendorf Kredite',posten:'Kredit FuchsBau',art:'Ausgabe',person:'Lars',mon:1149.71,credit:'fb'}]; eq(UL.budgetMonth(rows,UL.fromYMD(2026,11,1),{credit:UL.creditFor(map,UL.fromYMD(2026,11,1))}).aus,0); eq(Math.round(UL.budgetMonth(rows,UL.fromYMD(2027,0,1),{credit:UL.creditFor(map,UL.fromYMD(2027,0,1))}).aus),758); });
 t('Zuletzt geöffnet',()=>{ eq(UL.pushRecent(['a','b','c'],'b',3),['b','a','c']); eq(UL.pushRecent(['a','b','c'],'d',3),['d','a','b']); });
+t('Bereiche: Liste ohne „frei“, Umbenennen mit Überblick und Hinweisen',()=>{
+  eq(UL.bereichList([{bereich:'A'},{bereich:'frei (neuer Posten)'},{bereich:'B'},{bereich:'A'},{bereich:''}]),['A','B']);
+  const bud=[{r:5,v:'Gahlendorf laufend'},{r:6,v:'Privat'},{r:7,v:'Gahlendorf laufend'},{r:8,v:'frei (neuer Posten)'}], fu=[{r:36,v:'Gahlendorf laufend'},{r:37,v:'Privat'}];
+  const x=UL.renameBereich('Gahlendorf laufend','  Gahlendorf   Betrieb ',bud,fu); eq([x.n,x.fu,x.warn.length],[2,1,0]);
+  eq(x.ops[0],{op:'bulk',sheet:'Budget',rows:[{r:5,match:{c:0,v:'Gahlendorf laufend'},cells:{0:'Gahlendorf Betrieb'}},{r:7,match:{c:0,v:'Gahlendorf laufend'},cells:{0:'Gahlendorf Betrieb'}}],what:'Bereich umbenennen: Gahlendorf laufend → Gahlendorf Betrieb'});
+  eq(x.ops[1].sheet,'Finanzen Überblick'); eq(x.ops[1].rows,[{r:36,match:{c:0,v:'Gahlendorf laufend'},cells:{0:'Gahlendorf Betrieb'}}]);
+  if(!/davon Gahlendorf/.test(UL.renameBereich('Gahlendorf laufend','Haus',bud,fu).warn.join())) throw new Error('Warnung Präfix');
+  if(!/zusammengelegt/.test(UL.renameBereich('Privat','Gahlendorf laufend',bud,fu).warn.join())) throw new Error('Warnung zusammenlegen');
+  if(!/Vermietung/.test(UL.renameBereich('Gahlendorf laufend','Gahlendorf Vermietung',bud,fu).warn.join())) throw new Error('Warnung Vermietung');
+  eq(UL.renameBereich('Privat','Privat',bud,fu).err,'Name ist unverändert'); if(!UL.renameBereich('Privat','',bud,fu).err||!UL.renameBereich('Privat','frei',bud,fu).err||!UL.renameBereich('Gibtsnicht','X',bud,fu).err) throw new Error('Fehlerfälle');
+  eq(UL.renameBereich('Privat','Privat Lars',bud,[]).ops.length,1);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/list="nbl"/.test(h)) throw new Error('Datalist für Bereich wieder da'); if(!h.includes('data-act="bren"')) throw new Error('Umbenennen-Knopf fehlt'); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
