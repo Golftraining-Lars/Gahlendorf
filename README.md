@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.0
+- 01.12.2026: **Budget-Turnus „je Monat“** – Beträge je Kalendermonat in Budget Spalten O–Z (Jan–Dez), Feld „Betrag“ leer; „pro Monat (auto)“ zeigt den Wert des Stand-Monats aus dem Finanzen-Überblick. `U.monthVal` liest den Monatswert, `U.budgetMonth` rechnet damit (35-Std.-Schalter gilt auch für „Gehalts-Sonderzahlungen“). Posten-Dialog zeigt bei „je Monat“ die 12 Monatsfelder. **Sonderzahlungen als eigene Bereiche** („Sonderzahlungen …“, `U.isSonder`): Geld → Monatlich zeigt „davon Sonderzahlungen“ und „Rest ohne Sonderzahlungen“; der Verlauf hat die Spalte „ohne Sonderz.“ statt „mit Sonderz.“ (vorher Ø Sonderzahlung aus dem Finanzplan aufgeschlagen).
 ## 1.7.6
 - 01.12.2026: Geld → „+ Posten“ hängt eine neue Budget-Zeile am Ende an, wenn keine „frei …“-Zeile mehr da ist (Operation `row` mit `copyFormulas`, übernimmt die Formel „pro Monat“). Grenze Zeile 130 (`U.BUDGET_MAX_ROW`) – so weit rechnen Finanzplan-Monatstabelle und Finanzen-Überblick; vorher kam „Keine freie Zeile im Budget“.
 ## 1.7.5

@@ -160,6 +160,14 @@ t('Bereiche: Liste ohne „frei“, Umbenennen mit Überblick und Hinweisen',()=
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/list="nbl"/.test(h)) throw new Error('Datalist für Bereich wieder da'); if(!h.includes('data-act="bren"')) throw new Error('Umbenennen-Knopf fehlt'); });
 t('Geld: Blatt Konto Ist Mio erreichbar',()=>{ if(!UL.AREAS.geld.items.some(([k])=>k==='blatt:Konto Ist Mio')||!UL.AREAS.geld.items.some(([k])=>k==='blatt:Konto Neue Bergstraße')) throw new Error('Unterleiste'); if(!fs.readFileSync(__dirname+'/index.html','utf8').includes("'Konto Neue Bergstraße'")) throw new Error('Weitere Blätter NB'); if(!fs.readFileSync(__dirname+'/index.html','utf8').includes("'Konto Ist Mio'")) throw new Error('Weitere Blätter'); });
 t('Budget + Posten: freie Zeile, sonst anhängen bis Zeile 130',()=>{ eq(UL.budgetSlot(40,110),{mode:'free',r:40}); eq(UL.budgetSlot(-1,110),{mode:'append',r:110}); if(!UL.budgetSlot(-1,130).err) throw new Error('Grenze'); const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Keine freie Zeile im Budget/.test(h)) throw new Error('alte Meldung'); if(!/op:'row',sheet:n,col:0,copyFormulas:true/.test(h)) throw new Error('Anhängen fehlt'); });
+t('Budget: Turnus „je Monat“ und Sonderzahlungen als eigener Bereich',()=>{ const mv=Array(12).fill(0); mv[4]=3000; mv[10]=2000; const nb=[100,50,80,100,100,100,100,100,100,100,80,80];
+  const rows=[{bereich:'Einkommen Lars',posten:'Gehalt Lars netto',art:'Einnahme',person:'Lars',mon:4000,turnus:'monatlich'},{bereich:'Sonderzahlungen Lars',posten:'Gehalts-Sonderzahlungen Lars',art:'Einnahme',person:'Lars',turnus:'je Monat',mv,mon:0},
+   {bereich:'Neue Bergstraße',posten:'Mieten',art:'Einnahme',person:'Mio',turnus:'je Monat',mv:nb,mon:100}];
+  const mai=UL.budgetMonth(rows,UL.fromYMD(2027,4,1),{scen:'allein'}); eq([mai.ein,mai.sonder,mai.rest],[7000,3000,7000]);
+  const feb=UL.budgetMonth(rows,UL.fromYMD(2027,1,1),{scen:'gemeinsam'}); eq([feb.ein,feb.sonder],[4050,0]);
+  const mai35=UL.budgetMonth(rows,UL.fromYMD(2027,4,1),{scen:'allein',std:35}); eq(mai35.sonder,2625);
+  eq(UL.monthVal({turnus:'je Monat',mv:[null]},UL.fromYMD(2027,0,1)),0); if(!UL.isSonder({bereich:'Sonderzahlungen Mio'})) throw new Error('isSonder');
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Gehalts-Sonderzahlungen',1,true/.test(h)) throw new Error('alte Ø-Sonderzahlung'); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');

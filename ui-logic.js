@@ -60,11 +60,15 @@
      o.credit: {fb,kfw} = Kreditraten dieses Monats (statt der vollen Rate aus dem Budget). Rücklage zählt nicht als Abfluss. */
   /* Arbeitszeit (seit 1.7.0): Lars’ Gehalt im Budget gilt für 40 Std./Woche (Vertrag aufgestockt); Grundvertrag 35 Std. → linear 35/40 */
   const STD_FULL=40; const isSalary=x=>x&&x.art==='Einnahme'&&x.person==='Lars'&&/gehalt/i.test(String(x.posten||''));
-  function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,groups:[]}; const G=new Map();
+  /* Turnus „je Monat“ (seit 1.8.0): Beträge je Kalendermonat in Budget Spalten O–Z (Jan–Dez), z. B. Sonderzahlungen, saisonale Mieten */
+  const JE_MONAT='je Monat'; const isSonder=x=>/^Sonderzahlungen/.test(String(x&&x.bereich||''));
+  function monthVal(x,m){ if(x.turnus===JE_MONAT){ const a=x.mv||[]; const v=a[toDate(m).getUTCMonth()]; return typeof v==='number'?v:0; } return typeof x.mon==='number'?x.mon:0; }
+  function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,sonder:0,groups:[]}; const G=new Map();
     for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
-      let v=typeof x.mon==='number'?x.mon:0; if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
+      let v=monthVal(x,m); if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
       const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=(o.std===35&&typeof x.b35==='number')?x.b35:v*o.std/STD_FULL; // Arbeitszeit-Schalter: Wert aus Budget Spalte N (laut Abrechnung), sonst linear
       const val=x.art==='Einnahme'?v:-v;
+      if(isSonder(x)&&!x.ruecklage) out.sonder+=val;
       if(x.ruecklage) out.ruecklage+=v; else if(val>0) out.ein+=val; else { out.aus-=val; if(/^Gahlendorf/.test(x.bereich||'')) out.gahl-=val; }
       if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined,stdSrc:std?(o.std===35&&typeof x.b35==='number'?'Abrechnung':'linear'):undefined})); if(!x.ruecklage) g.sum+=val; }
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
@@ -171,5 +175,5 @@
   /* Budget „+ Posten“: freie Zeile („frei …“) nehmen, sonst am Ende anhängen – höchstens bis Zeile 130 (so weit rechnen Finanzplan und Finanzen-Überblick) */
   const BUDGET_MAX_ROW=130;
   function budgetSlot(freeR,nRows){ if(freeR>=0) return {mode:'free',r:freeR}; if(nRows>=BUDGET_MAX_ROW) return {err:'Budget ist bis Zeile '+BUDGET_MAX_ROW+' voll – bitte im Chat den Bereich erweitern lassen.'}; return {mode:'append',r:nRows}; }
-  return {STD_FULL,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  return {STD_FULL,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
