@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.2
+- 01.12.2026: Sonderzahlungen Lars als **Einzelzahlungen** (je Zahlung eine Budget-Zeile mit Monat ab/bis im Bereich „Sonderzahlungen Lars“) – `U.isSalary` erfasst jetzt auch diesen Bereich, damit der 35-Std.-Schalter sie linear 35/40 rechnet.
 ## 1.8.1
 - 01.12.2026: Geld → Monatlich: **Posten bestätigen** – Häkchen links an jedem Posten (und im Posten-Dialog); bestätigte Posten sind grün, Datum in Budget Spalte AA (`U.BU_OK_COL`), Gruppenkopf zeigt „bestätigt/gesamt“. **Automatische Posten bearbeiten und entfernen:** Knopf „Selbst bearbeiten (Automatik lösen)“ friert die berechneten Werte ein (Formeln → Werte, Hinweis in „Quelle“, Verknüpfung leer; `U.budgetUnlink`), danach normal bearbeitbar; „Entfernen“ geht jetzt auch bei automatischen Posten (`U.budgetClear`, Zeile wird „frei (neuer Posten)“).
 ## 1.8.0

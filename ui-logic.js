@@ -59,7 +59,7 @@
   /* Summen für einen Monat. o.scen: 'allein' (ohne Posten von Mio) | 'gemeinsam'; o.verm: Zimmervermietung einrechnen;
      o.credit: {fb,kfw} = Kreditraten dieses Monats (statt der vollen Rate aus dem Budget). Rücklage zählt nicht als Abfluss. */
   /* Arbeitszeit (seit 1.7.0): Lars’ Gehalt im Budget gilt für 40 Std./Woche (Vertrag aufgestockt); Grundvertrag 35 Std. → linear 35/40 */
-  const STD_FULL=40; const isSalary=x=>x&&x.art==='Einnahme'&&x.person==='Lars'&&/gehalt/i.test(String(x.posten||''));
+  const STD_FULL=40; const isSalary=x=>x&&x.art==='Einnahme'&&x.person==='Lars'&&(/gehalt/i.test(String(x.posten||''))||/^Sonderzahlungen Lars/.test(String(x.bereich||''))); // seit 1.8.2 auch Einzel-Sonderzahlungen
   /* Turnus „je Monat“ (seit 1.8.0): Beträge je Kalendermonat in Budget Spalten O–Z (Jan–Dez), z. B. Sonderzahlungen, saisonale Mieten */
   const JE_MONAT='je Monat'; const isSonder=x=>/^Sonderzahlungen/.test(String(x&&x.bereich||''));
   function monthVal(x,m){ if(x.turnus===JE_MONAT){ const a=x.mv||[]; const v=a[toDate(m).getUTCMonth()]; return typeof v==='number'?v:0; } return typeof x.mon==='number'?x.mon:0; }
