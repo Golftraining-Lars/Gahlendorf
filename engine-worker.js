@@ -1,6 +1,7 @@
 /* Rechenkern im Hintergrund: hält die Arbeitsmappe in HyperFormula, führt Ops aus
    und meldet geänderte Zellen an die Oberfläche. */
-importScripts('vendor/hyperformula.full.min.js','engine.js','wbcodec.js','core.js');
+const V=self.location.search||''; // ?v=Version (seit 1.8.4) – sonst nimmt der Browser evtl. alte Dateien aus dem Zwischenspeicher
+importScripts('vendor/hyperformula.full.min.js','engine.js'+V,'wbcodec.js'+V,'core.js'+V);
 GEngine.setFixedLocale('de-DE');
 let book=null, ready=false;
 function changesOf(list){ const out=[]; if(!list) return out;

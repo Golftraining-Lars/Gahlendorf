@@ -186,11 +186,14 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js"></script>
-<script src="ui-logic.js"></script>
+<script src="wbcodec.js?v=1.8.4"></script>
+<script src="ui-logic.js?v=1.8.4"></script>
 <script>
 'use strict';
-const APP_VERSION='1.8.3';
+const APP_VERSION='1.8.4';
+/* Seit 1.8.4: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
+   eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
+if(typeof U==='undefined'||U.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -278,7 +281,7 @@ async function recoverEngine(why){ if(S.recovering) return; const now=Date.now()
   S.recov.push(now); S.recovering=true;
   try{ const n=queueReplay(); LOG.warn('Rechenkern','Neustart ('+why+')',n+' Änderung(en) werden erneut angewandt'); toast('Rechenkern neu gestartet – '+(n?n+' Änderung(en) werden erneut angewandt':'keine Änderung verloren'),6000); await startEngine(); }
   finally{ S.recovering=false; } }
-function startEngine(){ if(W){ W.terminate(); rejectAll('Rechenkern neu gestartet'); } busy=0; S.engBase=S.textsBase; setEngine('lädt'); W=new Worker('engine-worker.js');
+function startEngine(){ if(W){ W.terminate(); rejectAll('Rechenkern neu gestartet'); } busy=0; S.engBase=S.textsBase; setEngine('lädt'); W=new Worker('engine-worker.js?v='+APP_VERSION);
   W.onmessage=(e)=>{ const m=e.data; const w=waiters[m.id]; if(!w) return; delete waiters[m.id]; m.ok?w.res(m):w.rej(new Error(m.error)); };
   W.onerror=(e)=>{ LOG.err('Rechenkern abgestürzt',e.message||e,(e.filename||'')+':'+(e.lineno||'')); console.error(e); rejectAll('Rechenkern abgestürzt'); recoverEngine('Absturz'); };
   S.engT0=Date.now(); clearInterval(S.engTick); S.engTick=setInterval(engProgress,500);
@@ -370,7 +373,7 @@ async function setTB(c){ S.textsBase=c||null; await IDB.set('textsBase',S.textsB
 async function adopt(base){ S.base=base; await IDB.set('base',base); }
 async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){ setSync('nur lesen'); return; }
   if(S.base&&S.textsBase!==S.base.commit){ if(attempt>=3) throw new Error('Lokaler Stand passt nicht zum Repo-Stand – bitte App neu öffnen'); LOG.warn('Sync','Senden angehalten: lokaler Stand stammt von '+String(S.textsBase).slice(0,10)+', Repo-Basis ist '+String(S.base.commit).slice(0,10)+' – gleiche neu ab'); setSync('gleicht ab …'); await pull(true,true,true); return push(S.seq,attempt+1); }
-  const stale=U.staleCheck(S.base.texts,S.texts,S.journal);
+  const stale=typeof U.staleCheck==='function'?U.staleCheck(S.base.texts,S.texts,S.journal):[];
   if(stale.length){ const what=stale.map(x=>x.sheet+' Z'+x.rows.join(',')+(x.n>10?' …':'')).join(' · ');
     if(!S.staleFixed&&attempt<3){ LOG.err('Sync','Senden angehalten: lokaler Stand enthält ältere Eingaben ohne eigene Änderung – frische Fassung wird vollständig geladen',what); S.staleFixed=true; setSync('gleicht ab …'); S.base.shas={}; await adopt(S.base); await pull(true,true,true); return push(S.seq,attempt+1); }
     LOG.warn('Sync','Nach vollständigem Neu-Laden weiterhin Abweichungen ohne eigene Änderung – wird gesendet',what); }
