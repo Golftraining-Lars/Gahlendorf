@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.7.4';
+const APP_VERSION='1.7.5';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -679,7 +679,7 @@ VIEWS.archiv=()=>{ const q=(S.mq||'').toLowerCase().trim(); const hit=t=>!q||Str
    <h2>Alle Blätter als Tabelle (Experte) <span class="cnt">${all.length}</span></h2>${q?'':`<div class="toolbar"><label class="small"><input type="checkbox" id="hid" ${S.showHidden?'checked':''}> ausgeblendete zeigen</label></div>`}
    <div class="sheets">${all.map(s=>`<button data-act="mehr" data-k="blatt:${esc(s.name)}">${esc(s.name)}${s.hidden?' <span class="small muted">(ausgeblendet)</span>':''}</button>`).join('')||'<div class="empty">Kein Blatt gefunden.</div>'}</div>`; };
 VIEWS.mehr=VIEWS.archiv;
-VIEWS.finanzen=()=>`${banner()}${chartsHTML()}<div class="card report" style="margin-top:12px">${reportHTML('Finanzen Überblick')}</div><h2>Weitere Blätter</h2><div class="sheets">${['Budget','Einmalzahlungen & Kredite','Liquidität','Konto Ist','Konto Ist Mio','Förderung','Nachweis Bank','Laufende Kosten','Finanzplan'].map(n=>`<button data-act="mehr" data-k="blatt:${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+VIEWS.finanzen=()=>`${banner()}${chartsHTML()}<div class="card report" style="margin-top:12px">${reportHTML('Finanzen Überblick')}</div><h2>Weitere Blätter</h2><div class="sheets">${['Budget','Einmalzahlungen & Kredite','Liquidität','Konto Ist','Konto Ist Mio','Konto Neue Bergstraße','Förderung','Nachweis Bank','Laufende Kosten','Finanzplan'].map(n=>`<button data-act="mehr" data-k="blatt:${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
 /* Diagramme der früheren ODS (Kontostand-Prognose) als SVG – Daten direkt aus den Blättern */
 function seriesBlock(n,xCol,cols){ const s=sh(n); if(!s) return null; let r0=-1; for(let r=0;r<s.inp.length;r++){ const x=V(n,r,xCol); if(typeof x==='number'&&x>40000&&x<60000&&cols.every(c=>typeof V(n,r,c)==='number')){ r0=r; break; } }
   if(r0<0) return null; const rows=[]; for(let r=r0;r<s.inp.length;r++){ const x=V(n,r,xCol); if(!(typeof x==='number'&&x>40000)) break; rows.push(r); }

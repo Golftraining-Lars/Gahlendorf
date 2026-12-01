@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.5
+- 01.12.2026: Geld → Blatt **„Konto Neue Bergstraße“** in der Unterleiste („Weitere“) und unter „Weitere Blätter“ (Monatssummen eines Immobilienkontos; Inhalt nur im Daten-Repo).
 ## 1.7.4
 - 01.12.2026: Geld → neues Blatt **„Konto Ist Mio“** in der Unterleiste („Weitere“) und unter „Weitere Blätter“ im Finanzen-Überblick (Monatssummen des Girokontos von Mio; Inhalt nur im Daten-Repo).
 ## 1.7.3
