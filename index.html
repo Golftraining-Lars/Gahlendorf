@@ -186,11 +186,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.8.5"></script>
-<script src="ui-logic.js?v=1.8.5"></script>
+<script src="wbcodec.js?v=1.8.6"></script>
+<script src="ui-logic.js?v=1.8.6"></script>
 <script>
 'use strict';
-const APP_VERSION='1.8.5';
+const APP_VERSION='1.8.6';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }

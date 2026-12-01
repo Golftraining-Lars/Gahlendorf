@@ -172,8 +172,8 @@
     const vm=s=>/^Gahlendorf (Vermietung|Zimmermieten)/.test(s); if(vm(old)!==vm(neu)) warn.push(vm(old)?'Der Bereich hängt dann nicht mehr am Schalter „mit Vermietung“.':'Der Bereich hängt dann am Schalter „mit Vermietung“.');
     if((fu||[]).length&&!fuRows.length&&!/\(Detail\)/.test(old)) warn.push('Im Finanzen-Überblick gibt es keine Zeile mit diesem Namen – dort bleibt die Übersicht unverändert.');
     return {ops:[{op:'bulk',sheet:'Budget',rows,what:'Bereich umbenennen: '+old+' → '+neu}].concat(fuRows.length?[{op:'bulk',sheet:'Finanzen Überblick',rows:fuRows,what:'Bereich umbenennen (Überblick): '+old+' → '+neu}]:[]),n:rows.length,fu:fuRows.length,warn}; }
-  /* Budget „+ Posten“: freie Zeile („frei …“) nehmen, sonst am Ende anhängen – höchstens bis Zeile 130 (so weit rechnen Finanzplan und Finanzen-Überblick) */
-  const BUDGET_MAX_ROW=130;
+  /* Budget „+ Posten“: freie Zeile („frei …“) nehmen, sonst am Ende anhängen – höchstens bis Zeile 180 (seit 1.8.6; so weit rechnen Finanzplan und Finanzen-Überblick) */
+  const BUDGET_MAX_ROW=180;
   function budgetSlot(freeR,nRows){ if(freeR>=0) return {mode:'free',r:freeR}; if(nRows>=BUDGET_MAX_ROW) return {err:'Budget ist bis Zeile '+BUDGET_MAX_ROW+' voll – bitte im Chat den Bereich erweitern lassen.'}; return {mode:'append',r:nRows}; }
   /* Budget: Bestätigung (Spalte AA = Datum), Automatik lösen, Entfernen (seit 1.8.1) */
   const BU_OK_COL=26; const budgetOwnCols=()=>[0,1,2,3,4,5,7,8,9,10,11].concat(Array.from({length:12},(_,i)=>14+i));
@@ -203,6 +203,6 @@
       if(!allowed&&A.frm!==B.frm) bad.unshift('Formeln');
       if(bad.length) out.push({path:p,sheet:n,rows:bad.slice(0,10),n:bad.length}); }
     return out; }
-  const VERSION='1.8.5'; // muss zu APP_VERSION (index.html) und core.js passen
+  const VERSION='1.8.6'; // muss zu APP_VERSION (index.html) und core.js passen
   return {VERSION,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

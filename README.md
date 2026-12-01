@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.6
+- 01.12.2026: Budget-Grenze für „+ Posten“ von Zeile 130 auf **180** (`U.BUDGET_MAX_ROW`). Die Summenformeln in Finanzen-Überblick, Finanzplan und Konto Neue Bergstraße wurden in der Arbeitsmappe (Daten 9.06) auf Budget-Zeile 180 erweitert.
 ## 1.8.5
 - 01.12.2026: Sofortkorrektur zu 1.8.4: Die neue Versions-Selbstprüfung griff auf `U` zu, bevor es definiert war (const, „temporal dead zone“) → App startete nicht. Jetzt Prüfung über `UILogic.VERSION`; Test verhindert die Verwendung von `U` vor seiner Definition.
 ## 1.8.4
