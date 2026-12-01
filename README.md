@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.6
+- 01.12.2026: Geld → „+ Posten“ hängt eine neue Budget-Zeile am Ende an, wenn keine „frei …“-Zeile mehr da ist (Operation `row` mit `copyFormulas`, übernimmt die Formel „pro Monat“). Grenze Zeile 130 (`U.BUDGET_MAX_ROW`) – so weit rechnen Finanzplan-Monatstabelle und Finanzen-Überblick; vorher kam „Keine freie Zeile im Budget“.
 ## 1.7.5
 - 01.12.2026: Geld → Blatt **„Konto Neue Bergstraße“** in der Unterleiste („Weitere“) und unter „Weitere Blätter“ (Monatssummen eines Immobilienkontos; Inhalt nur im Daten-Repo).
 ## 1.7.4

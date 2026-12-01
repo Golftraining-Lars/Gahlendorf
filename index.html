@@ -189,7 +189,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.7.5';
+const APP_VERSION='1.7.6';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -837,7 +837,7 @@ function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=U.bereichL
   const del=d.querySelector('#del'); if(del) del.onclick=async()=>{ if(!del.dataset.sure){ del.dataset.sure=1; del.textContent='Wirklich entfernen?'; return; }
     const cells={0:'frei (neuer Posten)'}; [1,2,3,4,5,7,8,9,10,11].forEach(c=>{ if(!isF(n,r,c)) cells[c]=null; }); d.close(); await doOp({op:'sets',sheet:n,r,cells}); toast('Posten entfernt'); }; }
 function newBudDlg(){ const n=BU; let r=-1; for(let i=rowByLabel(n,0,'Bereich')+1;i<rowsOf(n);i++){ if(String(V(n,i,0)||'').startsWith('frei')&&!V(n,i,1)){ r=i; break; } }
-  if(r<0){ toast('Keine freie Zeile im Budget – bitte im Chat neue Zeilen anlegen lassen.',5000); return; } const bereiche=U.bereichList(budgetRows()); const bdef=bereiche.includes('Gahlendorf laufend')?'Gahlendorf laufend':(bereiche.find(b=>/^Gahlendorf/.test(b))||bereiche[0]||'');
+  const slot=U.budgetSlot(r,rowsOf(n)); if(slot.err){ toast(slot.err,6000); return; } const bereiche=U.bereichList(budgetRows()); const bdef=bereiche.includes('Gahlendorf laufend')?'Gahlendorf laufend':(bereiche.find(b=>/^Gahlendorf/.test(b))||bereiche[0]||'');
   const sel=(id,l,L,v)=>`<label class="f"><span>${l}</span><select id="${id}">${L.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   const d=openDlg('Neuer Posten',`<label class="f"><span>Posten</span><input type="text" id="np"></label>
    ${bereichField('nb',bdef,bereiche)}
@@ -847,7 +847,8 @@ function newBudDlg(){ const n=BU; let r=-1; for(let i=rowByLabel(n,0,'Bereich')+
    ${sel('ns','Status',BLISTS[10],'Plan')}<label class="f"><span>Quelle / Hinweis</span><input type="text" id="nh"></label>`,`<button class="btn primary" id="ok">Anlegen</button>`); wireBereich(d);
   d.querySelector('#ok').onclick=async()=>{ const g=id=>d.querySelector('#'+id).value.trim(); const po=g('np'); const be=parseInput(g('ne')); if(!po||typeof be!=='number'){ toast('Posten und Betrag eintragen'); return; } if(!g('nb')){ toast('Bereich wählen oder Namen für den neuen Bereich eintragen'); return; }
     const dt=id=>{ const v=g(id); if(!v) return null; const [y,mo,da]=v.split('-').map(Number); return Math.round((Date.UTC(y,mo-1,da)-Date.UTC(1899,11,30))/864e5); };
-    d.close(); await doOp({op:'sets',sheet:n,r,cells:{0:g('nb')||'Sonstiges',1:po,2:g('na'),3:g('nw'),4:be,5:g('nt'),7:dt('nab'),8:dt('nbis'),10:g('ns'),11:g('nh')||null}}); toast('Posten angelegt'); }; }
+    const cells={0:g('nb')||'Sonstiges',1:po,2:g('na'),3:g('nw'),4:be,5:g('nt'),7:dt('nab'),8:dt('nbis'),10:g('ns'),11:g('nh')||null};
+    d.close(); if(slot.mode==='free') await doOp({op:'sets',sheet:n,r:slot.r,cells}); else { const f={}; for(const k in cells) if(cells[k]!=null) f[k]=cells[k]; await doOp({op:'row',sheet:n,col:0,copyFormulas:true,fields:f}); } toast('Posten angelegt'); }; }
 /* ============================== Geld – Überblick ============================== */
 function budgetNow(scen,mm){ const d0=new Date(); const m=mm||U.fromYMD(d0.getFullYear(),d0.getMonth(),1); return U.budgetMonth(budgetRows(),m,{scen,verm:!!S.filter.bv,std:S.filter.bstd||40,credit:U.creditFor(creditMap(),m)}); }
 VIEWS.geld=()=>{ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const a=budgetNow('allein',m0), g=budgetNow('gemeinsam',m0);
