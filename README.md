@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.7.4
+- 01.12.2026: Geld → neues Blatt **„Konto Ist Mio“** in der Unterleiste („Weitere“) und unter „Weitere Blätter“ im Finanzen-Überblick (Monatssummen des Girokontos von Mio; Inhalt nur im Daten-Repo).
 ## 1.7.3
 - 01.12.2026: **Bereich antippen statt tippen.** „+ Posten“ und der Posten-Dialog in Geld → Monatlich zeigen den Bereich als Auswahlliste (vorher Textfeld mit Vorschlagsliste, die auf Android nicht antippbar war); Standard „Gahlendorf laufend“; Eintrag **„+ Neuer Bereich …“** blendet ein Namensfeld ein. **Bereiche umbenennen:** Knopf in jeder Bereichsgruppe und unten („Bereiche umbenennen“) – benennt alle Budget-Zeilen (Spalte A) und die gleichnamige Zeile im Abschnitt „Budget nach Bereich“ des Finanzen-Überblicks in einem Rechengang um (Operation `bulk` mit Fingerabdruck). Hinweise vor dem Umbenennen, wenn der Name „Gahlendorf“ am Anfang verliert/bekommt (Kachel „davon Gahlendorf“), „(Detail)“ oder den Vermietungs-Schalter berührt oder einen bestehenden Bereich trifft (zusammenlegen). Logik `U.bereichList`, `U.renameBereich` mit Tests.
 ## 1.7.2
