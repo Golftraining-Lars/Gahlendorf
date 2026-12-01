@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.5
+- 01.12.2026: Sofortkorrektur zu 1.8.4: Die neue Versions-Selbstprüfung griff auf `U` zu, bevor es definiert war (const, „temporal dead zone“) → App startete nicht. Jetzt Prüfung über `UILogic.VERSION`; Test verhindert die Verwendung von `U` vor seiner Definition.
 ## 1.8.4
 - 01.12.2026: **Fehler „U.staleCheck is not a function“ behoben.** Nach dem Update lud der Browser die neue index.html, aber eine alte ui-logic.js aus seinem HTTP-Zwischenspeicher. Jetzt: Skripte mit `?v=<Version>` (index.html, Rechenkern-Worker und dessen `importScripts`), Service Worker fragt mit `cache:'no-cache'` nach, `U.VERSION` muss zu `APP_VERSION` passen (sonst einmal automatisch neu laden), und die Überschreib-Prüfung fehlt im Notfall still statt das Senden abzubrechen. Test prüft die Versionen in allen Dateien.
 ## 1.8.3
