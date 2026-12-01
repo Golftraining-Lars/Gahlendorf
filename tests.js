@@ -174,6 +174,17 @@ t('Budget: bestätigen, Automatik lösen, entfernen',()=>{ eq(UL.BU_OK_COL,26); 
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/data-act="bok"/.test(h)||!/\.item\.okb\{/.test(h)||!/id="own"/.test(h)) throw new Error('UI fehlt'); if(/\$\{auto\?'':'<button class="btn danger" id="del"/.test(h)) throw new Error('Entfernen bei Automatik gesperrt'); });
 t('Sonderzahlungen Lars als Einzelzahlung: 35-Std.-Schalter rechnet mit',()=>{ const rows=[{bereich:'Sonderzahlungen Lars',posten:'Urlaubsgeld 2027',art:'Einnahme',person:'Lars',mon:3200,turnus:'monatlich',ab:UL.fromYMD(2027,4,1),bis:UL.fromYMD(2027,4,31)}];
   eq(UL.budgetMonth(rows,UL.fromYMD(2027,4,1),{scen:'allein',std:35}).sonder,2800); eq(UL.budgetMonth(rows,UL.fromYMD(2027,5,1),{scen:'allein'}).sonder,0); });
+t('Schutz vor Überschreiben: ältere Eingaben ohne eigene Änderung werden erkannt',()=>{ const sh=(name,inp)=>JSON.stringify({name,k:inp,frm:[],v:[]});
+  const base={'sheets/budget.json':sh('Budget',[['a'],['b',1],['c',2]]),'sheets/wissensspeicher.json':sh('Wissensspeicher',[['W1'],['W2']]),'sheets/aenderungsprotokoll.json':sh('Aenderungsprotokoll',[['x']])};
+  const mine=Object.assign({},base,{'sheets/budget.json':sh('Budget',[['a'],['b',5],['c',2]]),'sheets/aenderungsprotokoll.json':sh('Aenderungsprotokoll',[['x'],['y']])});
+  eq(UL.staleCheck(base,mine,[{op:'sets',sheet:'Budget',r:1,cells:{1:5}}]),[]);
+  const old=Object.assign({},mine,{'sheets/wissensspeicher.json':sh('Wissensspeicher',[['W1']])}); const x=UL.staleCheck(base,old,[{op:'sets',sheet:'Budget',r:1,cells:{1:5}}]); eq([x.length,x[0].sheet,x[0].rows],[1,'Wissensspeicher',[2]]);
+  const oldRow=Object.assign({},mine,{'sheets/budget.json':sh('Budget',[['a'],['b',5],['c',9]])}); eq(UL.staleCheck(base,oldRow,[{op:'sets',sheet:'Budget',r:1,cells:{1:5}}])[0].rows,[3]);
+  eq(UL.staleCheck(base,old,[{op:'ws',fields:{}},{op:'sets',sheet:'Budget',r:1,cells:{1:5}}]),[]); eq(UL.staleCheck(base,oldRow,[{op:'row',sheet:'Budget',fields:{}}]),[]); eq(UL.staleCheck(base,old,[{op:'version'}]),[]);
+  eq(UL.staleCheck(base,Object.assign({},base,{'sheets/budget.json':sh('Budget',[['a'],['b',1,null,''],['c',2]])}),[]),[]); // nur leere Zellen am Ende
+  eq(UL.staleCheck({'sheets/x.json':JSON.stringify({name:'X',k:[],frm:[[1,2,2,0]],tmpl:['A1']})},{'sheets/x.json':JSON.stringify({name:'X',k:[],frm:[],tmpl:[]})},[])[0].rows,['Formeln']);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/U\.staleCheck\(S\.base\.texts,S\.texts,S\.journal\)/.test(h)) throw new Error('Prüfung im Senden fehlt');
+  if(h.indexOf("await IDB.set('texts',S.texts); S.snapSeq=S.journal.length")>h.indexOf("await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); await startEngine();")) throw new Error('Reihenfolge rebase'); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js"')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');

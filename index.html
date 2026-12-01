@@ -190,7 +190,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 <script src="ui-logic.js"></script>
 <script>
 'use strict';
-const APP_VERSION='1.8.2';
+const APP_VERSION='1.8.3';
 const U=UILogic;
 /* ============================== Speicher (IndexedDB) ============================== */
 const IDB={db:null,
@@ -370,6 +370,10 @@ async function setTB(c){ S.textsBase=c||null; await IDB.set('textsBase',S.textsB
 async function adopt(base){ S.base=base; await IDB.set('base',base); }
 async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){ setSync('nur lesen'); return; }
   if(S.base&&S.textsBase!==S.base.commit){ if(attempt>=3) throw new Error('Lokaler Stand passt nicht zum Repo-Stand – bitte App neu öffnen'); LOG.warn('Sync','Senden angehalten: lokaler Stand stammt von '+String(S.textsBase).slice(0,10)+', Repo-Basis ist '+String(S.base.commit).slice(0,10)+' – gleiche neu ab'); setSync('gleicht ab …'); await pull(true,true,true); return push(S.seq,attempt+1); }
+  const stale=U.staleCheck(S.base.texts,S.texts,S.journal);
+  if(stale.length){ const what=stale.map(x=>x.sheet+' Z'+x.rows.join(',')+(x.n>10?' …':'')).join(' · ');
+    if(!S.staleFixed&&attempt<3){ LOG.err('Sync','Senden angehalten: lokaler Stand enthält ältere Eingaben ohne eigene Änderung – frische Fassung wird vollständig geladen',what); S.staleFixed=true; setSync('gleicht ab …'); S.base.shas={}; await adopt(S.base); await pull(true,true,true); return push(S.seq,attempt+1); }
+    LOG.warn('Sync','Nach vollständigem Neu-Laden weiterhin Abweichungen ohne eigene Änderung – wird gesendet',what); }
   setSync('sendet …');
   const files=[]; for(const p in S.texts){ if(S.base.texts[p]!==S.texts[p]) files.push({path:p,text:S.texts[p]}); }
   for(const p in S.photos) files.push({path:p,base64:S.photos[p]});
@@ -384,10 +388,12 @@ async function push(upto,attempt){ attempt=attempt||0; if(!S.settings.writeKey){
   const j=await r.json().catch(()=>({})); if(!r.ok||!j.ok) throw new Error((j.error||'Fehler')+' (HTTP '+r.status+')');
   for(const p in S.photos){ await IDB.set('img:'+p,'data:image/jpeg;base64,'+S.photos[p]); } S.photos={}; await IDB.set('photos',{});
   const prevTB=S.textsBase; const m=await manifest(); await adopt({commit:j.commit,shas:m.commit===j.commit?m.files:{},texts:Object.assign({},S.texts)}); await setTB(j.commit); if(S.engBase===prevTB) S.engBase=j.commit;
-  if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now()); S.retryN=0; clearTimeout(S.retryT);
+  if(lg) LS.set('logUpT',lg.last), LS.set('logUpAt',Date.now()); LS.set('lastPushOk',Date.now()); S.staleFixed=false; S.retryN=0; clearTimeout(S.retryT);
   S.journal=S.journal.filter(o=>o.seq>upto); await IDB.set('journal',S.journal); LOG.info('Sync','gesendet: '+names.slice(0,160),'Commit '+String(j.commit).slice(0,10)+' · '+(Date.now()-t0)+' ms'); setSync(S.journal.length?'geändert':'synchron'); }
 async function rebase(base){ // frische Fassung + eigene, noch nicht gesendete Ops
-  S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts); await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
+  S.pendingOps=[]; await adopt(base); S.texts=Object.assign({},base.texts);
+  // seit 1.8.3: zuerst Basis-Texte + „nichts davon eingerechnet“ sichern, DANN textsBase – wird die App jetzt geschlossen, holt der nächste Start die Änderungen nach statt einen alten Stand zu senden
+  await IDB.set('texts',S.texts); S.snapSeq=S.journal.length?Math.min(...S.journal.map(o=>o.seq||0))-1:S.seq; await IDB.set('snapSeq',S.snapSeq); await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); await startEngine();
   const bad=[]; if(S.journal.length){ const m=await engineCall('ops',{ops:S.journal}); (m.res||[]).forEach((x,i)=>{ if(!x.ok){ const op=S.journal[i]; bad.push(op); LOG.warn('Abgleich','Änderung nicht anwendbar: '+x.error,JSON.stringify(op).slice(0,600)); } }); } // ein Rechengang für alle
   S.texts=await snapshotTexts(); await IDB.set('texts',S.texts); S.snapSeq=S.postedSeq=S.journal.reduce((m,o)=>Math.max(m,o.seq||0),S.snapSeq||0); await IDB.set('snapSeq',S.snapSeq); setWB(WBCodec.fromTexts(S.texts)); render();
   if(bad.length){ LOG.err('Abgleich',bad.length+' Änderung(en) passten nicht mehr auf den neuen Stand und wurden nicht übernommen',bad.map(o=>JSON.stringify(o).slice(0,300)).join('\n')); toast(bad.length+' Änderung(en) konnten nach dem Abgleich nicht übernommen werden (Zeile inzwischen geändert) – Details im Fehlerlog',10000); } }
@@ -396,7 +402,7 @@ async function pull(force,noPush,inner){ if(!canSync()) return; if(!inner) retur
     if(S.base&&m.commit===S.base.commit&&force&&!S.journal.length){ setSync('synchron'); return; }
     const base=await fetchRemote(m);
     if(S.journal.length){ await rebase(base); if(!noPush) await push(S.seq); }
-    else { await adopt(base); S.texts=Object.assign({},base.texts); await setTB(base.commit); await IDB.set('texts',S.texts); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
+    else { await adopt(base); S.texts=Object.assign({},base.texts); await IDB.set('texts',S.texts); S.snapSeq=S.seq; await IDB.set('snapSeq',S.seq); await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); render(); startEngine(); setSync('synchron'); }
   }catch(e){ setSync(navigator.onLine?'Fehler':'offline'); S.lastPullErr=e.message; LOG.err('Abgleich holen',e,'online='+navigator.onLine+' · Worker='+S.settings.url); console.warn(e); } }
 /* ============================== Navigation ============================== */
 function curKey(){ const t=S.tab; return t==='blatt'?'blatt:'+S.sheetView:t==='bericht'?'bericht:'+S.report:t==='card'?'card:'+S.card:t; }

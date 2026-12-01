@@ -84,6 +84,8 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.8.3
+- 01.12.2026: **Schutz vor Überschreiben neuerer Repo-Stände.** Anlass: Ein App-Commit (01.12., 15:59) setzte auf dem neuesten Repo-Stand auf, enthielt aber ältere Fassungen von Wissensspeicher, Arbeitsweise, Übersicht u. a. und machte damit einen Claude-Commit rückgängig. Ursache (wahrscheinlich): Beim Abgleich wurde `textsBase` auf den neuen Stand gesetzt, bevor die neuen Texte gesichert waren – wird die App in diesem Fenster (Rechenkern-Start bis ~90 s) geschlossen, startet sie mit altem Text und neuer Basis. (1) Reihenfolge korrigiert (`rebase`/`pull`: erst Texte + `snapSeq` sichern, dann `textsBase`). (2) Vor jedem Senden `U.staleCheck`: Eingaben, die sich gegenüber der Basis ändern, ohne dass eine ungesendete Änderung das Blatt/die Zeile berührt, gelten als veraltet → Senden angehalten, Fehlerlog-Eintrag, Repo-Stand vollständig neu laden (Blob-Cache verworfen) und eigene Änderungen neu anwenden; erst danach wird gesendet.
 ## 1.8.2
 - 01.12.2026: Sonderzahlungen Lars als **Einzelzahlungen** (je Zahlung eine Budget-Zeile mit Monat ab/bis im Bereich „Sonderzahlungen Lars“) – `U.isSalary` erfasst jetzt auch diesen Bereich, damit der 35-Std.-Schalter sie linear 35/40 rechnet.
 ## 1.8.1

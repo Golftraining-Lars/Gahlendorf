@@ -181,5 +181,27 @@
   function budgetUnlink(pairs,note,link,dstr){ const cells={}; for(const [c,v] of pairs) cells[c]=(v===''||v===undefined)?null:v; const src=link||'verknüpftes Blatt';
     cells[11]=((cells[11]!=null?String(cells[11]):note)||'').replace(/\s*$/,'')+(note||cells[11]?' | ':'')+'Automatik gelöst '+dstr+' (vorher aus: '+src+') – Wert eingefroren, jetzt von Hand gepflegt'; cells[12]=null; return cells; }
   function budgetClear(){ const cells={0:'frei (neuer Posten)'}; for(const c of budgetOwnCols()) if(c) cells[c]=null; cells[12]=null; cells[13]=null; cells[BU_OK_COL]=null; return cells; }
-  return {STD_FULL,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Schutz vor Überschreiben (seit 1.8.3): Vor dem Senden prüfen, ob sich EINGABEN in Blättern/Zeilen geändert haben, die keine
+     ungesendete Änderung (journal) berührt. Das passiert nur, wenn der lokale Stand älter ist als die Repo-Basis (z. B. App
+     während eines Abgleichs geschlossen) – dann würden neuere Repo-Änderungen (anderes Gerät, Claude) überschrieben. */
+  const STALE_FREE=['Aenderungsprotokoll'];
+  function opScope(ops){ const sc={}; let all=false; const whole=n=>{ sc[n]='*'; }; const rows=(n,rs)=>{ if(sc[n]==='*') return; const a=sc[n]||(sc[n]=new Set()); rs.forEach(r=>a.add(r)); };
+    for(const o of ops||[]){ if(!o) continue; const k=o.op;
+      if(k==='version'){ all=true; continue; } if(k==='ws'){ whole('Wissensspeicher'); continue; } if(k==='task'){ ['Renovierungsplan','Kostenplan','Wissensspeicher'].forEach(whole); continue; }
+      if(k==='foto'){ whole('meta'); continue; }
+      if(!o.sheet){ all=true; continue; }
+      if(k==='row'||o.key!=null) { whole(o.sheet); continue; }
+      if(k==='bulk'){ if((o.rows||[]).some(x=>x.key!=null||typeof x.r!=='number')) whole(o.sheet); else rows(o.sheet,o.rows.map(x=>x.r)); continue; }
+      if(typeof o.r==='number') rows(o.sheet,[o.r]); else whole(o.sheet); }
+    return {all,sc}; }
+  function inpRows(t){ try{ const j=JSON.parse(t); return {name:j.name,inp:j.k||j.inp||[],frm:JSON.stringify([j.frm||null,j.tmpl||null])}; }catch(e){ return null; } } // Blattdatei: k = Eingaben (Konstanten), frm/tmpl = Formeln
+  const rowKey=r=>{ const a=(r||[]).slice(); while(a.length&&(a[a.length-1]==null||a[a.length-1]==='')) a.pop(); return JSON.stringify(a); };
+  function staleCheck(baseTexts,texts,ops){ const {all,sc}=opScope(ops); if(all) return []; const out=[];
+    for(const p in texts){ if(!/^sheets\//.test(p)||isLogPath(p)) continue; const a=baseTexts&&baseTexts[p]; const b=texts[p]; if(a==null||a===b) continue;
+      const A=inpRows(a), B=inpRows(b); if(!A||!B) continue; const n=B.name; if(STALE_FREE.includes(n)||sc[n]==='*') continue; const allowed=sc[n];
+      const L=Math.max(A.inp.length,B.inp.length); const bad=[]; for(let r=0;r<L;r++){ if(rowKey(A.inp[r])!==rowKey(B.inp[r])&&!(allowed&&allowed.has(r))) bad.push(r+1); }
+      if(!allowed&&A.frm!==B.frm) bad.unshift('Formeln');
+      if(bad.length) out.push({path:p,sheet:n,rows:bad.slice(0,10),n:bad.length}); }
+    return out; }
+  return {STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
