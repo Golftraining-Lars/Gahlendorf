@@ -79,20 +79,20 @@
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['bericht:Stand der Dinge','Stand der Dinge'],['bericht:Cockpit','Cockpit'],['suche','Suche']]},
     bauen:{label:'Bauen',home:'aufgaben',items:[['aufgaben','Aufgaben'],['eigen','Eigenleistung'],['einkauf','Einkaufsliste'],['card:Werkzeug','Werkzeug'],['blatt:Material','Material'],['bericht:Schrittfolge','Schrittfolge'],['blatt:Ablauf','Etappen'],['galerie','Fotos'],['card:Mängel','Mängel'],['blatt:Feuchtemessung','Feuchte'],['blatt:Aufmaß','Aufmaß'],['blatt:Grundrissvarianten','Grundrisse'],['blatt:Kleinmaterial','Kleinmaterial'],['blatt:Nach Etappe (automatisch)','Nach Etappe'],['blatt:Gantt kritisch','Gantt']]},
-    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['kosten','Renovierung'],['blatt:Kosten','Belege'],['bericht:Kostenübersicht','Kostenübersicht'],['blatt:Einmalzahlungen & Kredite','Kredite & Einmalzahlungen'],['blatt:Liquidität','Liquidität'],['blatt:Konto Ist','Konto Ist'],['blatt:Konto Ist Mio','Konto Ist Mio'],['blatt:Konto Neue Bergstraße','Konto Neue Bergstraße'],['blatt:Förderung','Förderung'],['blatt:Nachweis Bank','Nachweis Bank'],['blatt:Budget','Budget (Tabelle)'],['blatt:Finanzplan','Finanzplan'],['blatt:Laufende Kosten','Laufende Kosten'],['blatt:Heizungsvergleich','Heizungsvergleich'],['blatt:Vermietungskonzept','Vermietung'],['bericht:Finanzen Überblick','Finanzen Überblick']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['kosten','Renovierung'],['seite:Kosten','Belege'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Förderung','Förderung'],['seite:Kostenübersicht','Kostenübersicht'],['seite:Nachweis Bank','Nachweis Bank'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['card:Fristen','Fristen'],['kontakte','Kontakte'],['card:Behörden & Versorgung','Behörden & Versorger'],['card:Sicherheit & Notfall','Notfall'],['bericht:Heizung Einstellung','Heizung'],['blatt:Schlüsselliste','Schlüssel'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn'],['blatt:Smart Home','Smart Home'],['blatt:Netzwerk & Verteiler','Netzwerk']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['blatt:Aenderungsprotokoll','Protokoll'],['bericht:Arbeitsweise','Arbeitsweise'],['archiv','Archiv & alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}};
   const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
   /* Hauptpunkte je Bereich (immer sichtbar); der Rest steckt hinter „Weitere“ (seit 1.6.0) */
   const MAIN={heute:['start','bericht:Stand der Dinge','bericht:Cockpit','suche'],bauen:['aufgaben','eigen','einkauf','card:Werkzeug','blatt:Ablauf','galerie'],
-    geld:['geld','monat','kosten','blatt:Kosten','blatt:Liquidität'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
+    geld:['geld','monat','kosten','seite:Kosten','konten','planung'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
     wissen:['wissen','entsch','card:Notizen','einst','pruef','log']};
   function navSplit(area,items,cur){ const M=MAIN[area]||[]; const main=items.filter(x=>M.includes(x[0])||x[0]===cur); const more=items.filter(x=>!main.includes(x)); return {main,more}; }
   function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
-    const m=String(key).match(/^(?:blatt|bericht|card):(.+)$/); if(m){ const n=m[1]; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card):/,'')===n)) return a; }
+    const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m){ const n=m[1]; if(GELD_ROUTE[n]||GELD_PAGES.includes(n)) return 'geld'; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card|seite):/,'')===n)) return a; }
     return 'wissen'; }
   /* Blätter, die in keinem Bereich vorkommen → Archiv */
-  function archiveSheets(names){ const used=new Set(); AREA_ORDER.forEach(a=>AREAS[a].items.forEach(x=>{ const m=x[0].match(/^(?:blatt|bericht|card):(.+)$/); if(m) used.add(m[1]); })); return names.filter(n=>!used.has(n)); }
+  function archiveSheets(names){ const used=new Set(); AREA_ORDER.forEach(a=>AREAS[a].items.forEach(x=>{ const m=x[0].match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m) used.add(m[1]); })); Object.keys(GELD_ROUTE).forEach(n=>used.add(n)); return names.filter(n=>!used.has(n)); }
   /* Text sicher als HTML, Telefonnummern und Mails antippbar */
   function linkify(t){ const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const re=/([\w.+-]+@[\w-]+\.[\w.-]+)|((?:\+49|0)\d[\d \/-]{4,}\d)/g; let out='',i=0,m; const s=String(t==null?'':t);
@@ -203,6 +203,45 @@
       if(!allowed&&A.frm!==B.frm) bad.unshift('Formeln');
       if(bad.length) out.push({path:p,sheet:n,rows:bad.slice(0,10),n:bad.length}); }
     return out; }
-  const VERSION='1.8.6'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+
+  /* Geld ohne Tabellen (seit 1.9.0): jedes Blatt des Bereichs Geld hat eine Seite im Weblayout.
+     GELD_ROUTE = Blatt → eigene Ansicht; GELD_PAGES = Blatt → automatische Seite 'seite:<Blatt>'.
+     geldRoute(key) lenkt 'blatt:'/'bericht:'/'card:' dieser Blätter um – eine Tabelle wird dafür nie geöffnet. */
+  const GELD_ROUTE={'Budget':'monat','Kostenplan':'kosten','Konto Ist':'konten','Konto Ist Mio':'konten','Konto Neue Bergstraße':'konten','Liquidität':'planung','Einmalzahlungen & Kredite':'kredite'};
+  const GELD_PAGES=['Kosten','Förderung','Kostenübersicht','Nachweis Bank','Finanzen Überblick','Finanzplan','Laufende Kosten','Heizungsvergleich','Vermietungskonzept'];
+  const KONTEN=['Konto Ist','Konto Ist Mio','Konto Neue Bergstraße'];
+  function geldRoute(key){ const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(!m) return key; const n=m[1]; if(GELD_ROUTE[n]) return GELD_ROUTE[n]; if(GELD_PAGES.includes(n)) return 'seite:'+n; return key; }
+  const isDateSerial=x=>typeof x==='number'&&x>40000&&x<60000;
+  /* Blatt in Abschnitte zerlegen (für die automatische Seite).
+     rows: [{r, cells:[{c,t,v,num,b,hdr,inp,f}]}] – nur sichtbare Zeilen, leere Zeilen mit cells:[].
+     Ergebnis: [{type:'title',text}|{type:'note',text}|{type:'kv',rows:[{r,label,cells}]}
+               |{type:'list',hdrR,cols:[{c,name}],rows:[{r,cells}|{group}]}|{type:'months',…wie list, xCol}] */
+  function sheetSections(rows){ const out=[]; let list=null, kv=null;
+    const txt=x=>String(x.t==null?'':x.t).trim();
+    const closeKv=()=>{ if(kv){ out.push(kv); kv=null; } };
+    const closeList=()=>{ if(!list) return; const items=list.rows.filter(x=>x.cells); const minC=Math.min(...items.map(x=>x.cells[0].c)); if(items.length&&minC<list.cols[0].c) list.cols.unshift({c:minC,name:''}); const xc=list.cols[0].c;
+      const dated=items.filter(x=>{ const f=x.cells.find(y=>y.c===xc); return f&&isDateSerial(f.v); }).length;
+      if(items.length&&dated>=6&&dated>=items.length*0.8){ list.type='months'; list.xCol=xc; list.rows=items; }
+      if(list.rows.length) out.push(list); list=null; };
+    const close=()=>{ closeList(); closeKv(); };
+    const isHeader=(cells,next)=>cells.length>=3&&cells.every(x=>!x.num&&txt(x)!==''&&txt(x).length<=60)&&(cells.some(x=>x.b||x.hdr)||cells.every(x=>txt(x).length<=40))&&!!next&&next.cells.length>=2&&!(next.cells.length===1);
+    for(let i=0;i<rows.length;i++){ const R=rows[i], cells=(R.cells||[]).filter(x=>txt(x)!==''); if(!cells.length){ close(); continue; }
+      if(cells.length===1){ const t=txt(cells[0]);
+        if(list&&t.length<=60){ list.rows.push({group:t,r:R.r}); continue; }
+        close(); const title=(cells[0].b||cells[0].hdr||t.length<60)&&!/[.:;]$/.test(t)&&t.length<90; out.push({type:title?'title':'note',text:t,r:R.r}); continue; }
+      let next=null; for(let j=i+1;j<rows.length&&j<=i+2;j++){ const nc=(rows[j].cells||[]).filter(x=>txt(x)!==''); if(nc.length){ next={cells:nc}; break; } }
+      if(isHeader(cells,next)){ close(); list={type:'list',hdrR:R.r,cols:cells.map(x=>({c:x.c,name:txt(x)})),rows:[]}; continue; }
+      if(list){ list.rows.push({r:R.r,cells}); continue; }
+      if(!kv) kv={type:'kv',rows:[]}; const first=cells[0];
+      kv.rows.push(first.num?{r:R.r,label:'',cells}:{r:R.r,label:txt(first),labelC:first.c,cells:cells.slice(1)}); }
+    close(); return out; }
+  /* Kontoblatt (Konto Ist …): Kopfzeile „Kategorie“, Monatsspalten „Jan 26“, Gruppenzeilen, Plan-Spalte */
+  function kontoModel(rows){ let h=null; for(const R of rows){ const f=(R.cells||[])[0]; if(f&&/^Kategorie/.test(String(f.t))){ h=R; break; } } if(!h) return null;
+    const months=[], extra=[]; let plan=null; h.cells.forEach(x=>{ const t=String(x.t).trim(); if(/^[A-ZÄÖÜ][a-zäöü]{2}\.? ?\d{2}\*?$/.test(t)) months.push({c:x.c,name:t}); else if(/^Plan/.test(t)) plan=x.c; else if(x.c!==h.cells[0].c) extra.push({c:x.c,name:t}); });
+    const groups=[]; let g=null; for(const R of rows){ if(R.r<=h.r) continue; const cells=R.cells||[]; if(!cells.length){ if(groups.length||g) break; continue; }
+      const nonEmpty=cells.filter(x=>String(x.t).trim()!==''); if(nonEmpty.length===1&&nonEmpty[0].c===h.cells[0].c){ g={name:String(nonEmpty[0].t),items:[]}; groups.push(g); continue; }
+      if(!g){ g={name:'',items:[]}; groups.push(g); } g.items.push({r:R.r,name:String((cells.find(x=>x.c===h.cells[0].c)||{}).t||'')}); }
+    return {hdrR:h.r,nameC:h.cells[0].c,plan,months,extra,groups}; }
+  const VERSION='1.9.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
