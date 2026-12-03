@@ -202,11 +202,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.9.2"></script>
-<script src="ui-logic.js?v=1.9.2"></script>
+<script src="wbcodec.js?v=1.9.3"></script>
+<script src="ui-logic.js?v=1.9.3"></script>
 <script>
 'use strict';
-const APP_VERSION='1.9.2';
+const APP_VERSION='1.9.3';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -906,6 +906,7 @@ VIEWS.geld=()=>{ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.get
    <div class="card kpi ${a.rest<0?'bad':''}" data-act="tab" data-t="monat" role="button" tabindex="0" style="cursor:pointer"><div class="l">Rest – ich trage alles</div><div class="v">${feur(Math.round(a.rest))}</div></div>
    <div class="card kpi ${g.rest<0?'bad':''}" data-act="tab" data-t="monat" role="button" tabindex="0" style="cursor:pointer"><div class="l">Rest – gemeinsam mit Mio</div><div class="v">${feur(Math.round(g.rest))}</div></div>
    ${kpi('Gahlendorf diesen Monat',-a.gahl)}${worst?kpi('knappster Monat (allein): '+mlab(worst.m),worst.r):''}</div>
+  ${(()=>{ const k=kreditPhasen(true); return k?`<h2>Kreditraten Gahlendorf – Hochlauf</h2>${k}<div class="small muted" style="margin:-2px 2px 8px">FuchsBau + KfW 124 laut Darlehensverträgen; Wüstenrot separat im Budget. Termine im Blatt „Einmalzahlungen &amp; Kredite“.</div><div class="toolbar"><button class="btn" data-act="mehr" data-k="kredite">Kredite &amp; Zahlungen</button></div>`:''; })()}
   <h2>Konten &amp; Renovierung</h2><div class="grid2">${kpi('liquide heute',FIN.liquide(),0)}${kpi('nach Kaufabschluss',FIN.nachKauf(),0)}${kpi('Renovierung eingeplant (netto)',KPV.netto(),0)}${kpi('Puffer Renovierung',KPV.puffer(),0)}</div>
   <div style="height:12px"></div>${chartsHTML()}
   <h2>Alles zu Geld</h2><div class="tiles">${U.AREAS.geld.items.slice(1).filter(([k])=>{ const m=k.match(/^(?:blatt|bericht|seite):(.+)$/); return !m||sh(m[1]); }).map(([k,l])=>`<button data-act="mehr" data-k="${esc(k)}"><b>${esc(l)}</b></button>`).join('')}</div>`; };
@@ -1014,12 +1015,17 @@ VIEWS.planung=()=>{ if(!sh(LQ)) return '<div class="empty">Blatt Liquidität feh
   return h; };
 
 /* ---------- Kredite & Zahlungen ---------- */
+/* Kreditphasen Gahlendorf (Hochlauf der Raten) aus „Einmalzahlungen & Kredite“ (Zeitraum-Tabelle) – auch im Geld-Überblick (1.9.3) */
+function kreditPhasen(compact){ const n=EZ; if(!sh(n)) return ''; const ph=rowByLabel(n,0,'Zeitraum'); if(ph<0) return ''; const T=todaySerial();
+  const P=[]; for(let r=ph+1;r<rowsOf(n);r++){ const l=V(n,r,0); if(!l) break; const ab=V(n,r,1); if(typeof ab==='number'&&typeof V(n,r,4)==='number') P.push(r); }
+  if(!P.length) return ''; let cur=-1; P.forEach((r,i)=>{ if(V(n,r,1)<=T) cur=i; });
+  const span=i=>{ const a=dateOf(V(n,P[i],1)); const s0=MON[a.getUTCMonth()]+' '+a.getUTCFullYear(); if(i===P.length-1) return 'ab '+s0; const b=dateOf(V(n,P[i+1],1)-1); const s1=MON[b.getUTCMonth()]+' '+b.getUTCFullYear(); return s0===s1?s0:s0+' – '+s1; };
+  return `<div class="tl">${P.map((r,i)=>{ const d=i?V(n,r,4)-V(n,P[i-1],4):0; return `<div class="tli ${i===cur?'now':i<cur?'past':''}"><div class="tld">${esc(span(i))}</div><div class="tlb"><div class="t">${esc(String(V(n,r,0)).replace(/^\d+\s*/,''))}${i===cur?' <span class="chip ok">jetzt</span>':''}</div><div class="pf">${compact?'':`<span><i>FuchsBau</i> ${feur(V(n,r,2),2)}</span><span><i>KfW</i> ${feur(V(n,r,3),2)}</span>`}<span><b>${feur(V(n,r,4),2)} / Monat</b></span>${d?`<span>${d>0?'+':''}${feur(d,2)}</span>`:''}</div>${V(n,r,5)?`<div class="pn">${esc(V(n,r,5))}</div>`:''}</div></div>`; }).join('')}</div>`; }
 VIEWS.kredite=()=>{ const n=EZ; if(!sh(n)) return '<div class="empty">Blatt fehlt.</div>'; const T=todaySerial(); const G=gridOf(n); const secs=U.sheetSections(G);
   const hz=rowByLabel(n,0,'Was'); const ph=rowByLabel(n,0,'Zeitraum'); let h='';
   const before=secs.filter(x=>{ const r=x.r!=null?x.r:(x.hdrR!=null?x.hdrR:(x.rows&&x.rows[0]&&x.rows[0].r)); return r!=null&&(ph<0||r<ph-1); });
   h+=sectionsHTML(n,before);
-  if(ph>=0){ const P=[]; for(let r=ph+1;r<rowsOf(n);r++){ const ab=V(n,r,1); if(typeof ab!=='number') break; P.push(r); } let cur=-1; P.forEach((r,i)=>{ if(V(n,r,1)<=T) cur=i; });
-    h+=`<h2>Kreditphasen Gahlendorf</h2><div class="tl">${P.map((r,i)=>`<div class="tli ${i===cur?'now':i<cur?'past':''}"><div class="tld">${esc(fdate(V(n,r,1)))}</div><div class="tlb"><div class="t">${esc(V(n,r,0))}${i===cur?' <span class="chip ok">jetzt</span>':''}</div><div class="pf"><span><i>FuchsBau</i> ${feur(V(n,r,2),2)}</span><span><i>KfW</i> ${feur(V(n,r,3),2)}</span><span><b>${feur(V(n,r,4),2)} / Monat</b></span></div>${V(n,r,5)?`<div class="pn">${esc(V(n,r,5))}</div>`:''}</div></div>`).join('')}</div>`; }
+  if(ph>=0) h+=`<h2>Kreditphasen Gahlendorf</h2>${kreditPhasen()}`;
   const mid=secs.filter(x=>{ const r=x.hdrR!=null?x.hdrR:(x.r!=null?x.r:(x.rows&&x.rows[0]&&x.rows[0].r)); return r!=null&&ph>=0&&r>ph+6&&(hz<0||r<hz-1); });
   h+=sectionsHTML(n,mid);
   if(hz>=0){ const show0=!!S.filter.ez0; const L=[]; for(let r=hz+1;r<rowsOf(n);r++){ const w=V(n,r,0), d=V(n,r,1), b=V(n,r,2); if(!w) continue; if(typeof b!=='number'||(b===0&&!show0)) continue; L.push(r); }

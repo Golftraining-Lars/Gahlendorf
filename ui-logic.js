@@ -277,6 +277,6 @@
       const nonEmpty=cells.filter(x=>String(x.t).trim()!==''); if(nonEmpty.length===1&&nonEmpty[0].c===h.cells[0].c){ g={name:String(nonEmpty[0].t),items:[]}; groups.push(g); continue; }
       if(!g){ g={name:'',items:[]}; groups.push(g); } g.items.push({r:R.r,name:String((cells.find(x=>x.c===h.cells[0].c)||{}).t||'')}); }
     return {hdrR:h.r,nameC:h.cells[0].c,plan,months,extra,groups}; }
-  const VERSION='1.9.2'; // muss zu APP_VERSION (index.html) und core.js passen
+  const VERSION='1.9.3'; // muss zu APP_VERSION (index.html) und core.js passen
   return {VERSION,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

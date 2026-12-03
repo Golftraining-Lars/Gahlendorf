@@ -84,6 +84,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.9.3
+- 03.12.2026: **Kreditraten-Hochlauf im Geld-Überblick** (Wunsch Lars). Neue Funktion `kreditPhasen(compact)` (aus „Einmalzahlungen & Kredite“, Tabelle „Zeitraum“): Zeitstrahl mit Monatsspanne je Phase, Rate pro Monat und Veränderung zur Vorphase, aktuelle Phase markiert; erscheint als „Kreditraten Gahlendorf – Hochlauf“ im Geld-Überblick und (ausführlich mit FuchsBau/KfW) unter Kredite & Zahlungen. Phasen mit „entfällt“ werden übersprungen statt die Liste abzubrechen.
+
 ## 1.9.2
 - 03.12.2026: **Jahreszahlungen nie mehr aus dem Blick** (Konzept A+B+C, Freigabe Lars). Neue Geld-Seite **Jahreszahlungen** (`VIEWS.jahr`, Schlüssel `jahr`): 12 Monatskarten ab dem aktuellen Monat mit allen Jahres-, Halbjahres- und Quartalszahlungen, Monatssumme und Balken (`U.duePlan`), Kennzahlen Jahressumme / Ø pro Monat / teuerster Monat, Kasten **Fälligkeit offen – Datum nachtragen** (`U.dueOpen`). Monatlich: bei „Tatsächlich fällig“ Kasten **Nicht in diesem Monat fällig** mit der nächsten Fälligkeit (`U.dueElsewhere`) – jeder Posten mit Datum steht so in jedem Monat irgendwo; jeder Jahresposten zeigt „nächste TT.MM.JJJJ“ (`U.nextDue`). Heute: **Als Nächstes fällig** (die nächsten 6, Countdown, Summe der nächsten 60 Tage; `U.dueNext`) statt des 14-Tage-Fensters.
 
