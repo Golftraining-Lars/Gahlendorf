@@ -84,6 +84,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.9.2
+- 03.12.2026: **Jahreszahlungen nie mehr aus dem Blick** (Konzept A+B+C, Freigabe Lars). Neue Geld-Seite **Jahreszahlungen** (`VIEWS.jahr`, Schlüssel `jahr`): 12 Monatskarten ab dem aktuellen Monat mit allen Jahres-, Halbjahres- und Quartalszahlungen, Monatssumme und Balken (`U.duePlan`), Kennzahlen Jahressumme / Ø pro Monat / teuerster Monat, Kasten **Fälligkeit offen – Datum nachtragen** (`U.dueOpen`). Monatlich: bei „Tatsächlich fällig“ Kasten **Nicht in diesem Monat fällig** mit der nächsten Fälligkeit (`U.dueElsewhere`) – jeder Posten mit Datum steht so in jedem Monat irgendwo; jeder Jahresposten zeigt „nächste TT.MM.JJJJ“ (`U.nextDue`). Heute: **Als Nächstes fällig** (die nächsten 6, Countdown, Summe der nächsten 60 Tage; `U.dueNext`) statt des 14-Tage-Fensters.
+
 ## 1.9.1
 - 03.12.2026: **Fälligkeiten für Jahreszahlungen** (Freigabe Lars). Turnus neu „vierteljährlich“ und „halbjährlich“ (Betrag = je Fälligkeit, „pro Monat“ ÷ 3 / ÷ 6); Budget Spalte AB „fällig am“ (`U.BU_DUE_COL`, „TT.MM.“, mehrere mit „/“; `U.parseDue`). Monatlich: Umschalter **Geglättet / Tatsächlich fällig** (`o.due` in `U.budgetMonth`/`monthVal` – voller Betrag im Fälligkeitsmonat, ohne Datum geglättet), Kennzahl **Rücklage für Jahreszahlungen / Monat** (`out.periodic`), Liste **Diesen Monat fällig** (`U.dueInMonth`), Fälligkeit an jedem Posten. Heute: Kasten **Jahreszahlungen in 14 Tagen – Konto gedeckt?** (`U.dueSoon`). Posten-Dialog und „+ Posten“ mit Feld „fällig am“. In der Arbeitsmappe (Daten 9.20) rechnen Finanzplan/Liquidität die Jahreszahlungen im echten Monat.
 ## 1.9.0

@@ -80,6 +80,23 @@
   function dueSoon(rows,today,days,o){ o=Object.assign({scen:'gemeinsam',verm:true},o||{}); const t=toDate(today); const m0=fromYMD(t.getUTCFullYear(),t.getUTCMonth(),1); const out=[];
     for(const m of [m0,addMonths(m0,1)]) for(const z of dueInMonth(rows,m,o)) if(z.date>=today&&z.date<=today+days) out.push(z);
     return out.sort((a,b)=>a.date-b.date); }
+  /* nächste Fälligkeit eines Postens ab Tag `from` (Seriennummer) oder null */
+  function nextDue(x,from){ const D=parseDue(x&&x.faellig); if(!D.length) return null; const t=toDate(from); let best=null;
+    for(let k=0;k<2;k++){ const y=t.getUTCFullYear()+k; for(const z of D){ const d=Math.min(z.d,new Date(Date.UTC(y,z.m,0)).getUTCDate()); const v=fromYMD(y,z.m-1,d); if(v>=from&&(best==null||v<best)) best=v; } }
+    return best; }
+  /* Jahresplan: n Monate ab start, je Monat die fälligen Posten und die Summe */
+  function duePlan(rows,start,n,o){ o=Object.assign({scen:'gemeinsam',verm:true},o||{}); const out=[];
+    for(let i=0;i<(n||12);i++){ const m=addMonths(start,i); const L=dueInMonth(rows,m,o); out.push({m,items:L,sum:L.reduce((a,z)=>a+z.val,0)}); } return out; }
+  /* Jahres-/Quartalsposten ohne Datum, die in den 12 Monaten ab start zählen */
+  function dueOpen(rows,start,o){ o=Object.assign({scen:'gemeinsam',verm:true},o||{});
+    return rows.filter(x=>isPeriodic(x)&&!parseDue(x.faellig).length&&Array.from({length:12},(_,i)=>addMonths(start,i)).some(m=>inScope(x,m,o))); }
+  /* Jahres-/Quartalsposten mit Datum, die im Monat m NICHT fällig sind, mit nächster Fälligkeit ab `from` */
+  function dueElsewhere(rows,m,from,o){ o=o||{}; const mo=toDate(m).getUTCMonth()+1; const out=[];
+    for(const x of rows){ if(!isPeriodic(x)||!inScope(x,m,o)) continue; const D=parseDue(x.faellig); if(!D.length||D.some(z=>z.m===mo)) continue; out.push({x,next:nextDue(x,from)}); }
+    return out.sort((a,b)=>(a.next||9e9)-(b.next||9e9)); }
+  /* die nächsten n Fälligkeiten ab heute (bis 13 Monate voraus) */
+  function dueNext(rows,today,n,o){ const t=toDate(today); const m0=fromYMD(t.getUTCFullYear(),t.getUTCMonth(),1); const out=[];
+    for(const p of duePlan(rows,m0,13,o)) for(const z of p.items) if(z.date>=today) out.push(z); return n?out.slice(0,n):out; }
   function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,sonder:0,periodic:0,groups:[]}; const G=new Map();
     for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
       if(isPeriodic(x)&&x.art!=='Einnahme'&&!x.ruecklage&&typeof x.mon==='number') out.periodic+=x.mon; // Rücklage für Jahreszahlungen (geglättet)
@@ -97,13 +114,13 @@
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['bericht:Stand der Dinge','Stand der Dinge'],['bericht:Cockpit','Cockpit'],['suche','Suche']]},
     bauen:{label:'Bauen',home:'aufgaben',items:[['aufgaben','Aufgaben'],['eigen','Eigenleistung'],['einkauf','Einkaufsliste'],['card:Werkzeug','Werkzeug'],['blatt:Material','Material'],['bericht:Schrittfolge','Schrittfolge'],['blatt:Ablauf','Etappen'],['galerie','Fotos'],['card:Mängel','Mängel'],['blatt:Feuchtemessung','Feuchte'],['blatt:Aufmaß','Aufmaß'],['blatt:Grundrissvarianten','Grundrisse'],['blatt:Kleinmaterial','Kleinmaterial'],['blatt:Nach Etappe (automatisch)','Nach Etappe'],['blatt:Gantt kritisch','Gantt']]},
-    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['kosten','Renovierung'],['seite:Kosten','Belege'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Förderung','Förderung'],['seite:Kostenübersicht','Kostenübersicht'],['seite:Nachweis Bank','Nachweis Bank'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['seite:Kosten','Belege'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Förderung','Förderung'],['seite:Kostenübersicht','Kostenübersicht'],['seite:Nachweis Bank','Nachweis Bank'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['card:Fristen','Fristen'],['kontakte','Kontakte'],['card:Behörden & Versorgung','Behörden & Versorger'],['card:Sicherheit & Notfall','Notfall'],['bericht:Heizung Einstellung','Heizung'],['blatt:Schlüsselliste','Schlüssel'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn'],['blatt:Smart Home','Smart Home'],['blatt:Netzwerk & Verteiler','Netzwerk']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['blatt:Aenderungsprotokoll','Protokoll'],['bericht:Arbeitsweise','Arbeitsweise'],['archiv','Archiv & alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}};
   const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
   /* Hauptpunkte je Bereich (immer sichtbar); der Rest steckt hinter „Weitere“ (seit 1.6.0) */
   const MAIN={heute:['start','bericht:Stand der Dinge','bericht:Cockpit','suche'],bauen:['aufgaben','eigen','einkauf','card:Werkzeug','blatt:Ablauf','galerie'],
-    geld:['geld','monat','kosten','seite:Kosten','konten','planung'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
+    geld:['geld','monat','jahr','kosten','seite:Kosten','konten','planung'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
     wissen:['wissen','entsch','card:Notizen','einst','pruef','log']};
   function navSplit(area,items,cur){ const M=MAIN[area]||[]; const main=items.filter(x=>M.includes(x[0])||x[0]===cur); const more=items.filter(x=>!main.includes(x)); return {main,more}; }
   function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
@@ -260,6 +277,6 @@
       const nonEmpty=cells.filter(x=>String(x.t).trim()!==''); if(nonEmpty.length===1&&nonEmpty[0].c===h.cells[0].c){ g={name:String(nonEmpty[0].t),items:[]}; groups.push(g); continue; }
       if(!g){ g={name:'',items:[]}; groups.push(g); } g.items.push({r:R.r,name:String((cells.find(x=>x.c===h.cells[0].c)||{}).t||'')}); }
     return {hdrR:h.r,nameC:h.cells[0].c,plan,months,extra,groups}; }
-  const VERSION='1.9.1'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.9.2'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

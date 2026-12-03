@@ -191,6 +191,23 @@ t('Fälligkeiten: Turnus und Datum (1.9.1)',()=>{ eq(UL.parseDue('20.02./20.05./
   eq(UL.dueSoon(rows,F(2026,10,10),14).map(z=>z.x.r),[2,1]); eq(UL.dueSoon(rows,F(2026,10,20),14).length,0); eq(UL.dueSoon(rows,F(2027,0,25),30).map(z=>z.x.r),[2]);
   if(!UL.budgetOwnCols().includes(UL.BU_DUE_COL)||UL.budgetClear()[UL.BU_DUE_COL]!==null) throw new Error('Spalte fällig am wird beim Entfernen nicht geleert');
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/'vierteljährlich','halbjährlich'/.test(h)) throw new Error('Turnus-Liste'); if(!h.includes('data-act="bdue"')) throw new Error('Umschalter fehlt'); });
+t('Jahreszahlungen: Jahresplan, nächste Fälligkeit, nichts verschwindet (1.9.2)',()=>{ const F=UL.fromYMD;
+  const rows=[{r:1,bereich:'A',posten:'Jahr',art:'Ausgabe',person:'gemeinsam',betrag:120,turnus:'jährlich',mon:10,faellig:'16.11.'},
+   {r:2,bereich:'A',posten:'Quartal',art:'Ausgabe',person:'Lars',betrag:30,turnus:'vierteljährlich',mon:10,faellig:'15.02./15.05./15.08./15.11.'},
+   {r:3,bereich:'A',posten:'ohne Datum',art:'Ausgabe',person:'Lars',betrag:60,turnus:'halbjährlich',mon:10,faellig:''},
+   {r:4,bereich:'B',posten:'Gehalt',art:'Einnahme',person:'Lars',betrag:1000,turnus:'monatlich',mon:1000},
+   {r:5,bereich:'A',posten:'Mio-Abo',art:'Ausgabe',person:'Mio',betrag:12,turnus:'jährlich',mon:1,faellig:'05.11.'},
+   {r:6,bereich:'A',posten:'Schaltjahr',art:'Ausgabe',person:'Lars',betrag:24,turnus:'jährlich',mon:2,faellig:'31.02.'}];
+  eq(UL.nextDue(rows[0],F(2026,11,3)),F(2027,10,16)); eq(UL.nextDue(rows[1],F(2026,11,3)),F(2027,1,15)); eq(UL.nextDue(rows[1],F(2027,1,15)),F(2027,1,15)); eq(UL.nextDue(rows[2],F(2026,11,3)),null); eq(UL.nextDue(rows[5],F(2026,11,3)),F(2027,1,28));
+  const P=UL.duePlan(rows,F(2026,11,1),12,{scen:'allein'}); eq(P.length,12); eq(P.map(p=>p.items.length),[0,0,2,0,0,1,0,0,1,0,0,2]); eq(Math.round(P.reduce((a,p)=>a+p.sum,0)),-(120+4*30+24)); eq(P[11].items.map(z=>z.x.r),[2,1]);
+  eq(UL.duePlan(rows,F(2026,11,1),12,{scen:'gemeinsam'})[11].items.map(z=>z.x.r),[5,2,1]);
+  eq(UL.dueOpen(rows,F(2026,11,1),{scen:'allein'}).map(x=>x.r),[3]);
+  const E=UL.dueElsewhere(rows,F(2026,11,1),F(2026,11,3),{scen:'allein'}); eq(E.map(z=>z.x.r),[2,6,1]); eq(E[0].next,F(2027,1,15));
+  eq(UL.dueElsewhere(rows,F(2027,1,1),F(2027,1,1),{scen:'allein'}).map(z=>z.x.r),[1]);
+  // jede Jahreszahlung mit Datum ist in Monat m entweder „fällig“ oder „nicht in diesem Monat“ – nie weg
+  for(let i=0;i<12;i++){ const m=F(2027,i,1), o={scen:'gemeinsam',verm:true}; const a=new Set(UL.dueInMonth(rows,m,o).map(z=>z.x.r)), b=UL.dueElsewhere(rows,m,m,o).map(z=>z.x.r); if(b.some(r=>a.has(r))||a.size+b.length!==4) throw new Error('Monat '+i+': '+[...a]+' | '+b); }
+  const N=UL.dueNext(rows,F(2026,11,3),3); eq(N.map(z=>z.x.r),[2,6,2]); eq(N[0].date,F(2027,1,15));
+  eq(UL.areaOf('jahr'),'geld'); const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/VIEWS\.jahr=/.test(h)||!h.includes('data-box="belse"')||!h.includes('Als Nächstes fällig')) throw new Error('Ansichten fehlen'); });
 t('Kontoblatt: Monate, Plan, Gruppen',()=>{ const c=(c,t)=>({c,t:String(t),v:t,num:typeof t==='number'});
   const m=UL.kontoModel([{r:0,cells:[c(0,'Konto – Test')]},{r:4,cells:[c(0,'Kategorie'),c(1,'Plan / Monat'),c(2,'Jan 26'),c(3,'Feb 26'),c(4,'Nov 26*'),c(5,'Ø Mai–Okt'),c(6,'Ampel')]},{r:5,cells:[c(0,'Einnahmen')]},{r:6,cells:[c(0,'Einnahme A'),c(1,100),c(2,90),c(3,110)]},{r:7,cells:[c(0,'Feste Ausgaben')]},{r:8,cells:[c(0,'Ausgabe B'),c(2,-50)]},{r:9,cells:[]},{r:10,cells:[c(0,'Lesart:')]}]);
   eq(m.hdrR,4); eq(m.plan,1); eq(m.months.map(x=>x.name),['Jan 26','Feb 26','Nov 26*']); eq(m.extra.map(x=>x.name),['Ø Mai–Okt','Ampel']); eq(m.groups.map(g=>[g.name,g.items.map(x=>x.r)]),[['Einnahmen',[6]],['Feste Ausgaben',[8]]]); });
