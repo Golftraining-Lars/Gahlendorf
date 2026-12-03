@@ -202,11 +202,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.9.0"></script>
-<script src="ui-logic.js?v=1.9.0"></script>
+<script src="wbcodec.js?v=1.9.1"></script>
+<script src="ui-logic.js?v=1.9.1"></script>
 <script>
 'use strict';
-const APP_VERSION='1.9.0';
+const APP_VERSION='1.9.1';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -542,6 +542,7 @@ VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st
   <h2>Diese Woche</h2>${fr.length?'':'<div class="small muted" style="margin:0 2px 8px">Keine Termine oder Fristen in den nächsten 7 Tagen.</div>'}
   ${fr.length?`<div class="list">${fr.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${WT[dateOf(f.d).getUTCDay()].slice(0,2)} ${fdate(f.d).slice(0,6)}</div><div class="main"><div class="t">${esc(f.was)}</div>${f.bem?`<div class="small muted clamp">${esc(f.bem)}</div>`:''}<div class="meta"><span>${esc(f.typ||'')}</span></div></div></div>`).join('')}</div>`:''}
   ${box('zahl','Zahlungen &amp; Kredit (30 Tage)',zahl.length,`${ausz?`<div class="small" style="margin:0 2px 8px">Auszahlung Kredit: ${esc(ausz)}</div>`:''}<div class="list">${zahl.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${typeof f.d==='number'?fdate(f.d).slice(0,6):'offen'}</div><div class="main"><div class="t">${esc(f.was)}</div><div class="meta"><span>${esc(f.typ)}</span>${typeof f.d==='number'&&f.d<T?'<span class="amp überfällig">überfällig</span>':''}</div></div></div>`).join('')}</div>`,zahl.some(f=>typeof f.d==='number'&&f.d<T))}
+  ${(()=>{ if(!sh(BU)) return ''; const L=U.dueSoon(budgetRows(),T,14); return L.length?box('jfaellig','Jahreszahlungen in 14 Tagen – Konto gedeckt?',L.length,`<div class="list">${L.map(z=>`<div class="item" data-act="bud" data-r="${z.x.r}" role="button" tabindex="0"><div class="nr">${fdate(z.date).slice(0,6)}</div><div class="main"><div class="t">${esc(z.x.posten)}</div><div class="meta"><span>${esc(z.x.bereich)}</span>${z.x.person?`<span class="pill">${esc(z.x.person)}</span>`:''}</div></div><div class="bval">${sgn(z.val)}</div></div>`).join('')}</div>`):''; })()}
   ${box('rueck','Warten auf Antwort / nachfragen',rueck.length,list(rueck,8,'offen'))}
   <h2>Weitere</h2>
   ${heute.length?box('heute','Fester Termin heute',heute.length,list(heute,40,'offen')):''}
@@ -795,10 +796,10 @@ VIEWS.einkauf=()=>{ if(!sh(EK)) return '<div class="empty">Blatt Einkaufsliste f
    <div class="toolbar" style="margin-top:14px"><button class="btn" data-act="mehr" data-k="blatt:${EK}">Als Tabelle</button></div>`; };
 /* ============================== Monatliche Kosten (Blatt Budget) ============================== */
 const BU='Budget';
-const BLISTS={2:['Einnahme','Ausgabe'],3:['Lars','Mio','gemeinsam'],5:['monatlich','jährlich','je Monat'],9:['Bestand','Vermietung'],10:['Ist','Plan','Schätzung']};
+const BLISTS={2:['Einnahme','Ausgabe'],3:['Lars','Mio','gemeinsam'],5:['monatlich','vierteljährlich','halbjährlich','jährlich','je Monat'],9:['Bestand','Vermietung'],10:['Ist','Plan','Schätzung']};
 function budgetRows(){ const n=BU; if(!sh(n)) return []; const h=rowByLabel(n,0,'Bereich'); const out=[]; const num=v=>typeof v==='number'?v:null;
   for(let r=h+1;r<rowsOf(n);r++){ const be=V(n,r,0), po=V(n,r,1); if(!po||!be) continue; const bereich=String(be), posten=String(po);
-    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),b35:num(V(n,r,13)),mv:Array.from({length:12},(_,i)=>num(V(n,r,14+i))),ok:num(V(n,r,U.BU_OK_COL)),schalter:V(n,r,9),status:V(n,r,10),
+    out.push({r,bereich,posten,art:V(n,r,2),person:V(n,r,3),betrag:V(n,r,4),turnus:V(n,r,5),mon:V(n,r,6),ab:num(V(n,r,7)),bis:num(V(n,r,8)),b35:num(V(n,r,13)),faellig:V(n,r,U.BU_DUE_COL),mv:Array.from({length:12},(_,i)=>num(V(n,r,14+i))),ok:num(V(n,r,U.BU_OK_COL)),schalter:V(n,r,9),status:V(n,r,10),
       detail:/\(Detail\)/.test(bereich), verm:/^Gahlendorf (Vermietung|Zimmermieten)/.test(bereich)||V(n,r,9)==='Vermietung', ruecklage:/^Rücklage/.test(posten),
       credit:/FuchsBau/i.test(posten)?'fb':/KfW 124/.test(posten)?'kfw':null}); }
   return out; }
@@ -809,23 +810,25 @@ function creditMap(){ const n='Laufende Kosten'; const h=rowByLabel(n,0,'Monatst
 const mlab=x=>{ const t=dateOf(x); return MON[t.getUTCMonth()]+' '+t.getUTCFullYear(); };
 const sgn=v=>{ const x=Math.round(v)||0; return `<span class="${x<0?'neg':''}">${x>0?'+':''}${feur(x)}</span>`; };
 VIEWS.monat=()=>{ if(!sh(BU)) return '<div class="empty">Blatt Budget fehlt.</div>';
-  const f=S.filter; const scen=f.bs||'allein', verm=!!f.bv, std=f.bstd||40; const rows=budgetRows(); const cm=creditMap();
+  const f=S.filter; const scen=f.bs||'allein', verm=!!f.bv, std=f.bstd||40, due=!!f.bdue; const rows=budgetRows(); const cm=creditMap();
   const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const months=Array.from({length:37},(_,i)=>U.addMonths(m0,i));
-  const m=months.includes(S.bm)?S.bm:m0; const calc=mm=>U.budgetMonth(rows,mm,{scen,verm,std,credit:U.creditFor(cm,mm)});
-  const res=calc(m); const full=std===40?null:U.budgetMonth(rows,m,{scen,verm,std:40,credit:U.creditFor(cm,m)});
+  const m=months.includes(S.bm)?S.bm:m0; const calc=mm=>U.budgetMonth(rows,mm,{scen,verm,std,due,credit:U.creditFor(cm,mm)});
+  const res=calc(m); const full=std===40?null:U.budgetMonth(rows,m,{scen,verm,std:40,due,credit:U.creditFor(cm,m)}); const dueL=U.dueInMonth(rows,m,{scen,verm});
   const ver=months.slice(0,25).map(mm=>({mm,r:calc(mm)})); const show=ver.filter((x,i)=>i<13||Math.round(x.r.rest)!==Math.round(ver[i-1].r.rest));
   const groups=res.groups.slice().sort((a,b)=>(b.sum>0)-(a.sum>0)||(a.sum>0?b.sum-a.sum:a.sum-b.sum));
-  const item=x=>{ const per=x.turnus==='jährlich'&&typeof x.betrag==='number'?` · ${feur(x.betrag)}/Jahr`:x.turnus===U.JE_MONAT?' · je Monat verschieden':''; const rng=[x.ab?'ab '+fdate(x.ab):'',x.bis?'bis '+fdate(x.bis):''].filter(Boolean).join(' ');
+  const item=x=>{ const TL={'jährlich':'/Jahr','vierteljährlich':'/Quartal','halbjährlich':'/Halbjahr'}; const fd=U.isPeriodic(x)?(String(x.faellig||'').trim()?' · fällig '+String(x.faellig).trim():' · Fälligkeit offen'):''; const per=U.isPeriodic(x)&&typeof x.betrag==='number'?` · ${feur(x.betrag)}${TL[x.turnus]}${fd}`:x.turnus===U.JE_MONAT?' · je Monat verschieden':''; const rng=[x.ab?'ab '+fdate(x.ab):'',x.bis?'bis '+fdate(x.bis):''].filter(Boolean).join(' ');
     return `<div class="item${x.ok?' okb':''}" data-act="bud" data-r="${x.r}" role="button" tabindex="0"><input type="checkbox" class="okc" data-act="bok" data-r="${x.r}" ${x.ok?'checked':''} aria-label="Posten bestätigt" title="bestätigt"><div class="main"><div class="t">${esc(x.posten)}</div><div class="meta">${x.person?`<span class="pill">${esc(x.person)}</span>`:''}${x.status?`<span>${esc(x.status)}</span>`:''}${per?`<span>${esc(per.slice(3))}</span>`:''}${rng?`<span>${esc(rng)}</span>`:''}${x.credit?'<span>Rate dieses Monats</span>':''}${x.std?`<span>${x.stdSrc==='Abrechnung'?`bei ${x.std} Std. laut Abrechnung (SCHÄTZUNG)`:`auf ${x.std} Std. gerechnet (${x.std}/40)`}</span>`:''}${x.ruecklage?'<span>bleibt auf dem Konto</span>':''}${x.ok?`<span>✓ bestätigt ${fdate(x.ok)}</span>`:''}</div></div><div class="bval">${sgn(x.val)}</div></div>`; };
   return `${banner()}
   <div class="seg toolbar" role="group" aria-label="Wer trägt die Kosten?">${[['allein','Ich trage alles'],['gemeinsam','Gemeinsam mit Mio']].map(([k,l])=>`<button data-act="bseg" data-k="${k}" class="${scen===k?'on':''}" aria-pressed="${scen===k}">${l}</button>`).join('')}</div>
   <div class="toolbar"><select id="bmon" aria-label="Monat">${months.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mlab(x)}</option>`).join('')}</select>
    <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="bverm" ${verm?'checked':''}> Zimmervermietung Gahlendorf einrechnen</label></div>
+  <div class="seg toolbar" role="group" aria-label="Jahreszahlungen">${[[0,'Geglättet (÷ 12)'],[1,'Tatsächlich fällig']].map(([k,l])=>`<button data-act="bdue" data-k="${k}" class="${(+due)===k?'on':''}" aria-pressed="${(+due)===k}">${l}</button>`).join('')}</div>
   <div class="seg toolbar" role="group" aria-label="Arbeitszeit">${[[40,'40 Std./Woche (aktuell)'],[35,'35 Std./Woche']].map(([k,l])=>`<button data-act="bstd" data-k="${k}" class="${std===k?'on':''}" aria-pressed="${std===k}">${l}</button>`).join('')}</div>
   ${std!==40?`<div class="small muted" style="margin:0 2px 8px">Gehalt bei 35 Std. laut Budget Spalte N (aus den Gehaltsabrechnungen geschätzt – SCHÄTZUNG; ohne Wert linear 35/40); Sonderzahlungen Lars linear 35/40.</div>`:''}
   <div class="grid2">${kpi('Einnahmen '+mlab(m),res.ein)}${kpi('Ausgaben',-res.aus)}${kpi('davon Gahlendorf',-res.gahl)}${kpi('Rest pro Monat',res.rest)}
-   ${kpi('davon Sonderzahlungen',res.sonder)}${kpi('Rest ohne Sonderzahlungen',res.rest-res.sonder)}${kpi('Rest nach Rücklage ('+feur(res.ruecklage)+')',res.rest-res.ruecklage)}${full?kpi('Unterschied zu 40 Std.',res.rest-full.rest):''}</div>
-  <div class="small muted" style="margin:6px 2px 0">${scen==='allein'?'Nur deine Posten – Einnahmen und Ausgaben von Mio sind nicht enthalten, gemeinsame Posten trägst du ganz.':'Ein Haushaltstopf: alle Einnahmen und Ausgaben von dir und Mio.'} Kredite Gahlendorf mit der Rate des gewählten Monats. Sonderzahlungen (eigene Bereiche) im Monat, in dem sie kommen; Einmalzahlungen nicht enthalten.</div>
+   ${kpi('davon Sonderzahlungen',res.sonder)}${kpi('Rest ohne Sonderzahlungen',res.rest-res.sonder)}${kpi('Rest nach Rücklage ('+feur(res.ruecklage)+')',res.rest-res.ruecklage)}${kpi('Rücklage für Jahreszahlungen / Monat',-res.periodic)}${full?kpi('Unterschied zu 40 Std.',res.rest-full.rest):''}</div>
+  <div class="small muted" style="margin:6px 2px 0">${scen==='allein'?'Nur deine Posten – Einnahmen und Ausgaben von Mio sind nicht enthalten, gemeinsame Posten trägst du ganz.':'Ein Haushaltstopf: alle Einnahmen und Ausgaben von dir und Mio.'} ${due?'Jahres-, Halbjahres- und Quartalszahlungen im Monat ihrer Fälligkeit (ohne Datum: geglättet).':'Jahres-, Halbjahres- und Quartalszahlungen geglättet (÷ 12 / 6 / 3); „Rücklage für Jahreszahlungen“ = so viel monatlich zurücklegen.'} Kredite Gahlendorf mit der Rate des gewählten Monats. Sonderzahlungen (eigene Bereiche) im Monat, in dem sie kommen; Einmalzahlungen nicht enthalten.</div>
+  <h2>Diesen Monat fällig (${mlab(m)})</h2>${dueL.length?`<div class="list">${dueL.map(z=>`<div class="item" data-act="bud" data-r="${z.x.r}" role="button" tabindex="0"><div class="nr">${fdate(z.date).slice(0,6)}</div><div class="main"><div class="t">${esc(z.x.posten)}</div><div class="meta"><span>${esc(z.x.bereich)}</span>${z.x.person?`<span class="pill">${esc(z.x.person)}</span>`:''}<span>${esc(z.x.turnus)}</span></div></div><div class="bval">${sgn(z.val)}</div></div>`).join('')}</div><div class="small muted" style="margin:6px 2px 0">Zusammen ${feur(dueL.reduce((a,z)=>a+z.val,0))}</div>`:'<div class="small muted" style="margin:0 2px 8px">Keine Jahres- oder Quartalszahlung mit Datum in diesem Monat.</div>'}
   <h2>Verlauf</h2><div class="vl">${show.map(x=>`<button class="vli ${x.mm===m?'cur':''}" data-act="bmon" data-m="${x.mm}"><span class="vm">${mlab(x.mm)}</span><span class="vr">${sgn(x.r.rest)}</span><span class="vs">Gahlendorf ${feur(-Math.round(x.r.gahl))} · ohne Sonderz. ${sgn(x.r.rest-x.r.sonder)}</span></button>`).join('')}</div>
    <div class="small muted" style="margin:6px 2px 0">Monat antippen = Details unten. Ab dem 13. Monat nur Monate, in denen sich etwas ändert.</div>
   <h2>Posten ${mlab(m)}</h2>
@@ -855,6 +858,7 @@ function budDlg(r){ const n=BU; const auto=isF(n,r,4); const bereiche=U.bereichL
    <label class="f" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="okc" ${typeof okv==='number'?'checked':''} style="width:22px;height:22px;accent-color:var(--ok)"><span>Posten bestätigt${typeof okv==='number'?' am '+fdate(okv):''}</span></label>
    ${fieldFor(n,r,1,'Posten')}${isF(n,r,0)?fieldFor(n,r,0,'Bereich'):bereichField('f_0',String(V(n,r,0)||''),bereiche,0)}
    <div class="row2">${fieldFor(n,r,4,'Betrag (€)',{num:true})}${fieldFor(n,r,5,'Turnus',{list:BLISTS[5]})}</div>
+   ${U.PERIODIC[V(n,r,5)]||V(n,r,U.BU_DUE_COL)?`${fieldFor(n,r,U.BU_DUE_COL,'fällig am (TT.MM., mehrere mit /, z. B. 15.02./15.05./15.08./15.11.)')}<div class="small muted">Betrag = je Fälligkeit (bei „vierteljährlich“ der Quartalsbetrag).</div>`:''}
    ${V(n,r,5)===U.JE_MONAT?`<div class="small muted">Turnus „je Monat“: Betrag je Kalendermonat (Budget Spalten O–Z), Feld „Betrag“ bleibt leer.</div><div class="row2">${MON.map((mo,i)=>fieldFor(n,r,14+i,mo+' (€)',{num:true})).join('')}</div>`:''}
    <div class="row2">${fieldFor(n,r,2,'Art',{list:BLISTS[2]})}${fieldFor(n,r,3,'Person',{list:BLISTS[3]})}</div>
    <div class="row2">${fieldFor(n,r,7,'ab (leer = sofort)',{date:true})}${fieldFor(n,r,8,'bis (leer = offen)',{date:true})}</div>
@@ -871,13 +875,13 @@ function newBudDlg(){ const n=BU; let r=-1; for(let i=rowByLabel(n,0,'Bereich')+
   const sel=(id,l,L,v)=>`<label class="f"><span>${l}</span><select id="${id}">${L.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
   const d=openDlg('Neuer Posten',`<label class="f"><span>Posten</span><input type="text" id="np"></label>
    ${bereichField('nb',bdef,bereiche)}
-   <div class="row2"><label class="f"><span>Betrag (€)</span><input type="text" inputmode="decimal" id="ne"></label>${sel('nt','Turnus',['monatlich','jährlich'],'monatlich')}</div>
+   <div class="row2"><label class="f"><span>Betrag (€)</span><input type="text" inputmode="decimal" id="ne"></label>${sel('nt','Turnus',['monatlich','vierteljährlich','halbjährlich','jährlich'],'monatlich')}</div><label class="f"><span>fällig am (nur bei jährlich/vierteljährlich/halbjährlich, TT.MM.)</span><input type="text" id="nfa" placeholder="z. B. 16.11."></label>
    <div class="row2">${sel('na','Art',BLISTS[2],'Ausgabe')}${sel('nw','Person',BLISTS[3],'Lars')}</div>
    <div class="row2"><label class="f"><span>ab (leer = sofort)</span><input type="date" id="nab"></label><label class="f"><span>bis (leer = offen)</span><input type="date" id="nbis"></label></div>
    ${sel('ns','Status',BLISTS[10],'Plan')}<label class="f"><span>Quelle / Hinweis</span><input type="text" id="nh"></label>`,`<button class="btn primary" id="ok">Anlegen</button>`); wireBereich(d);
   d.querySelector('#ok').onclick=async()=>{ const g=id=>d.querySelector('#'+id).value.trim(); const po=g('np'); const be=parseInput(g('ne')); if(!po||typeof be!=='number'){ toast('Posten und Betrag eintragen'); return; } if(!g('nb')){ toast('Bereich wählen oder Namen für den neuen Bereich eintragen'); return; }
     const dt=id=>{ const v=g(id); if(!v) return null; const [y,mo,da]=v.split('-').map(Number); return Math.round((Date.UTC(y,mo-1,da)-Date.UTC(1899,11,30))/864e5); };
-    const cells={0:g('nb')||'Sonstiges',1:po,2:g('na'),3:g('nw'),4:be,5:g('nt'),7:dt('nab'),8:dt('nbis'),10:g('ns'),11:g('nh')||null};
+    const cells={0:g('nb')||'Sonstiges',1:po,2:g('na'),3:g('nw'),4:be,5:g('nt'),7:dt('nab'),8:dt('nbis'),10:g('ns'),11:g('nh')||null}; if(U.PERIODIC[g('nt')]&&g('nfa')) cells[U.BU_DUE_COL]=g('nfa');
     d.close(); if(slot.mode==='free') await doOp({op:'sets',sheet:n,r:slot.r,cells}); else { const f={}; for(const k in cells) if(cells[k]!=null) f[k]=cells[k]; await doOp({op:'row',sheet:n,col:0,copyFormulas:true,fields:f}); } toast('Posten angelegt'); }; }
 /* ============================== Geld – Überblick ============================== */
 function budgetNow(scen,mm){ const d0=new Date(); const m=mm||U.fromYMD(d0.getFullYear(),d0.getMonth(),1); return U.budgetMonth(budgetRows(),m,{scen,verm:!!S.filter.bv,std:S.filter.bstd||40,credit:U.creditFor(creditMap(),m)}); }
@@ -1289,6 +1293,7 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='bstd'){ S.filter.bstd=Number(a.dataset.k); LS.set('filter',S.filter); render(); return; }
   if(k==='bren'){ bereichRenameDlg(a.dataset.b||''); return; }
   if(k==='bok'){ e.stopPropagation(); const r=Number(a.dataset.r); const on=a.checked; const it=a.closest('.item'); if(it) it.classList.toggle('okb',on); await doOp({op:'sets',sheet:BU,r,match:{c:1,v:V(BU,r,1)},cells:{[U.BU_OK_COL]:on?U.todaySerial():null}}); toast(on?'Bestätigt':'Bestätigung entfernt'); return; }
+  if(k==='bdue'){ S.filter.bdue=a.dataset.k==='1'; LS.set('filter',S.filter); render(); return; }
   if(k==='bseg'){ S.filter.bs=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='bmon'){ S.bm=Number(a.dataset.m); render(); const h=[...document.querySelectorAll('h2')].find(x=>x.textContent.startsWith('Posten')); if(h) h.scrollIntoView({behavior:'smooth'}); return; }
   if(k==='bud'){ budDlg(Number(a.dataset.r)); return; }

@@ -176,6 +176,21 @@ t('Automatische Seite: Abschnitte erkennen',()=>{ const c=(c,t,o)=>Object.assign
   eq(S[3].cols.map(x=>x.name),['Was','Monat','Betrag','Person']); eq(S[3].rows.map(x=>x.group||x.r),[7,'Einnahmen',9]); eq(S[4].xCol,0); eq(S[4].rows.length,8);
   const T=UL.sheetSections([{r:0,cells:[c(1,'Phase 1'),c(2,'Phase 2'),c(3,'Phase 3')]},{r:1,cells:[c(0,'Variante'),c(1,1),c(2,2),c(3,3)]}]); eq(T[0].cols.map(x=>x.c),[0,1,2,3]);
   eq(UL.sheetSections([{r:0,cells:[c(0,'Option mitrechnen'),c(1,'ja'),c(2,'Erklärung zur Option in einem längeren Satz ohne Zahlen')]},{r:1,cells:[c(0,'Szenario'),c(1,'x')]}]).map(x=>x.type),['kv']); });
+t('Fälligkeiten: Turnus und Datum (1.9.1)',()=>{ eq(UL.parseDue('20.02./20.05./20.08./20.11.').map(x=>x.m),[2,5,8,11]); eq(UL.parseDue('1.3'),[{d:1,m:3}]); eq(UL.parseDue('offen'),[]); eq(UL.parseDue(''),[]); eq(UL.parseDue('32.13.'),[]);
+  const F=UL.fromYMD; const rows=[{r:1,bereich:'A',posten:'Jahr',art:'Ausgabe',person:'gemeinsam',betrag:120,turnus:'jährlich',mon:10,faellig:'16.11.'},
+   {r:2,bereich:'A',posten:'Quartal',art:'Ausgabe',person:'Lars',betrag:30,turnus:'vierteljährlich',mon:10,faellig:'15.02./15.05./15.08./15.11.'},
+   {r:3,bereich:'A',posten:'ohne Datum',art:'Ausgabe',person:'Lars',betrag:60,turnus:'halbjährlich',mon:10,faellig:''},
+   {r:4,bereich:'B',posten:'Gehalt',art:'Einnahme',person:'Lars',betrag:1000,turnus:'monatlich',mon:1000},
+   {r:5,bereich:'A',posten:'Mio-Abo',art:'Ausgabe',person:'Mio',betrag:12,turnus:'jährlich',mon:1,faellig:'05.11.'}];
+  const nov=F(2026,10,1), dez=F(2026,11,1);
+  const g=UL.budgetMonth(rows,nov,{scen:'allein'}); eq(Math.round(g.aus),30); eq(Math.round(g.periodic),30);
+  const d=UL.budgetMonth(rows,nov,{scen:'allein',due:true}); eq(Math.round(d.aus),160); eq(Math.round(d.periodic),30);
+  eq(Math.round(UL.budgetMonth(rows,dez,{scen:'allein',due:true}).aus),10);
+  eq(UL.dueInMonth(rows,nov,{scen:'allein'}).map(z=>[z.x.r,z.d,z.val]),[[2,15,-30],[1,16,-120]]);
+  eq(UL.dueInMonth(rows,nov,{scen:'gemeinsam'}).map(z=>z.x.r),[5,2,1]);
+  eq(UL.dueSoon(rows,F(2026,10,10),14).map(z=>z.x.r),[2,1]); eq(UL.dueSoon(rows,F(2026,10,20),14).length,0); eq(UL.dueSoon(rows,F(2027,0,25),30).map(z=>z.x.r),[2]);
+  if(!UL.budgetOwnCols().includes(UL.BU_DUE_COL)||UL.budgetClear()[UL.BU_DUE_COL]!==null) throw new Error('Spalte fällig am wird beim Entfernen nicht geleert');
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/'vierteljährlich','halbjährlich'/.test(h)) throw new Error('Turnus-Liste'); if(!h.includes('data-act="bdue"')) throw new Error('Umschalter fehlt'); });
 t('Kontoblatt: Monate, Plan, Gruppen',()=>{ const c=(c,t)=>({c,t:String(t),v:t,num:typeof t==='number'});
   const m=UL.kontoModel([{r:0,cells:[c(0,'Konto – Test')]},{r:4,cells:[c(0,'Kategorie'),c(1,'Plan / Monat'),c(2,'Jan 26'),c(3,'Feb 26'),c(4,'Nov 26*'),c(5,'Ø Mai–Okt'),c(6,'Ampel')]},{r:5,cells:[c(0,'Einnahmen')]},{r:6,cells:[c(0,'Einnahme A'),c(1,100),c(2,90),c(3,110)]},{r:7,cells:[c(0,'Feste Ausgaben')]},{r:8,cells:[c(0,'Ausgabe B'),c(2,-50)]},{r:9,cells:[]},{r:10,cells:[c(0,'Lesart:')]}]);
   eq(m.hdrR,4); eq(m.plan,1); eq(m.months.map(x=>x.name),['Jan 26','Feb 26','Nov 26*']); eq(m.extra.map(x=>x.name),['Ø Mai–Okt','Ampel']); eq(m.groups.map(g=>[g.name,g.items.map(x=>x.r)]),[['Einnahmen',[6]],['Feste Ausgaben',[8]]]); });
