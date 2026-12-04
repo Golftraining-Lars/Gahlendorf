@@ -119,7 +119,7 @@ t('1.6: Klartext-Fehler, Wiederholung, Suche-Ranking, Sammelaktion, Unterleiste'
   eq([0,1,2,3,9].map(UL.retryDelay),[30000,120000,300000,900000,900000]);
   const ts=[{nr:5,st:'erledigt'},{nr:511,st:'entfällt'},{nr:7,st:'offen'},{nr:8,st:'läuft'}]; eq(UL.rankTasks(ts,'511').map(x=>x.nr),[511,7,8,5]); eq(UL.rankTasks(ts,'Ofen').map(x=>x.nr),[7,8,5,511]);
   eq(UL.bulkShift([{nr:1,st:'offen',due:10,prio:1},{nr:2,st:'offen',due:10,prio:3},{nr:3,st:'erledigt',due:10,prio:5},{nr:4,st:'läuft',due:30,prio:5},{nr:6,st:'läuft',due:5,prio:4}],20,3),[2,6]);
-  const it=UL.AREAS.bauen.items; const sp=UL.navSplit('bauen',it,'aufgaben'); eq(sp.main.length<=6,true); eq(sp.main.length+sp.more.length,it.length); eq(UL.navSplit('haus',UL.AREAS.haus.items,'card:Freizeit').main.some(x=>x[0]==='card:Freizeit'),true);
+  const it=UL.AREAS.bauen.items; const sp=UL.navSplit('bauen',it,'aufgaben'); eq(sp.main.length<=6,true); eq(sp.main.length+sp.more.length,it.filter(x=>x[2]!==true).length); eq(UL.navSplit('haus',UL.AREAS.haus.items,'card:Freizeit').main.some(x=>x[0]==='card:Freizeit'),true);
   for(const a of UL.AREA_ORDER) for(const k of UL.MAIN[a]) if(!UL.AREAS[a].items.some(x=>x[0]===k)) throw new Error('MAIN '+a+': '+k); });
 t('1.6: Zeile per Fingerabdruck wiederfinden, sonst Fehler; Sammelaktion in einem Rechengang',()=>{ const b=new G.Book({schema:1,sheets:[{name:'Fristen',inp:[['Datum','Was','Typ','Nr','Erledigt'],[1,'A','x',null,null],[2,'B','x',null,null],[3,'C','x',null,null]],val:[]},{name:'Aenderungsprotokoll',inp:[['x']],val:[]}]}).build();
   b.apply({op:'set',sheet:'Fristen',r:2,c:4,input:'ja',match:{c:1,v:'B'}}); eq(b.value('Fristen',2,4),'ja');
@@ -207,7 +207,7 @@ t('Jahreszahlungen: Jahresplan, nächste Fälligkeit, nichts verschwindet (1.9.2
   // jede Jahreszahlung mit Datum ist in Monat m entweder „fällig“ oder „nicht in diesem Monat“ – nie weg
   for(let i=0;i<12;i++){ const m=F(2027,i,1), o={scen:'gemeinsam',verm:true}; const a=new Set(UL.dueInMonth(rows,m,o).map(z=>z.x.r)), b=UL.dueElsewhere(rows,m,m,o).map(z=>z.x.r); if(b.some(r=>a.has(r))||a.size+b.length!==4) throw new Error('Monat '+i+': '+[...a]+' | '+b); }
   const N=UL.dueNext(rows,F(2026,11,3),3); eq(N.map(z=>z.x.r),[2,6,2]); eq(N[0].date,F(2027,1,15));
-  eq(UL.areaOf('jahr'),'geld'); const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/VIEWS\.jahr=/.test(h)||!h.includes('data-box="belse"')||!h.includes('Als Nächstes fällig')) throw new Error('Ansichten fehlen'); });
+  eq(UL.areaOf('jahr'),'geld'); const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/VIEWS\.jahr=/.test(h)||!h.includes('data-box="belse"')||!h.includes("kind:'zahlung'")) throw new Error('Ansichten fehlen'); });
 t('Renovierung zusammengeführt: Reiter, Kostenherkunft, Zeitplan, geblockte Kosten (1.10.0)',()=>{
   eq(UL.KT.map(x=>x[0]),['plan','belege','foerd','block']);
   for(const k of ['seite:Kosten','seite:Förderung','seite:Kostenübersicht','seite:Nachweis Bank']) if(UL.AREAS.geld.items.some(x=>x[0]===k)) throw new Error('noch einzeln in Geld: '+k);
@@ -242,17 +242,29 @@ t('Geld-Überblick „Drei Fragen“: Achse, Minusmonate, Kopfsatz, nächste Zah
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function restBars','function kontoChart','function gmonDlg','data-act="gsel"','U.geldHeadline(']) if(!h.includes(x)) throw new Error('fehlt: '+x);
   if(/<h2>Alles zu Geld<\/h2>/.test(h)) throw new Error('doppelte Kacheln noch da'); });
 t('Usability Konzept B: Navigation, Ampel nach Tagesdatum, Anlegen überall (1.13.0)',()=>{
-  eq(UL.AREAS.heute.items.map(x=>x[0]),['start','card:Fristen','suche']); for(const a of UL.AREA_ORDER){ if(UL.MAIN[a].length>7) throw new Error('zu viele Hauptpunkte '+a); if(UL.AREAS[a].items.some(x=>/^blatt:/.test(x[0]))) throw new Error('Tabelle in Navigation: '+a); }
+  eq(UL.navSplit('heute',UL.AREAS.heute.items,'start').main.map(x=>x[0]),['start','kal']); for(const a of UL.AREA_ORDER){ if(UL.MAIN[a].length>7) throw new Error('zu viele Hauptpunkte '+a); if(UL.AREAS[a].items.some(x=>/^blatt:/.test(x[0]))) throw new Error('Tabelle in Navigation: '+a); }
   if(UL.AREAS.heute.items.some(x=>/Stand der Dinge|Cockpit/.test(x[0]))) throw new Error('Stand der Dinge/Cockpit noch in Navigation');
   eq(UL.archiveSheets(['Renovierungsplan','Wissensspeicher','Kontakte','Entscheidungen','Einkaufsliste','Kosten','Material','Stand der Dinge']),['Material','Stand der Dinge']);
-  eq(UL.ampFor({st:'offen',due:10,amp:''},20),'überfällig'); eq(UL.ampFor({st:'offen',due:20,amp:'überfällig'},20),'jetzt anstoßen'); eq(UL.ampFor({st:'läuft',due:30,amp:'überfällig'},20),'bald'); eq(UL.ampFor({st:'offen',due:60,amp:'überfällig'},20),'ok');
+  eq(UL.ampFor({st:'offen',due:10,amp:''},20),'überfällig'); eq(UL.ampFor({st:'offen',own:25,due:10,amp:'überfällig'},20),'bald'); eq(UL.ampFor({st:'offen',own:15,due:90,amp:''},20),'überfällig'); eq(UL.ampFor({st:'offen',due:20,amp:'überfällig'},20),'jetzt anstoßen'); eq(UL.ampFor({st:'läuft',due:30,amp:'überfällig'},20),'bald'); eq(UL.ampFor({st:'offen',due:60,amp:'überfällig'},20),'ok');
   eq(UL.ampFor({st:'offen',due:30,amp:'jetzt anstoßen'},20),'jetzt anstoßen'); eq(UL.ampFor({st:'erledigt',due:1,amp:'ok'},20),'ok'); eq([UL.nextId(7),UL.nextId('WA-09'),UL.nextId('WA-9'),UL.nextId('abc'),UL.nextId('12')],[8,'WA-10','WA-10',null,null]);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function newRowDlg','+ Frist','+ Position','+ Beleg','+ Entscheidung','x.amp=U.ampFor(x,T)','lim:50,wlim:50']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
 t('Aufgaben gruppiert, Kurzstand auf der Startseite (1.14.0)',()=>{
   const ts=[{nr:1,etappe:'2 Innen',gew:'Elektro',amp:'überfällig',prio:1,due:5},{nr:2,etappe:'1 Vorbereitung',gew:'Elektro',amp:'ok',prio:2,due:9},{nr:3,etappe:'',gew:'',amp:'',prio:3},{nr:4,etappe:'10 Außen',gew:'Dach',amp:'bald',prio:1,due:3}];
   const g=UL.groupTasks(ts,'etappe',4); eq(g.map(x=>x.key),['1 Vorbereitung','2 Innen','10 Außen','ohne Etappe']); eq([g[1].over,g[1].prio1,g[2].next],[1,1,3]);
   const w=UL.groupTasks(ts,'gew',4); eq(w.map(x=>[x.key,x.items.length]),[['Dach',1],['Elektro',2],['ohne Gewerk',1]]); eq(UL.groupTasks([],'gew',1),[]);
-  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function kurzstand','function geldHeadNow','data-act="tgb"','class="tgrp"','${kurzstand()}']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function kurzstand','function geldHeadNow','data-act="tgb"','class="tgrp"','${kurzChips()}']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
+t('Heute & Bauen neu: Kalender, Monatszahlungen, Baustelle, Material (1.15.0)',()=>{
+  eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'baustelle').main.map(x=>x[0]),['baustelle','aufgaben','material']); eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'eigen').main.map(x=>x[0]).includes('eigen'),true);
+  eq([UL.areaOf('eigen'),UL.areaOf('card:Werkzeug'),UL.areaOf('card:Fristen'),UL.areaOf('kal')],['bauen','bauen','heute','heute']); eq(UL.effDue({own:3,due:9}),3); eq(UL.effDue({due:9}),9); eq(UL.effDue({}),null);
+  const m=UL.fromYMD(2027,0,1); const R=[{posten:'Miete',turnus:'monatlich',mon:500,art:'Ausgabe',faellig:'3.'},{posten:'Strom',turnus:'monatlich',mon:80,art:'Ausgabe'},{posten:'Gehalt',turnus:'monatlich',mon:3000,art:'Einnahme',faellig:'31'},{posten:'Kfz',turnus:'jährlich',betrag:300,mon:25,art:'Ausgabe',faellig:'15.01.'}];
+  const M=UL.monthlyDue(R,m); eq(M.dated.map(z=>[z.x.posten,z.date-m+1,z.val]),[['Miete',3,-500],['Gehalt',31,3000]]); eq([M.undated.length,M.sum],[1,-80]);
+  const T=100; const A=UL.agenda([{date:98,kind:'task',title:'a'},{date:99,kind:'zahlung',title:'z',noOver:true},{date:100,kind:'frist',title:'f'},{date:100,kind:'task',title:'t'},{date:103,kind:'wartung',title:'w'},{date:200,kind:'task',title:'spät'}],T,107);
+  eq(A.over.map(z=>z.title),['a']); eq(A.days.map(d=>[d.date,d.items.map(z=>z.title)]),[[100,['t','f']],[103,['w']]]);
+  const tm=UL.fromYMD(2026,11,1), T2=UL.fromYMD(2026,11,4); const B=UL.agenda([{date:tm,kind:'ez',monthOnly:true,title:'e'},{date:UL.fromYMD(2026,10,1),kind:'ez',monthOnly:true,title:'alt'}],T2,T2+40); eq(B.months.map(g=>g.items[0].title),['e']); eq(B.over.length,0);
+  const E=UL.etappenStats([{nr:1,etappe:'E2',st:'erledigt'},{nr:2,etappe:'E2',st:'offen',due:5},{nr:3,etappe:'E2',st:'offen',own:2,wartet:9},{nr:4,etappe:'E1',st:'läuft',due:50,prio:1},{nr:5,etappe:'',st:'offen'}],10,3);
+  eq(E.map(g=>[g.key,g.total,g.done,g.open,g.pct,g.over,g.blocked,g.next.map(x=>x.nr)]),[['E1',1,0,1,0,0,0,[4]],['E2',3,1,2,33,2,1,[2]],['ohne Etappe',1,0,1,0,0,0,[5]]]);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['VIEWS.kal=','VIEWS.baustelle=','VIEWS.material=','function agendaItems','U.monthlyDue(','data-act="fpanel"','data-act="etgo"','function kalNewDlg']) if(!h.includes(x)) throw new Error('fehlt: '+x);
+  if(/data-s="Stand der Dinge"/.test(h)) throw new Error('Rest-Link Stand der Dinge'); });
 t('Kreditphasen im Geld-Überblick (1.9.3)',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); const js=h.match(/<script>([\s\S]*?)<\/script>/)[1]; try{ new Function(js); }catch(e){ throw new Error('index.html-Skript: '+e.message); } if(!/function kreditPhasen\(compact\)/.test(h)) throw new Error('kreditPhasen fehlt'); if(!h.includes('function kreditKurz')) throw new Error('Überblick ohne Kreditrate (seit 1.12.0 kompakt)'); if(!/h\+=`<h2>Kreditphasen Gahlendorf<\/h2>\$\{kreditPhasen\(\)\}`/.test(h)) throw new Error('Kredite-Seite nutzt kreditPhasen nicht'); });
 t('Kontoblatt: Monate, Plan, Gruppen',()=>{ const c=(c,t)=>({c,t:String(t),v:t,num:typeof t==='number'});
   const m=UL.kontoModel([{r:0,cells:[c(0,'Konto – Test')]},{r:4,cells:[c(0,'Kategorie'),c(1,'Plan / Monat'),c(2,'Jan 26'),c(3,'Feb 26'),c(4,'Nov 26*'),c(5,'Ø Mai–Okt'),c(6,'Ampel')]},{r:5,cells:[c(0,'Einnahmen')]},{r:6,cells:[c(0,'Einnahme A'),c(1,100),c(2,90),c(3,110)]},{r:7,cells:[c(0,'Feste Ausgaben')]},{r:8,cells:[c(0,'Ausgabe B'),c(2,-50)]},{r:9,cells:[]},{r:10,cells:[c(0,'Lesart:')]}]);

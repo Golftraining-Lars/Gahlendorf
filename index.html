@@ -68,7 +68,9 @@ h2:first-child{margin-top:4px}
 .item .main{min-width:0;overflow-wrap:anywhere} .kch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .waage{margin-bottom:10px}
 .tgrp{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;padding:0 10px} .tgrp>summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:48px;cursor:pointer;font-weight:600} .tgrp>summary .tg-t{flex:1 1 auto;min-width:0} .tgrp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px} .tgrp .list{padding-bottom:8px}
-.kurz{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px} .kurz button{border:0;cursor:pointer;min-height:36px}
+.kurz{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px} .kurz button,.kurz span{border:0;min-height:32px;display:inline-flex;align-items:center} .kurz button{cursor:pointer}
+.ag-why{margin:10px 2px 6px;font-weight:600} .toolbar.srow{display:flex;flex-wrap:nowrap;gap:8px;align-items:stretch} .srow input{flex:1 1 auto;min-width:0;width:auto} .srow .btn{flex:0 0 auto} .fpanel{margin-bottom:10px;display:grid;gap:6px} .etp{margin-bottom:10px} .prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 2px} .prog i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.chip.ag-frist{background:var(--warn-soft,var(--surface2))} .chip.ag-zahlung,.chip.ag-monat,.chip.ag-ez{background:var(--accent-soft,var(--surface2))}
 .headl{border-left:5px solid var(--ok);margin-bottom:10px} .headl.warn{border-left-color:var(--warn)} .headl.bad{border-left-color:var(--bad)} .headl .hl-t{font-weight:650;font-size:15.5px;margin-bottom:4px} .headl ul{margin:4px 0 6px 18px;padding:0;font-size:13.5px;line-height:1.45}
 .chart{width:100%;height:auto;display:block}
 .pill{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--fg)}
@@ -209,11 +211,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.14.0"></script>
-<script src="ui-logic.js?v=1.14.0"></script>
+<script src="wbcodec.js?v=1.15.0"></script>
+<script src="ui-logic.js?v=1.15.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.14.0';
+const APP_VERSION='1.15.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -461,8 +463,8 @@ function tasks(){ const out=[]; const n=rowsOf(RP); for(let r=1;r<n;r++){ const 
 const ampCls=a=>a==='überfällig'?'überfällig':a==='jetzt anstoßen'?'jetzt':a==='bald'?'bald':a?'ok':'';
 function taskItem(x,showCheck){ const open=x.st==='offen'||x.st==='läuft';
   return `<div class="item" data-act="task" data-nr="${x.nr}" role="button" tabindex="0" aria-label="Aufgabe ${x.nr}: ${esc(String(x.t).slice(0,80))}">${showCheck&&open?`<span class="check" data-act="done" data-nr="${x.nr}" role="button" tabindex="0" title="erledigt (lange drücken: anderer Status)" aria-label="Nr. ${x.nr} erledigt – lange drücken für anderen Status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>`:''}
-   <div class="nr">${x.nr}</div><div class="main"><div class="t clamp">${esc(x.t)}</div><div class="meta"><span class="pill ${esc(x.st)}">${esc(x.st||'–')}</span>
-   ${x.prio!=null?`<span>Prio ${esc(x.prio)}</span>`:''}${typeof x.due==='number'?`<span>fällig ${fdate(x.due)}</span>`:''}${x.wartet&&open?`<span class="muted">wartet auf Nr. ${esc(x.wartet)}</span>`:''}${x.amp&&open?`<span class="amp ${ampCls(x.amp)}">${esc(x.amp)}</span>`:''}${x.gew?`<span>${esc(x.gew)}</span>`:''}</div></div></div>`; }
+   <div class="nr">${x.nr}</div><div class="main"><div class="t clamp" style="-webkit-line-clamp:2">${esc(x.t)}</div><div class="meta">${x.st&&x.st!=='offen'?`<span class="pill ${esc(x.st)}">${esc(x.st)}</span>`:''}
+   ${x.prio!=null?`<span>Prio ${esc(x.prio)}</span>`:''}${typeof x.own==='number'?`<span>geplant ${fdate(x.own).slice(0,6)}</span>`:''}${typeof x.due==='number'&&x.due!==x.own?`<span>fällig ${fdate(x.due)}</span>`:''}${x.wartet&&open?`<span class="muted">wartet auf Nr. ${esc(x.wartet)}</span>`:''}${x.amp&&x.amp!=='ok'&&open?`<span class="amp ${ampCls(x.amp)}">${esc(x.amp)}</span>`:''}${x.gew?`<span>${esc(x.gew)}</span>`:''}</div></div></div>`; }
 function sortDue(a,b){ const da=typeof a.due==='number'?a.due:1e9, db=typeof b.due==='number'?b.due:1e9; return da-db||(a.prio||9)-(b.prio||9)||a.nr-b.nr; }
 /* Statusänderung: verknüpfte Aufgaben werden im Kostenplan geändert (Regel Arbeitsweise 18.11.2026) */
 function statusTarget(nr){ const r=findRow(RP,0,nr); if(r>=0&&isF(RP,r,2)&&String(I(RP,r,2)).includes('Kostenplan')){ return {sheet:'Kostenplan',key:nr,cStatus:2,cDate:3}; } return {sheet:RP,key:nr,cStatus:2,cDate:15}; }
@@ -532,47 +534,82 @@ function kurzstand(){ const T=todaySerial(); const h=geldHeadNow(); const pu=sh(
   const cls=l=>l==='ok'?'ok':l==='bad'?'überfällig':'jetzt'; const ic=l=>l==='ok'?'✔':l==='bad'?'✖':'⚠';
   return `<div class="kurz">${h?`<button class="amp ${cls(h.level)}" data-act="tab" data-t="geld">${ic(h.level)} Geld</button>`:''}${typeof pu==='number'?`<button class="amp ${pu<0?'überfällig':pu<U.NOTGROSCHEN?'jetzt':'ok'}" data-act="tab" data-t="kosten">Renovierung ${esc(feur(Math.round(pu)))}</button>`:''}${fr?`<button class="amp bald" data-act="mehr" data-k="card:Fristen">nächste Frist ${esc(fdate(fr.d).slice(0,6))}: ${esc(fr.t.length>34?fr.t.slice(0,32)+'…':fr.t)}</button>`:''}</div>`; }
 /* Start = Tagesliste (ersetzt die frühere separate Tagesliste-Seite) */
-VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st==='läuft'); const T=todaySerial();
-  const own=r=>V(RP,r,25);
-  const heute=open.filter(x=>own(x.r)===T).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.nr-b.nr); const hset=new Set(heute.map(x=>x.nr));
-  const heuteF=open.filter(x=>!hset.has(x.nr)&&x.due===T); const ueber=open.filter(x=>!hset.has(x.nr)&&typeof x.due==='number'&&x.due<T).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.due-b.due);
-  const woche=open.filter(x=>!hset.has(x.nr)&&typeof x.due==='number'&&x.due>T&&x.due<=T+7).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.due-b.due);
-  const fr=[]; for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), was=V('Fristen',r,1), erl=V('Fristen',r,4); if(typeof d==='number'&&was&&erl!=='ja'&&d>=T&&d<=T+7) fr.push({r,d,was,typ:V('Fristen',r,2),bem:V('Fristen',r,7)}); }
-  fr.sort((a,b)=>a.d-b.d);
-  const wa=[]; for(let r=1;r<rowsOf('Regelmäßige Wartung');r++){ const st=String(V('Regelmäßige Wartung',r,9)||''); if(/überfällig|bald/.test(st)) wa.push({id:V('Regelmäßige Wartung',r,0),t:V('Regelmäßige Wartung',r,2),st,r}); }
-  const zahl=[]; for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), was=V('Fristen',r,1), erl=V('Fristen',r,4), typ=String(V('Fristen',r,2)||''); if(was&&erl!=='ja'&&/bank|steuer|zahl|kredit|rate/i.test(typ+' '+was)&&(typeof d!=='number'||d<=T+30)) zahl.push({r,d,was,typ}); }
-  zahl.sort((a,b)=>(typeof a.d==='number'?a.d:9e9)-(typeof b.d==='number'?b.d:9e9));
-  const rueck=open.filter(x=>/nachfrag|rückfrag|anrufen|abwarten|warten auf|antwort/i.test(x.t+' '+x.bem)).sort(sortDue);
-  const ausz=sh('Übersicht')?V('Übersicht',23,4):'';
-  const ent=[]; for(let r=2;r<rowsOf('Entscheidungen');r++){ if(V('Entscheidungen',r,0)==='offen') ent.push({thema:V('Entscheidungen',r,1),txt:V('Entscheidungen',r,2),st:V('Entscheidungen',r,3)}); }
-  const WT=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag']; const d=new Date();
-  const focus=U.focusTasks(ts,T,5); const tri=U.triageList(ts,T);
-  const list=(arr,lim,more)=>arr.length?`<div class="list">${arr.slice(0,lim).map(x=>taskItem(x,true)).join('')}</div>${arr.length>lim?`<div class="toolbar" style="margin-top:8px"><button class="btn" data-act="filtgo" data-k="${more}">alle ${arr.length} anzeigen</button></div>`:''}`:'<div class="empty">Nichts offen.</div>';
-  const box=(id,title,cnt,inner,bad)=>`<details class="box" data-box="${id}" ${S.boxes[id]?'open':''}><summary>${title} <span class="cnt ${bad&&cnt?'bad':''}">${cnt}</span></summary><div class="in">${inner}</div></details>`;
+/* ============================== Heute & Bauen neu (1.15.0, Variante V2) ==============================
+   Heute: Tagesliste (Heute · Diese Woche · Warten auf) und Kalender (alles mit Datum: Aufgaben, Fristen, Zahlungen inkl. Monatszahlungen, Wartung, Einmalzahlungen).
+   Bauen: Baustelle (Etappen-Fortschritt, nächste Schritte, Blockiertes, Warten auf Firma/Angebot) · Aufgaben · Material (Einkauf + Werkzeug). */
+const WTK=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function agendaItems(T,to){ const out=[]; const m0=U.fromYMD(dateOf(T).getUTCFullYear(),dateOf(T).getUTCMonth(),1);
+  for(const x of tasks()){ if(x.st!=='offen'&&x.st!=='läuft') continue; const d=U.effDue(x); if(typeof d!=='number'||d>to) continue; out.push({date:d,kind:'task',title:x.t,x}); }
+  if(sh('Fristen')){ const h=hdrRow('Fristen'); for(let r=h+1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), w=V('Fristen',r,1); if(typeof d!=='number'||!w||V('Fristen',r,4)==='ja'||d>to) continue;
+    out.push({date:d,kind:'frist',title:String(w),sub:V('Fristen',r,2),act:`data-act="prow" data-s="Fristen" data-r="${r}" data-h="${h}"`}); } }
+  if(sh(WA)){ const h=hdrRow(WA); for(let r=h+1;r<rowsOf(WA);r++){ const d=V(WA,r,8), w=V(WA,r,2); if(typeof d!=='number'||!w||d>to) continue;
+    out.push({date:d,kind:'wartung',title:String(w),sub:V(WA,r,0),act:`data-act="prow" data-s="${esc(WA)}" data-r="${r}" data-h="${h}"`}); } }
+  if(sh(BU)){ const R=budgetRows(); for(let m=m0;m<=to;m=U.addMonths(m,1)){
+    for(const z of U.dueInMonth(R,m,{scen:'gemeinsam',verm:true})) if(z.date<=to) out.push({date:z.date,kind:'zahlung',title:z.x.posten,sub:z.x.turnus,val:z.val,noOver:true,act:`data-act="bud" data-r="${z.x.r}"`});
+    const M=U.monthlyDue(R,m,{scen:'gemeinsam',verm:true});
+    for(const z of M.dated) if(z.date<=to) out.push({date:z.date,kind:'monat',title:z.x.posten,sub:'monatlich',val:z.val,noOver:true,act:`data-act="bud" data-r="${z.x.r}"`});
+    if(M.undated.length) out.push({date:m,kind:'monat',monthOnly:true,title:`Monatliche Zahlungen ohne festen Tag (${M.undated.length})`,sub:M.undated.slice(0,4).map(z=>z.x.posten).join(', ')+(M.undated.length>4?' …':''),val:M.sum,act:`data-act="tab" data-t="monat"`}); } }
+  for(const x of ezMoves()){ if(x.m>to) continue; out.push({date:x.m,kind:'ez',monthOnly:true,title:x.title,sub:x.person?'einmalig · '+x.person:'einmalig',val:x.val,act:`data-act="prow" data-s="${esc(EZ)}" data-r="${x.r}" data-h="${x.hz}"`}); }
+  return out; }
+const AG_LAB={task:'Aufgabe',frist:'Frist',wartung:'Wartung',zahlung:'Zahlung',monat:'Monatszahlung',ez:'Einmalzahlung'};
+function agRow(z){ if(z.kind==='task') return taskItem(z.x,true);
+  return `<div class="item ag" ${z.act||''} role="button" tabindex="0"><div class="main"><div class="t clamp" style="-webkit-line-clamp:2">${esc(z.title)}</div><div class="meta"><span class="chip ag-${z.kind}">${AG_LAB[z.kind]}</span>${z.sub?`<span>${esc(z.sub)}</span>`:''}</div></div>${typeof z.val==='number'?`<div class="bval ${z.val<0?'neg':''}">${esc(feur(z.val,z.val%1?2:0))}</div>`:''}</div>`; }
+function dayHead(d,T,L){ const s=(L||[]).filter(z=>typeof z.val==='number').reduce((a,z)=>a+z.val,0); const rel=d===T?'heute':d===T+1?'morgen':'';
+  return `<h3 class="pg">${WTK[dateOf(d).getUTCDay()]} ${esc(fdate(d).slice(0,6))}${rel?` · ${rel}`:''} <span class="cnt">${(L||[]).length}</span>${s?`<span class="psum ${s<0?'neg':''}">${esc(feur(Math.round(s)))}</span>`:''}</h3>`; }
+VIEWS.start=()=>{ const T=todaySerial(); const ts=tasks(); const A=U.agenda(agendaItems(T,T+7),T,T+7); const d=new Date(); const WT=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+  const today=(A.days.find(x=>x.date===T)||{items:[]}).items; const week=A.days.filter(x=>x.date>T);
+  const overT=A.over.filter(z=>z.kind==='task'), overO=A.over.filter(z=>z.kind!=='task'); const plan=today.filter(z=>z.kind==='task'&&typeof z.x.own==='number'), faell=today.filter(z=>z.kind==='task'&&typeof z.x.own!=='number'), other=today.filter(z=>z.kind!=='task');
+  const open=ts.filter(x=>x.st==='offen'||x.st==='läuft'); const rueck=open.filter(x=>/nachfrag|rückfrag|anrufen|abwarten|warten auf|antwort/i.test(x.t+' '+x.bem)).sort(sortDue);
+  let ent=0; if(sh('Entscheidungen')) for(let r=2;r<rowsOf('Entscheidungen');r++) if(V('Entscheidungen',r,0)==='offen') ent++;
+  const tri=U.triageList(ts,T); const nOver=A.over.length, nHeute=today.length;
+  const sec=(t,L,why)=>L.length?`<div class="small muted ag-why">${esc(t)}${why?` – ${esc(why)}`:''}</div><div class="list">${L.map(agRow).join('')}</div>`:'';
+  const focus=nOver+nHeute?[]:U.focusTasks(ts,T,3);
   return `${banner()}
-  <div class="card" style="margin-bottom:12px"><div class="small muted">Tagesliste</div><div style="font-size:20px;font-weight:650">${WT[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}</div>
-   ${kurzstand()}
-   <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="amp überfällig">${ueber.length} überfällig · ${ueber.filter(x=>x.prio===1).length} Prio 1</span>${heuteF.length?`<span class="amp jetzt">${heuteF.length} heute fällig</span>`:''}<span class="amp bald">${woche.length} in 7 Tagen</span><span class="amp ok">${fr.length} Termine</span></div>
-   ${tri.length?`<div class="toolbar" style="margin:10px 0 0"><button class="btn primary" data-act="triage">Überfälliges aufräumen (${tri.length})</button></div><div class="small muted" style="margin-top:4px">Je Aufgabe: neues Datum, erledigt oder entfällt – damit oben wieder nur steht, was wirklich dran ist.</div>`:''}${ueber.length>10?`<div class="toolbar" style="margin:8px 0 0"><button class="btn" data-act="bulkshift">Viele auf einmal verschieben …</button></div>`:''}</div>
-  <h2>Heute dran</h2>${focus.length?`<div class="list">${focus.map(x=>taskItem(x,true)).join('')}</div>`:'<div class="empty">Nichts mit Prio 1–2 fällig. 👍</div>'}
-  <h2>Diese Woche</h2>${fr.length?'':'<div class="small muted" style="margin:0 2px 8px">Keine Termine oder Fristen in den nächsten 7 Tagen.</div>'}
-  ${fr.length?`<div class="list">${fr.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${WT[dateOf(f.d).getUTCDay()].slice(0,2)} ${fdate(f.d).slice(0,6)}</div><div class="main"><div class="t">${esc(f.was)}</div>${f.bem?`<div class="small muted clamp">${esc(f.bem)}</div>`:''}<div class="meta"><span>${esc(f.typ||'')}</span></div></div></div>`).join('')}</div>`:''}
-  ${box('zahl','Zahlungen &amp; Kredit (30 Tage)',zahl.length,`${ausz?`<div class="small" style="margin:0 2px 8px">Auszahlung Kredit: ${esc(ausz)}</div>`:''}<div class="list">${zahl.map(f=>`<div class="item" data-act="sheet" data-s="Fristen" role="button" tabindex="0"><div class="nr">${typeof f.d==='number'?fdate(f.d).slice(0,6):'offen'}</div><div class="main"><div class="t">${esc(f.was)}</div><div class="meta"><span>${esc(f.typ)}</span>${typeof f.d==='number'&&f.d<T?'<span class="amp überfällig">überfällig</span>':''}</div></div></div>`).join('')}</div>`,zahl.some(f=>typeof f.d==='number'&&f.d<T))}
-  ${(()=>{ if(!sh(BU)) return ''; const A=U.dueNext(budgetRows(),T); if(!A.length) return ''; const L=A.slice(0,6); const s60=A.filter(z=>z.date<=T+60).reduce((a,z)=>a+z.val,0); const tg=z=>{ const n=Math.round(z.date-T); return n===0?'heute':n===1?'morgen':'in '+n+' Tagen'; };
-   return box('jfaellig','Als Nächstes fällig (Jahres- und Quartalszahlungen)',L.length,`<div class="list">${L.map(z=>`<div class="item" data-act="bud" data-r="${z.x.r}" role="button" tabindex="0"><div class="nr">${fdate(z.date).slice(0,6)}</div><div class="main"><div class="t">${esc(z.x.posten)}</div><div class="meta"><span>${tg(z)}</span><span>${esc(z.x.bereich)}</span>${z.x.person?`<span class="pill">${esc(z.x.person)}</span>`:''}</div></div><div class="bval">${sgn(z.val)}</div></div>`).join('')}</div><div class="small muted" style="margin:6px 2px 0">Nächste 60 Tage zusammen ${sgn(s60)} – Konto gedeckt?</div><div class="toolbar" style="margin-top:8px"><button class="btn" data-act="mehr" data-k="jahr">Alle Jahreszahlungen</button></div>`); })()}
-  ${box('rueck','Warten auf Antwort / nachfragen',rueck.length,list(rueck,8,'offen'))}
-  <h2>Weitere</h2>
-  ${heute.length?box('heute','Fester Termin heute',heute.length,list(heute,40,'offen')):''}
-  ${heuteF.length?box('hfaell','Heute fällig',heuteF.length,list(heuteF,12,'offen'),true):''}${box('ueber','Überfällig',ueber.length,list(ueber,12,'ueber'),true)}
-  ${box('woche','Diese Woche fällig',woche.length,list(woche,12,'offen'))}
-  ${wa.length?box('wartung','Wartung',wa.length,`<div class="list">${wa.map(w=>`<div class="item" data-act="sheet" data-s="Regelmäßige Wartung" role="button" tabindex="0"><div class="nr">${esc(w.id)}</div><div class="main"><div class="t">${esc(w.t)}</div><div class="meta"><span class="amp ${/überfällig/.test(w.st)?'überfällig':'bald'}">${esc(w.st)}</span></div></div></div>`).join('')}</div>`,true):''}
-  ${box('geld','Geld',6,`<div class="grid2">
-   ${kpi('liquide heute',FIN.liquide(),0)}${kpi('nach Kaufabschluss',FIN.nachKauf(),0)}
-   ${kpi('Renovierung eingeplant (netto)',KPV.netto(),0)}${kpi('Puffer Renovierung',KPV.puffer(),0)}
-   ${kpi('tiefster Kontostand (gemeinsam)',FIN.tiefst(),0)}${kpi('frei pro Monat jetzt (gemeinsam)',FIN.frei(),0)}</div>`)}
-  ${box('ent','Offene Entscheidungen',ent.length,`<div class="list">${ent.map(x=>`<div class="item" data-act="tab" data-t="entsch" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.thema)}</div><div class="small muted clamp">${esc(x.txt)}</div><div class="meta"><span>${esc(x.st)}</span></div></div></div>`).join('')}</div>`)}
-  <h2>Mehr</h2><div class="list"><div class="item" data-act="bericht" data-s="Stand der Dinge" role="button" tabindex="0"><div class="main"><div class="t">Stand der Dinge</div><div class="small muted">Fokus, Termine, Themen in Kürze</div></div></div>
-  <div class="item" data-act="tab" data-t="eigen" role="button" tabindex="0"><div class="main"><div class="t">Eigenleistung</div><div class="small muted">Was ich selbst mache – Stunden, Fortschritt</div></div></div></div>`; };
+  <div class="card" style="margin-bottom:12px"><div style="font-size:20px;font-weight:650">${WT[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}</div>
+   <div class="kurz">${kurzChips()}${nOver?`<button class="amp überfällig" data-act="tab" data-t="kal">${nOver} überfällig</button>`:''}<span class="amp ${nHeute?'jetzt':'ok'}">${nHeute} heute</span>${ent?`<button class="amp bald" data-act="tab" data-t="entsch">${ent} Entscheidungen offen</button>`:''}</div>
+</div>
+  <h2>Heute</h2>
+  ${nOver?(()=>{ const L=overT.sort((a,b)=>(a.x.prio||9)-(b.x.prio||9)||a.date-b.date).concat(overO); return `<details class="box" data-box="sover" ${S.boxes.sover?'open':''}><summary>Überfällig <span class="cnt bad">${nOver}</span><span class="small muted" style="font-weight:400">${overT.length} Aufgaben · ${overO.length} Fristen/Wartung</span></summary><div class="in"><div class="small muted" style="margin:0 2px 6px">Datum liegt vor heute – die wichtigsten zuerst.</div><div class="list">${L.slice(0,6).map(agRow).join('')}</div><div class="toolbar" style="margin-top:8px">${tri.length?`<button class="btn primary" data-act="triage">Aufräumen (${tri.length})</button>`:''}<button class="btn" data-act="tab" data-t="kal">Alle ${nOver} im Kalender</button></div></div></details>`; })():''}
+  ${sec('Für heute geplant',plan,'Tagesdatum = heute')}${sec('Heute fällig',faell)}${sec('Termine, Zahlungen, Wartung',other)}
+  ${nOver+nHeute?'':`<div class="empty">Für heute ist nichts geplant oder fällig. 👍</div>${focus.length?`<div class="small muted ag-why">Vorschlag als Nächstes</div><div class="list">${focus.map(x=>taskItem(x,true)).join('')}</div>`:''}`}
+  <h2>Diese Woche</h2>${week.length?week.map(g=>{ const L=g.items.slice().sort((a,b)=>(a.kind==='task')-(b.kind==='task')||((a.x||{}).prio||9)-((b.x||{}).prio||9)); return dayHead(g.date,T,g.items)+`<div class="list">${L.slice(0,4).map(agRow).join('')}</div>${L.length>4?`<div class="toolbar" style="margin:6px 0 4px"><button class="btn" data-act="tab" data-t="kal">+ ${L.length-4} weitere im Kalender</button></div>`:''}`; }).join(''):'<div class="empty">Nichts in den nächsten 7 Tagen.</div>'}
+  <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="tab" data-t="kal">Kalender öffnen</button></div>
+  ${rueck.length?`<details class="box" data-box="rueck" ${S.boxes.rueck?'open':''} style="margin-top:12px"><summary>Warten auf Antwort / nachfragen <span class="cnt">${rueck.length}</span></summary><div class="in"><div class="list">${rueck.slice(0,10).map(x=>taskItem(x,true)).join('')}</div></div></details>`:''}`; };
+function kurzChips(){ const h=geldHeadNow(); const pu=sh(KP)?KPV.puffer():null; const cls=l=>l==='ok'?'ok':l==='bad'?'überfällig':'jetzt'; const ic=l=>l==='ok'?'✔':l==='bad'?'✖':'⚠';
+  return `${h?`<button class="amp ${cls(h.level)}" data-act="tab" data-t="geld">${ic(h.level)} Geld</button>`:''}${typeof pu==='number'?`<button class="amp ${pu<0?'überfällig':pu<U.NOTGROSCHEN?'jetzt':'ok'}" data-act="tab" data-t="kosten">Renovierung ${esc(feur(Math.round(pu)))}</button>`:''}`; }
+VIEWS.kal=()=>{ const T=todaySerial(); const rg=[7,30,90].includes(S.filter.kr)?S.filter.kr:30; const kd=S.filter.kk||'alle'; const to=T+rg;
+  const K={alle:null,task:['task'],frist:['frist'],zahl:['zahlung','monat','ez'],wartung:['wartung']}; const keep=z=>!K[kd]||K[kd].includes(z.kind);
+  const A=U.agenda(agendaItems(T,to).filter(keep),T,to);
+  const seg=(k,list,cur)=>`<div class="seg toolbar" role="group">${list.map(([v,l])=>`<button data-act="kalf" data-f="${k}" data-k="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+  return `${banner()}${seg('kr',[[7,'7 Tage'],[30,'30 Tage'],[90,'3 Monate']],rg)}${seg('kk',[['alle','Alles'],['task','Aufgaben'],['frist','Fristen'],['zahl','Zahlungen'],['wartung','Wartung']],kd)}
+  ${A.over.length?`<details class="box" data-box="kover" ${S.boxes.kover||A.over.length<=8?'open':''}><summary>Überfällig <span class="cnt bad">${A.over.length}</span></summary><div class="in"><div class="list">${A.over.map(z=>`<div class="small muted ag-why">${esc(fdate(z.date))}</div>`+agRow(z)).join('')}</div></div></details>`:''}
+  ${A.months.length?`<details class="box" data-box="kmon" ${S.boxes.kmon?'open':''}><summary>Im Monat, ohne festen Tag <span class="cnt">${A.months.reduce((a,g)=>a+g.items.length,0)}</span></summary><div class="in">${A.months.map(g=>`<h3 class="pg">${esc(mlab(g.date))}</h3><div class="list">${g.items.map(agRow).join('')}</div>`).join('')}</div></details>`:''}
+  ${A.days.map(g=>dayHead(g.date,T,g.items)+`<div class="list">${g.items.map(agRow).join('')}</div>`).join('')||'<div class="empty">Keine Einträge im Zeitraum.</div>'}`; };
+function kalNewDlg(){ const d=openDlg('Neuer Eintrag',`<div class="list">${[['t','Aufgabe','mit Datum in der Tagesliste'],['f','Frist / Termin','z. B. Behörde, Angebot gültig bis'],['b','Zahlung im Budget','monatlich oder jährlich'],['w','Wartung','wiederkehrend']].map(([k,l,s])=>`<div class="item" data-k="${k}" role="button" tabindex="0"><div class="main"><div class="t">${l}</div><div class="small muted">${s}</div></div></div>`).join('')}</div>`,'');
+  d.querySelectorAll('[data-k]').forEach(el=>el.onclick=()=>{ d.close(); const k=el.dataset.k; if(k==='t') newTaskDlg(); else if(k==='f') newRowDlg('Fristen'); else if(k==='b') newBudDlg(); else newRowDlg(WA); }); }
+function eigenStats(){ if(!sh(EL)) return null; const hr=rowByLabel(EL,0,'Nr.'); const rows=[]; for(let r=hr+1;r<rowsOf(EL);r++){ if(typeof V(EL,r,0)!=='number') break; rows.push(r); }
+  const mine=rows.filter(r=>/selbst/.test(String(V(EL,r,6)||''))); const h=r=>typeof V(EL,r,4)==='number'?V(EL,r,4):0; const done=mine.filter(r=>V(EL,r,8)==='erledigt');
+  return {n:mine.length,done:done.length,hAll:mine.reduce((a,r)=>a+h(r),0),hDone:done.reduce((a,r)=>a+h(r),0)}; }
+VIEWS.baustelle=()=>{ const T=todaySerial(); const ts=tasks(); const E=U.etappenStats(ts,T,3); const tot=ts.length, done=ts.filter(x=>x.st==='erledigt'||x.st==='entfällt').length; const open=ts.filter(x=>x.st==='offen'||x.st==='läuft');
+  const over=open.filter(x=>{ const d=U.effDue(x); return typeof d==='number'&&d<T; }).length, blocked=open.filter(x=>x.wartet).length; const el=eigenStats();
+  let mg=0; if(sh('Mängel')){ const h=hdrRow('Mängel'); for(let r=h+1;r<rowsOf('Mängel');r++) if(V('Mängel',r,2)&&!/erledigt|behoben/i.test(String(V('Mängel',r,6)||''))) mg++; }
+  const ang=[]; if(sh('Fristen')){ const h=hdrRow('Fristen'); for(let r=h+1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0); if(V('Fristen',r,4)!=='ja'&&/angebot/i.test(String(V('Fristen',r,2)||'')+' '+String(V('Fristen',r,1)||''))&&V('Fristen',r,1)) ang.push({r,h,d,t:String(V('Fristen',r,1))}); } ang.sort((a,b)=>(typeof a.d==='number'?a.d:9e9)-(typeof b.d==='number'?b.d:9e9)); }
+  const rueck=open.filter(x=>/nachfrag|rückfrag|abwarten|warten auf|antwort|angebot (einholen|anfordern|nachbessern)|angebot bei/i.test(String(x.t))).sort(sortDue);
+  const bar=p=>`<div class="prog" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${p}%"></i></div>`;
+  const line=x=>{ const d=U.effDue(x); return `<div class="row" data-act="task" data-nr="${x.nr}" role="button" tabindex="0"><div class="a"><b>${x.nr}</b> ${esc(String(x.t).length>70?String(x.t).slice(0,68)+'…':x.t)}</div><div class="b small ${typeof d==='number'&&d<T?'neg':'muted'}">${typeof d==='number'?esc(fdate(d).slice(0,6)):'–'}</div></div>`; };
+  const pct=tot?Math.round(done/tot*100):0;
+  return `${banner()}<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><div style="font-weight:650;font-size:16px">Gesamtfortschritt</div><div class="small muted" style="white-space:nowrap">${done} von ${tot} erledigt · ${pct} %</div></div>${bar(pct)}
+   <div class="kurz"><button class="amp ${over?'überfällig':'ok'}" data-act="filtgo" data-k="ueber">${over} überfällig</button><span class="amp ${blocked?'bald':'ok'}">${blocked} blockiert</span><button class="amp ok" data-act="filtgo" data-k="offen">${open.length} offen</button></div>
+   <div class="report" style="margin-top:8px">${el?`<div class="row" data-act="tab" data-t="eigen" role="button" tabindex="0"><div class="a">Eigenleistung</div><div class="b">${el.done} von ${el.n} · ${Math.round(el.hDone)} von ${Math.round(el.hAll)} h ›</div></div>`:''}
+   <div class="row" data-act="mehr" data-k="card:Mängel" role="button" tabindex="0"><div class="a">Mängel</div><div class="b ${mg?'neg':''}">${mg} offen ›</div></div><div class="row" data-act="tab" data-t="galerie" role="button" tabindex="0"><div class="a">Fotos</div><div class="b">ansehen ›</div></div></div></div>
+  ${ang.length||rueck.length?`<h2>Warten auf Firma / Angebot</h2><div class="card"><div class="report">${ang.slice(0,5).map(a=>`<div class="row" data-act="prow" data-s="Fristen" data-r="${a.r}" data-h="${a.h}" role="button" tabindex="0"><div class="a">${esc(a.t.length>80?a.t.slice(0,78)+'…':a.t)}</div><div class="b small ${typeof a.d==='number'&&a.d<T?'neg':'muted'}">${typeof a.d==='number'?esc(fdate(a.d).slice(0,6)):'–'}</div></div>`).join('')}${rueck.slice(0,5).map(line).join('')}</div>${rueck.length>5?`<div class="small muted" style="margin-top:6px">… und ${rueck.length-5} weitere Aufgaben mit „nachfragen/warten“.</div>`:''}</div>`:''}
+  <h2>Etappen</h2>${E.map(g=>`<div class="card etp"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><div style="font-weight:650">${esc(g.key)}</div><div class="small muted">${g.done}/${g.total} · ${g.pct} %</div></div>${bar(g.pct)}
+   <div class="kurz">${g.over?`<span class="amp überfällig">${g.over} überfällig</span>`:''}${g.blocked?`<span class="amp bald">${g.blocked} blockiert</span>`:''}${g.open?`<span class="amp ok">${g.open} offen</span>`:'<span class="amp ok">fertig ✔</span>'}</div>
+   ${g.next.length?`<div class="small muted ag-why">Als Nächstes</div><div class="report">${g.next.map(line).join('')}</div>`:''}
+   ${g.open?`<div class="toolbar" style="margin-top:6px"><button class="btn" data-act="etgo" data-k="${esc(g.key)}">Alle ${g.open} offenen</button></div>`:''}</div>`).join('')}`; };
+VIEWS.material=()=>{ const m=S.filter.mat==='werkzeug'?'werkzeug':'einkauf';
+  const head=`<div class="seg toolbar" role="group">${[['einkauf','Einkaufsliste'],['werkzeug','Werkzeug']].map(([k,l])=>`<button data-act="matsel" data-k="${k}" class="${m===k?'on':''}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>`;
+  if(m==='werkzeug'){ S.card='Werkzeug'; return head+VIEWS.card(); } return head+VIEWS.einkauf(); };
 function kpi(l,v,d,cls){ const n=typeof v==='number'; return `<div class="card kpi ${n&&v<0?'bad':''}"><div class="l">${esc(l)}</div><div class="v">${n?feur(v,d):esc(fmtVal(v))}</div></div>`; }
 function todaySerial(){ const d=new Date(); return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5); }
 function banner(){ const b=[]; if(!canSync()) b.push('Noch keine Verbindung eingerichtet – Änderungen bleiben auf diesem Gerät. <a href="#" data-act="tab" data-t="einst">Einstellungen</a>');
@@ -580,22 +617,22 @@ function banner(){ const b=[]; if(!canSync()) b.push('Noch keine Verbindung eing
   else if(S.engine==='Fehler') b.push('Rechenkern-Fehler – App bitte neu laden.');
   setTimeout(engProgress,0);
   return b.map(x=>`<div class="banner">${x}</div>`).join(''); }
-VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const T=todaySerial(); const ts=U.filterTasks(all,f,T); const lim=ts.slice(0,S.lim); const gb=['etappe','gew'].includes(f.gb)&&!String(f.q||'').trim()?f.gb:'';
+VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const T=todaySerial(); const ts=U.filterTasks(all,f,T); const lim=ts.slice(0,S.lim); const gb0=f.gb==null?'etappe':f.gb; const gb=['etappe','gew'].includes(gb0)&&!String(f.q||'').trim()?gb0:'';
   const uniq=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'de'));
   const sel=(id,label,opts,cur)=>`<select id="${id}" aria-label="${label}"><option value="">${label}: alle</option>${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   const nf2=[f.et,f.gw,f.au].filter(Boolean).length;
-  return `${banner()}<div class="toolbar"><input type="search" id="q" placeholder="Suchen (Nr. oder Stichwort)" aria-label="Aufgaben durchsuchen" value="${esc(f.q)}"></div>
-  <div class="seg toolbar" role="group" aria-label="Auswahl">${[['offen','Offen'],['prio1','Prio 1'],['ueber','Überfällig'],['ohne','Ohne Datum'],['eigen','Eigenleistung'],['erledigt','Erledigt'],['alle','Alle']].map(([k,l])=>`<button data-act="filt" data-k="${k}" aria-pressed="${f.a===k}" class="${f.a===k?'on':''}">${l}</button>`).join('')}</div>
-  <details class="mini" ${S.fOpen||nf2?'open':''} id="fbox" style="margin:-2px 2px 10px"><summary>Filter &amp; Sortierung${nf2?` · ${nf2} aktiv`:''}</summary><div class="filters" style="margin-top:8px">
-   ${sel('f_et','Etappe',uniq('etappe'),f.et)}${sel('f_gw','Gewerk',uniq('gew'),f.gw)}${sel('f_au','Ausführung',uniq('ausf'),f.au)}
+  const AL={offen:'Offen',prio1:'Prio 1',ueber:'Überfällig',ohne:'Ohne Datum',eigen:'Eigenleistung',erledigt:'Erledigt',alle:'Alle'}; const nAct=(f.a&&f.a!=='offen'?1:0)+nf2+(gb!=='etappe'?1:0);
+  return `${banner()}<div class="toolbar srow"><input type="search" id="q" placeholder="Suchen (Nr. oder Stichwort)" aria-label="Aufgaben durchsuchen" value="${esc(f.q)}"><button class="btn ${S.fOpen?'primary':''}" data-act="fpanel" aria-expanded="${!!S.fOpen}">Filter${nAct?` (${nAct})`:''}</button></div>
+  ${S.fOpen?`<div class="card fpanel"><div class="small muted">Auswahl</div><div class="seg toolbar" role="group" aria-label="Auswahl">${Object.entries(AL).map(([k,l])=>`<button data-act="filt" data-k="${k}" aria-pressed="${f.a===k}" class="${f.a===k?'on':''}">${l}</button>`).join('')}</div>
+   <div class="small muted">Anzeige</div><div class="seg toolbar" role="group" aria-label="Gruppieren">${[['etappe','nach Etappe'],['gew','nach Gewerk'],['','Liste']].map(([k,l])=>`<button data-act="tgb" data-k="${k}" class="${(gb||'')===k?'on':''}" aria-pressed="${(gb||'')===k}">${l}</button>`).join('')}</div>
+   <div class="filters">${sel('f_et','Etappe',uniq('etappe'),f.et)}${sel('f_gw','Gewerk',uniq('gew'),f.gw)}${sel('f_au','Ausführung',uniq('ausf'),f.au)}
    <select id="f_s" aria-label="Sortierung">${[['faellig','nach Fälligkeit'],['prio','nach Prio'],['nr','nach Nr. ↑'],['nrab','nach Nr. ↓ (neueste)'],['erl','zuletzt erledigt']].map(([k,l])=>`<option value="${k}" ${(f.s||(f.a==='erledigt'?'erl':'faellig'))===k?'selected':''}>${l}</option>`).join('')}</select>
-   ${nf2?`<button class="btn" data-act="freset">Filter zurücksetzen</button>`:''}</div></details>
-  <div class="seg toolbar" role="group" aria-label="Gruppieren">${[['','Liste'],['etappe','nach Etappe'],['gew','nach Gewerk']].map(([k,l])=>`<button data-act="tgb" data-k="${k}" class="${(f.gb||'')===k?'on':''}" aria-pressed="${(f.gb||'')===k}">${l}</button>`).join('')}</div>
-  ${gb?`<div class="small muted" style="margin:0 2px 8px">${ts.length} Aufgaben in ${U.groupTasks(ts,gb,T).length} Gruppen · antippen zum Aufklappen</div>${U.groupTasks(ts,gb,T).map(g=>`<details class="tgrp" ${(S.gOpen||{})[gb+':'+g.key]?'open':''} data-g="${esc(gb+':'+g.key)}"><summary><span class="tg-t">${esc(g.key)}</span><span class="cnt">${g.items.length}</span>${g.over?`<span class="amp überfällig">${g.over} überfällig</span>`:''}${g.prio1?`<span class="amp jetzt">${g.prio1} Prio 1</span>`:''}${g.next!=null?`<span class="small muted">ab ${esc(fdate(g.next).slice(0,6))}</span>`:''}</summary><div class="list">${g.items.map(x=>taskItem(x,true)).join('')}</div></details>`).join('')||'<div class="empty">Nichts gefunden.</div>'}`:`
-  <div class="small muted" style="margin:0 2px 8px">${ts.length} Aufgaben${ts.length>lim.length?' · '+lim.length+' angezeigt':''}</div>
+   ${nf2?`<button class="btn" data-act="freset">Filter zurücksetzen</button>`:''}</div></div>`:''}
+  ${gb?`<div class="small muted" style="margin:0 2px 8px">${esc(AL[f.a]||'Offen')} · ${ts.length} Aufgaben in ${U.groupTasks(ts,gb,T).length} Gruppen · antippen zum Aufklappen</div>${U.groupTasks(ts,gb,T).map(g=>`<details class="tgrp" ${(S.gOpen||{})[gb+':'+g.key]?'open':''} data-g="${esc(gb+':'+g.key)}"><summary><span class="tg-t">${esc(g.key)}</span><span class="cnt">${g.items.length}</span>${g.over?`<span class="amp überfällig">${g.over} überfällig</span>`:''}${g.prio1?`<span class="amp jetzt">${g.prio1} Prio 1</span>`:''}${g.next!=null?`<span class="small muted">ab ${esc(fdate(g.next).slice(0,6))}</span>`:''}</summary><div class="list">${g.items.map(x=>taskItem(x,true)).join('')}</div></details>`).join('')||'<div class="empty">Nichts gefunden.</div>'}`:`
+  <div class="small muted" style="margin:0 2px 8px">${esc(AL[f.a]||'Offen')} · ${ts.length} Aufgaben${ts.length>lim.length?' · '+lim.length+' angezeigt':''}</div>
   <div class="list">${lim.map(x=>taskItem(x,true)).join('')||'<div class="empty">Nichts gefunden.</div>'}</div>
   ${ts.length>lim.length&&!gb?`<div class="toolbar" style="margin-top:10px"><button class="btn" data-act="more" data-k="lim">${Math.min(50,ts.length-lim.length)} weitere laden</button></div>`:''}`}`; };
-const FABS={'card:Fristen':['+ Frist',()=>newRowDlg('Fristen')],'card:Regelmäßige Wartung':['+ Wartung',()=>newRowDlg(WA)],'card:Notizen':['+ Notiz',()=>newRowDlg('Notizen')],'card:Mängel':['+ Mangel',()=>newRowDlg('Mängel')],'card:Werkzeug':['+ Werkzeug',()=>newRowDlg('Werkzeug')],einkauf:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],entsch:['+ Entscheidung',()=>newRowDlg('Entscheidungen')],
+const FABS={kal:['+ Eintrag',()=>kalNewDlg()],baustelle:['+ Aufgabe',()=>newTaskDlg()],material:()=>S.filter.mat==='werkzeug'?['+ Werkzeug',()=>newRowDlg('Werkzeug')]:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],'card:Fristen':['+ Frist',()=>newRowDlg('Fristen')],'card:Regelmäßige Wartung':['+ Wartung',()=>newRowDlg(WA)],'card:Notizen':['+ Notiz',()=>newRowDlg('Notizen')],'card:Mängel':['+ Mangel',()=>newRowDlg('Mängel')],'card:Werkzeug':['+ Werkzeug',()=>newRowDlg('Werkzeug')],einkauf:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],entsch:['+ Entscheidung',()=>newRowDlg('Entscheidungen')],
   kosten:()=>S.filter.kt==='belege'?['+ Beleg',()=>newRowDlg('Kosten',{cols:KOSTEN_NEU,title:'Neuer Beleg'})]:S.filter.kt==='block'?['+ Posten',()=>blockDlg(null)]:null,monat:['+ Posten',()=>newBudDlg()],jahr:['+ Posten',()=>newBudDlg()],kredite:['+ Zahlung',()=>newPayDlg()],aufgaben:['+ Aufgabe',()=>newTaskDlg()],wissen:['+ Eintrag',()=>newWSDlg()],kontakte:['+ Kontakt',()=>newContactDlg()]};
 /* Dialog: Kopf oben, Knöpfe unten immer sichtbar. Wer ungespeicherte Eingaben hat, wird vor dem Schließen gefragt. */
 function formState(d){ return [...d.querySelectorAll('.bd input:not([type=file]),.bd select,.bd textarea')].map(e=>e.type==='checkbox'?e.checked:e.value).join('\u0001'); }
@@ -1471,6 +1508,10 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='filtgo'){ S.filter.a=a.dataset.k; S.filter.q=''; LS.set('filter',S.filter); go('aufgaben'); return; }
   if(k==='filt'){ S.filter.a=a.dataset.k; S.filter.s=''; S.lim=50; LS.set('filter',S.filter); render(); return; }
   if(k==='freset'){ S.filter.et=S.filter.gw=S.filter.au=''; LS.set('filter',S.filter); render(); return; }
+  if(k==='fpanel'){ S.fOpen=!S.fOpen; render(); return; }
+  if(k==='kalf'){ S.filter[a.dataset.f]=a.dataset.f==='kr'?Number(a.dataset.k):a.dataset.k; LS.set('filter',S.filter); render(); return; }
+  if(k==='matsel'){ S.filter.mat=a.dataset.k; LS.set('filter',S.filter); render(); return; }
+  if(k==='etgo'){ S.filter.a='offen'; S.filter.gb='etappe'; S.filter.q=''; S.gOpen=S.gOpen||{}; S.gOpen['etappe:'+a.dataset.k]=true; LS.set('filter',S.filter); go('aufgaben'); return; }
   if(k==='tgb'){ S.filter.gb=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='more'){ S[a.dataset.k]+=50; const y=window.scrollY; render(); window.scrollTo(0,y); return; }
   if(k==='gal'){ galDlg(Number(a.dataset.i)); return; }
