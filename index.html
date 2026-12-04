@@ -67,6 +67,8 @@ h2:first-child{margin-top:4px}
 .kch{display:flex;gap:4px;margin-top:6px} .kch button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:3px 12px;font-size:13px;min-height:40px;min-width:56px;cursor:pointer}
 .item .main{min-width:0;overflow-wrap:anywhere} .kch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .waage{margin-bottom:10px}
+.tgrp{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin:0 0 8px;padding:0 10px} .tgrp>summary{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:48px;cursor:pointer;font-weight:600} .tgrp>summary .tg-t{flex:1 1 auto;min-width:0} .tgrp[open]>summary{border-bottom:1px solid var(--line);margin-bottom:8px} .tgrp .list{padding-bottom:8px}
+.kurz{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px} .kurz button{border:0;cursor:pointer;min-height:36px}
 .headl{border-left:5px solid var(--ok);margin-bottom:10px} .headl.warn{border-left-color:var(--warn)} .headl.bad{border-left-color:var(--bad)} .headl .hl-t{font-weight:650;font-size:15.5px;margin-bottom:4px} .headl ul{margin:4px 0 6px 18px;padding:0;font-size:13.5px;line-height:1.45}
 .chart{width:100%;height:auto;display:block}
 .pill{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--fg)}
@@ -207,11 +209,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.13.0"></script>
-<script src="ui-logic.js?v=1.13.0"></script>
+<script src="wbcodec.js?v=1.14.0"></script>
+<script src="ui-logic.js?v=1.14.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.13.0';
+const APP_VERSION='1.14.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -521,11 +523,19 @@ const KPV={ verfuegbar:()=>byLabel('Kostenplan',12,'Summe verfügbar',13), netto
   brutto:()=>{ const n='Kostenplan'; let t=0; const s=sh(n); if(!s) return null; for(let r=0;r<s.inp.length;r++){ const q=V(n,r,8); if(typeof q==='string'&&/^(Q\d\/\d{4}|\d{4}\+|ohne Quartal)$/.test(q.trim())){ const v=V(n,r,11); if(typeof v==='number') t+=v; } } return t; } };
 const FIN={ liquide:()=>byLabel('Finanzen Überblick',0,'→ liquide gesamt',1), nachKauf:()=>byLabel('Finanzen Überblick',0,'→ liquide nach Kaufabschluss',1),
   frei:()=>byLabel('Finanzen Überblick',0,'gemeinsam',1), tiefst:()=>byLabel('Finanzen Überblick',0,'Tiefster Kontostand',1) };
+/* Kurzstand für die Startseite (seit 1.14.0, ersetzt Stand der Dinge/Cockpit als eigene Seiten): Geld-Ampel, Renovierungspuffer, nächste Frist */
+function geldHeadNow(){ try{ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); if(!sh(BU)) return null; const L=geldMonths(m0); const F=fpRows(m0,24);
+  const minOf=k=>{ let b=null; F.forEach(x=>{ const v=x[k].konto; if(typeof v==='number'&&(!b||v<b.v)) b={v,m:x.m}; }); return b; }; const mg=minOf('g'), ma=minOf('a');
+  return U.geldHeadline({minG:mg&&mg.v,minGm:mg&&mg.m,minA:ma&&ma.v,minAm:ma&&ma.m,negA:U.restStats(L.map(x=>({m:x.m,rest:x.a}))),negG:U.restStats(L.map(x=>({m:x.m,rest:x.g}))),puffer:KPV.puffer()},v=>feur(Math.round(v)),mlab); }catch(e){ return null; } }
+function kurzstand(){ const T=todaySerial(); const h=geldHeadNow(); const pu=sh(KP)?KPV.puffer():null; let fr=null;
+  if(sh('Fristen')) for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0); if(typeof d==='number'&&d>=T&&V('Fristen',r,1)&&V('Fristen',r,4)!=='ja'&&(!fr||d<fr.d)) fr={d,t:String(V('Fristen',r,1))}; }
+  const cls=l=>l==='ok'?'ok':l==='bad'?'überfällig':'jetzt'; const ic=l=>l==='ok'?'✔':l==='bad'?'✖':'⚠';
+  return `<div class="kurz">${h?`<button class="amp ${cls(h.level)}" data-act="tab" data-t="geld">${ic(h.level)} Geld</button>`:''}${typeof pu==='number'?`<button class="amp ${pu<0?'überfällig':pu<U.NOTGROSCHEN?'jetzt':'ok'}" data-act="tab" data-t="kosten">Renovierung ${esc(feur(Math.round(pu)))}</button>`:''}${fr?`<button class="amp bald" data-act="mehr" data-k="card:Fristen">nächste Frist ${esc(fdate(fr.d).slice(0,6))}: ${esc(fr.t.length>34?fr.t.slice(0,32)+'…':fr.t)}</button>`:''}</div>`; }
 /* Start = Tagesliste (ersetzt die frühere separate Tagesliste-Seite) */
 VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st==='läuft'); const T=todaySerial();
   const own=r=>V(RP,r,25);
   const heute=open.filter(x=>own(x.r)===T).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.nr-b.nr); const hset=new Set(heute.map(x=>x.nr));
-  const ueber=open.filter(x=>!hset.has(x.nr)&&typeof x.due==='number'&&x.due<=T).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.due-b.due);
+  const heuteF=open.filter(x=>!hset.has(x.nr)&&x.due===T); const ueber=open.filter(x=>!hset.has(x.nr)&&typeof x.due==='number'&&x.due<T).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.due-b.due);
   const woche=open.filter(x=>!hset.has(x.nr)&&typeof x.due==='number'&&x.due>T&&x.due<=T+7).sort((a,b)=>(a.prio||9)-(b.prio||9)||a.due-b.due);
   const fr=[]; for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0), was=V('Fristen',r,1), erl=V('Fristen',r,4); if(typeof d==='number'&&was&&erl!=='ja'&&d>=T&&d<=T+7) fr.push({r,d,was,typ:V('Fristen',r,2),bem:V('Fristen',r,7)}); }
   fr.sort((a,b)=>a.d-b.d);
@@ -541,7 +551,8 @@ VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st
   const box=(id,title,cnt,inner,bad)=>`<details class="box" data-box="${id}" ${S.boxes[id]?'open':''}><summary>${title} <span class="cnt ${bad&&cnt?'bad':''}">${cnt}</span></summary><div class="in">${inner}</div></details>`;
   return `${banner()}
   <div class="card" style="margin-bottom:12px"><div class="small muted">Tagesliste</div><div style="font-size:20px;font-weight:650">${WT[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}</div>
-   <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="amp überfällig">${ueber.length} überfällig · ${ueber.filter(x=>x.prio===1).length} Prio 1</span><span class="amp bald">${woche.length} in 7 Tagen</span><span class="amp ok">${fr.length} Termine</span></div>
+   ${kurzstand()}
+   <div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="amp überfällig">${ueber.length} überfällig · ${ueber.filter(x=>x.prio===1).length} Prio 1</span>${heuteF.length?`<span class="amp jetzt">${heuteF.length} heute fällig</span>`:''}<span class="amp bald">${woche.length} in 7 Tagen</span><span class="amp ok">${fr.length} Termine</span></div>
    ${tri.length?`<div class="toolbar" style="margin:10px 0 0"><button class="btn primary" data-act="triage">Überfälliges aufräumen (${tri.length})</button></div><div class="small muted" style="margin-top:4px">Je Aufgabe: neues Datum, erledigt oder entfällt – damit oben wieder nur steht, was wirklich dran ist.</div>`:''}${ueber.length>10?`<div class="toolbar" style="margin:8px 0 0"><button class="btn" data-act="bulkshift">Viele auf einmal verschieben …</button></div>`:''}</div>
   <h2>Heute dran</h2>${focus.length?`<div class="list">${focus.map(x=>taskItem(x,true)).join('')}</div>`:'<div class="empty">Nichts mit Prio 1–2 fällig. 👍</div>'}
   <h2>Diese Woche</h2>${fr.length?'':'<div class="small muted" style="margin:0 2px 8px">Keine Termine oder Fristen in den nächsten 7 Tagen.</div>'}
@@ -552,7 +563,7 @@ VIEWS.start=()=>{ const ts=tasks(); const open=ts.filter(x=>x.st==='offen'||x.st
   ${box('rueck','Warten auf Antwort / nachfragen',rueck.length,list(rueck,8,'offen'))}
   <h2>Weitere</h2>
   ${heute.length?box('heute','Fester Termin heute',heute.length,list(heute,40,'offen')):''}
-  ${box('ueber','Überfällig',ueber.length,list(ueber,12,'ueber'),true)}
+  ${heuteF.length?box('hfaell','Heute fällig',heuteF.length,list(heuteF,12,'offen'),true):''}${box('ueber','Überfällig',ueber.length,list(ueber,12,'ueber'),true)}
   ${box('woche','Diese Woche fällig',woche.length,list(woche,12,'offen'))}
   ${wa.length?box('wartung','Wartung',wa.length,`<div class="list">${wa.map(w=>`<div class="item" data-act="sheet" data-s="Regelmäßige Wartung" role="button" tabindex="0"><div class="nr">${esc(w.id)}</div><div class="main"><div class="t">${esc(w.t)}</div><div class="meta"><span class="amp ${/überfällig/.test(w.st)?'überfällig':'bald'}">${esc(w.st)}</span></div></div></div>`).join('')}</div>`,true):''}
   ${box('geld','Geld',6,`<div class="grid2">
@@ -569,7 +580,7 @@ function banner(){ const b=[]; if(!canSync()) b.push('Noch keine Verbindung eing
   else if(S.engine==='Fehler') b.push('Rechenkern-Fehler – App bitte neu laden.');
   setTimeout(engProgress,0);
   return b.map(x=>`<div class="banner">${x}</div>`).join(''); }
-VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const ts=U.filterTasks(all,f,todaySerial()); const lim=ts.slice(0,S.lim);
+VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const T=todaySerial(); const ts=U.filterTasks(all,f,T); const lim=ts.slice(0,S.lim); const gb=['etappe','gew'].includes(f.gb)&&!String(f.q||'').trim()?f.gb:'';
   const uniq=k=>[...new Set(all.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'de'));
   const sel=(id,label,opts,cur)=>`<select id="${id}" aria-label="${label}"><option value="">${label}: alle</option>${opts.map(o=>`<option ${o===cur?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   const nf2=[f.et,f.gw,f.au].filter(Boolean).length;
@@ -579,9 +590,11 @@ VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const ts=U.filterTasks
    ${sel('f_et','Etappe',uniq('etappe'),f.et)}${sel('f_gw','Gewerk',uniq('gew'),f.gw)}${sel('f_au','Ausführung',uniq('ausf'),f.au)}
    <select id="f_s" aria-label="Sortierung">${[['faellig','nach Fälligkeit'],['prio','nach Prio'],['nr','nach Nr. ↑'],['nrab','nach Nr. ↓ (neueste)'],['erl','zuletzt erledigt']].map(([k,l])=>`<option value="${k}" ${(f.s||(f.a==='erledigt'?'erl':'faellig'))===k?'selected':''}>${l}</option>`).join('')}</select>
    ${nf2?`<button class="btn" data-act="freset">Filter zurücksetzen</button>`:''}</div></details>
+  <div class="seg toolbar" role="group" aria-label="Gruppieren">${[['','Liste'],['etappe','nach Etappe'],['gew','nach Gewerk']].map(([k,l])=>`<button data-act="tgb" data-k="${k}" class="${(f.gb||'')===k?'on':''}" aria-pressed="${(f.gb||'')===k}">${l}</button>`).join('')}</div>
+  ${gb?`<div class="small muted" style="margin:0 2px 8px">${ts.length} Aufgaben in ${U.groupTasks(ts,gb,T).length} Gruppen · antippen zum Aufklappen</div>${U.groupTasks(ts,gb,T).map(g=>`<details class="tgrp" ${(S.gOpen||{})[gb+':'+g.key]?'open':''} data-g="${esc(gb+':'+g.key)}"><summary><span class="tg-t">${esc(g.key)}</span><span class="cnt">${g.items.length}</span>${g.over?`<span class="amp überfällig">${g.over} überfällig</span>`:''}${g.prio1?`<span class="amp jetzt">${g.prio1} Prio 1</span>`:''}${g.next!=null?`<span class="small muted">ab ${esc(fdate(g.next).slice(0,6))}</span>`:''}</summary><div class="list">${g.items.map(x=>taskItem(x,true)).join('')}</div></details>`).join('')||'<div class="empty">Nichts gefunden.</div>'}`:`
   <div class="small muted" style="margin:0 2px 8px">${ts.length} Aufgaben${ts.length>lim.length?' · '+lim.length+' angezeigt':''}</div>
   <div class="list">${lim.map(x=>taskItem(x,true)).join('')||'<div class="empty">Nichts gefunden.</div>'}</div>
-  ${ts.length>lim.length?`<div class="toolbar" style="margin-top:10px"><button class="btn" data-act="more" data-k="lim">${Math.min(50,ts.length-lim.length)} weitere laden</button></div>`:''}`; };
+  ${ts.length>lim.length&&!gb?`<div class="toolbar" style="margin-top:10px"><button class="btn" data-act="more" data-k="lim">${Math.min(50,ts.length-lim.length)} weitere laden</button></div>`:''}`}`; };
 const FABS={'card:Fristen':['+ Frist',()=>newRowDlg('Fristen')],'card:Regelmäßige Wartung':['+ Wartung',()=>newRowDlg(WA)],'card:Notizen':['+ Notiz',()=>newRowDlg('Notizen')],'card:Mängel':['+ Mangel',()=>newRowDlg('Mängel')],'card:Werkzeug':['+ Werkzeug',()=>newRowDlg('Werkzeug')],einkauf:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],entsch:['+ Entscheidung',()=>newRowDlg('Entscheidungen')],
   kosten:()=>S.filter.kt==='belege'?['+ Beleg',()=>newRowDlg('Kosten',{cols:KOSTEN_NEU,title:'Neuer Beleg'})]:S.filter.kt==='block'?['+ Posten',()=>blockDlg(null)]:null,monat:['+ Posten',()=>newBudDlg()],jahr:['+ Posten',()=>newBudDlg()],kredite:['+ Zahlung',()=>newPayDlg()],aufgaben:['+ Aufgabe',()=>newTaskDlg()],wissen:['+ Eintrag',()=>newWSDlg()],kontakte:['+ Kontakt',()=>newContactDlg()]};
 /* Dialog: Kopf oben, Knöpfe unten immer sichtbar. Wer ungespeicherte Eingaben hat, wird vor dem Schließen gefragt. */
@@ -1444,6 +1457,7 @@ function parseInput(s){ if(s==null) return null; const t=s.trim(); if(t==='') re
   const m=t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/); if(m) return Math.round((Date.UTC(+m[3],+m[2]-1,+m[1])-Date.UTC(1899,11,30))/864e5);
   if(t[0]==="'"||t[0]==='=') return "'"+t; return s; }
 /* ============================== Ereignisse ============================== */
+document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('tgrp')){ S.gOpen=S.gOpen||{}; S.gOpen[d.dataset.g]=d.open; } },true);
 document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act; crumb('Tipp '+k+(a.dataset.k?':'+a.dataset.k:'')+(a.dataset.r?' Z'+a.dataset.r:''));
   if(k==='close'){ tryClose(); return; }
   if(k==='prow'){ itemDlg(a.dataset.s,Number(a.dataset.r),a.dataset.h!=null&&a.dataset.h!==''?Number(a.dataset.h):-1,(a.querySelector('.t')||{}).textContent); return; }
@@ -1457,6 +1471,7 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='filtgo'){ S.filter.a=a.dataset.k; S.filter.q=''; LS.set('filter',S.filter); go('aufgaben'); return; }
   if(k==='filt'){ S.filter.a=a.dataset.k; S.filter.s=''; S.lim=50; LS.set('filter',S.filter); render(); return; }
   if(k==='freset'){ S.filter.et=S.filter.gw=S.filter.au=''; LS.set('filter',S.filter); render(); return; }
+  if(k==='tgb'){ S.filter.gb=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='more'){ S[a.dataset.k]+=50; const y=window.scrollY; render(); window.scrollTo(0,y); return; }
   if(k==='gal'){ galDlg(Number(a.dataset.i)); return; }
   if(k==='elf'){ S.filter.el=a.dataset.k; render(); return; }

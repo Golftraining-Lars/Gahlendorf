@@ -126,11 +126,16 @@
     wissen:['wissen','entsch','card:Notizen','archiv','einst']};
   /* nächste laufende Nummer: 7 → 8, 'WA-09' → 'WA-10' (Breite bleibt) */
   function nextId(v){ if(typeof v==='number'&&Number.isInteger(v)) return v+1; const m=String(v==null?'':v).match(/^(.*?)(\d+)$/); if(!m||!m[1]) return null; const n=String(Number(m[2])+1); return m[1]+n.padStart(m[2].length,'0'); }
+  /* Aufgaben gruppieren (seit 1.14.0): by = 'etappe' | 'gew'; Gruppen mit Zählern, natürlich sortiert, „ohne …“ zuletzt */
+  function groupTasks(ts,by,T){ const lab=by==='gew'?'ohne Gewerk':'ohne Etappe'; const m=new Map();
+    for(const x of ts||[]){ const k=String((by==='gew'?x.gew:x.etappe)||'').trim()||lab; if(!m.has(k)) m.set(k,[]); m.get(k).push(x); }
+    const G=[...m.entries()].map(([key,items])=>({key,items,over:items.filter(x=>x.amp==='überfällig').length,prio1:items.filter(x=>x.prio===1).length,next:items.map(x=>x.due).filter(d=>typeof d==='number').sort((a,b)=>a-b)[0]??null}));
+    return G.sort((a,b)=>(a.key===lab)-(b.key===lab)||a.key.localeCompare(b.key,'de',{numeric:true})); }
   /* Blätter hinter eigenen Ansichten – zählen nicht als „weitere Blätter“ */
   const VIEW_SHEETS={'Renovierungsplan':'aufgaben','Wissensspeicher':'wissen','Kontakte':'kontakte','Entscheidungen':'entsch','Einkaufsliste':'einkauf','Eigenleistung':'eigen','Kosten':'kosten','Förderung':'kosten','Kostenübersicht':'kosten','Nachweis Bank':'kosten'};
   /* Ampel einer Aufgabe nach dem gültigen Fälligkeitsdatum (seit 1.13.0: das Tagesdatum bestimmt) – überfällig nur, wenn das Datum erreicht ist */
   function ampFor(x,T){ const open=x.st==='offen'||x.st==='läuft'; if(!open) return x.amp||''; const d=x.due;
-    if(typeof d==='number'&&d<=T) return 'überfällig'; if(x.amp==='überfällig') return typeof d==='number'&&d-T<=14?'bald':'ok'; return x.amp||''; }
+    if(typeof d==='number'&&d<T) return 'überfällig'; if(typeof d==='number'&&d===T) return 'jetzt anstoßen'; if(x.amp==='überfällig') return typeof d==='number'&&d-T<=14?'bald':'ok'; return x.amp||''; }
   function navSplit(area,items,cur){ const M=MAIN[area]||[]; const main=items.filter(x=>M.includes(x[0])||x[0]===cur); const more=items.filter(x=>!main.includes(x)); return {main,more}; }
   function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
     const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m){ const n=m[1]; if(GELD_ROUTE[n]||GELD_PAGES.includes(n)) return 'geld'; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card|seite):/,'')===n)) return a; }
@@ -338,6 +343,6 @@
     return {level:lvl,title,points:P}; }
   /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
   function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
-  const VERSION='1.13.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.14.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
