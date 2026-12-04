@@ -204,11 +204,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.10.0"></script>
-<script src="ui-logic.js?v=1.10.0"></script>
+<script src="wbcodec.js?v=1.11.0"></script>
+<script src="ui-logic.js?v=1.11.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.10.0';
+const APP_VERSION='1.11.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -650,8 +650,6 @@ function kpItems(){ const hdr=rowByLabel(KP,0,'Nr.'); const n=rowsOf(KP); const 
   for(let r=hdr+1;r<n;r++){ const nr=V(KP,r,0); if(typeof nr!=='number') continue; out.push({r,nr,titel:V(KP,r,1),status:V(KP,r,2),ein:V(KP,r,5),wann:V(KP,r,6),paket:V(KP,r,4),kosten:V(KP,r,7),zuschuss:V(KP,r,8),bezahlt:V(KP,r,11),hinweis:V(KP,r,14),abgleich:V(KP,r,15)}); } return out; }
 function kostenRows(){ const n='Kosten'; if(!sh(n)) return []; const out=[]; for(let r=1;r<rowsOf(n);r++){ const nr=V(n,r,0); if(nr==null||nr==='') continue;
   out.push({r,nr,art:V(n,r,1),text:V(n,r,4),firma:V(n,r,5),datum:V(n,r,6),beleg:V(n,r,7),betrag:V(n,r,8),gestrichen:String(V(n,r,34)||'').trim().toLowerCase()==='gestrichen'}); } return out; }
-function ezBlockRows(){ if(!sh(EZN)) return {hdr:-1,rows:[]}; const hdr=rowByLabel(EZN,0,'Was'); if(hdr<0) return {hdr,rows:[]}; const rows=[];
-  for(let r=hdr+1;r<rowsOf(EZN);r++){ const b=V(EZN,r,6); if(b==null||b==='') continue; rows.push({r,was:V(EZN,r,0),monat:V(EZN,r,1),betrag:V(EZN,r,2),person:V(EZN,r,3),block:b}); } return {hdr,rows}; }
 function kpWaage(){ const p=KPV.puffer(), a=String(KPV.ampel()||''); const cls=a.startsWith('✔')?'ok':a.startsWith('⚠')?'warn':a?'bad':'';
   const row=(l,v,b)=>`<div class="row"><div class="a">${b?'<b>':''}${esc(l)}${b?'</b>':''}</div><div class="b">${b?'<b>':''}${typeof v==='number'?feur(v):'–'}${b?'</b>':''}</div></div>`;
   return `<div class="card waage"><div class="report">${row('verfügbar',KPV.verfuegbar())}${row('− geblockt (Scheidung Mio)',KPV.geblockt())}${row('= frei für Renovierung',KPV.frei(),true)}${row('− eingeplant (nach Förderung)',KPV.netto())}${row('= Puffer',p,true)}</div>${a?`<div style="margin-top:6px"><span class="chip ${cls}">${esc(a)}</span></div>`:''}</div>`; }
@@ -670,20 +668,44 @@ function kpBelege(){ return `<div class="pnote">Angebote, Aufträge, Rechnungen 
   <div class="toolbar"><button class="btn" data-act="mehr" data-k="seite:Kostenübersicht">Kostenübersicht (Auswertung)</button></div>${seiteHTML('Kosten')}`; }
 function kpFoerd(){ const L=['Förderung','Nachweis Bank'].filter(sh); let n=S.filter.kf; if(!L.includes(n)) n=L[0]; if(!n) return '<div class="empty">Keine Blätter.</div>';
   return `<div class="seg toolbar" role="group">${L.map(k=>`<button data-act="kfsub" data-k="${esc(k)}" class="${k===n?'on':''}" aria-pressed="${k===n}">${esc(k)}</button>`).join('')}</div>${seiteHTML(n)}`; }
-function kpBlock(){ const T=todaySerial(); const rr=rowByLabel(KP,12,'Rücklage Scheidung Mio',true); const E=ezBlockRows(); const b=U.blockModel(E.rows,rr<0?null:V(KP,rr,13),T);
+function ezBlockRows(){ if(!sh(EZN)) return {hdr:-1,rows:[]}; const hdr=rowByLabel(EZN,0,'Was'); if(hdr<0) return {hdr,rows:[]}; const rows=[];
+  for(let r=hdr+1;r<rowsOf(EZN);r++){ const b=V(EZN,r,6); if(b==null||b==='') continue; rows.push({r,was:V(EZN,r,0),monat:V(EZN,r,1),betrag:V(EZN,r,2),person:V(EZN,r,3),hinweis:V(EZN,r,5),block:b,art:V(EZN,r,7),bezahlt:V(EZN,r,8)}); } return {hdr,rows}; }
+function kpBlock(){ const T=todaySerial(); const E=ezBlockRows(); const b=U.blockModel(E.rows,T);
   const top=rowByLabel(KP,12,'Verfügbar für Renovierung'); const sum=rowByLabel(KP,12,'Summe verfügbar'); const src=[]; if(top>=0&&sum>top) for(let r=top+1;r<sum;r++){ if(V(KP,r,12)) src.push(r); }
   const ed=(r,l)=>`<button class="pe" data-act="kval" data-r="${r}" data-l="${esc(l)}">${esc(feur(V(KP,r,13)))} <span aria-hidden="true">✎</span></button>`;
   const hdr=rowByLabel(KP,0,'Paket'), nh=rowByLabel(KP,0,'Nr.'); const qs=[]; for(let r=hdr+1;r<(nh<0?rowsOf(KP):nh);r++){ const q=V(KP,r,8); if(typeof q==='string'&&/^(Q\d\/\d{4}|\d{4}\+|ohne Quartal)$/.test(q.trim())) qs.push(r); }
   const pu=KPV.puffer();
-  return `<h2>Geblockte Kosten – Scheidung Mio</h2><div class="card"><div class="report">
-    ${rr>=0?`<div class="row"><div class="a">Rücklage laut Lars</div><div class="b">${ed(rr,'Rücklage Scheidung Mio')}</div></div>`:''}
-    ${b.items.map(x=>`<div class="row" data-act="prow" data-s="${esc(EZN)}" data-r="${x.r}" data-h="${E.hdr}" role="button" tabindex="0"><div class="a"><span class="t">${esc(x.was)}</span><div class="small muted">${typeof x.monat==='number'?esc(mlab(x.monat)):'ohne Monat'} · ${esc(x.person||'')}${x.faellig?' · <span class="chip warn">fällig</span>':''}</div></div><div class="b">${esc(feur(x.betrag))}</div></div>`).join('')}
-    <div class="row"><div class="a"><b>Summe Einzelposten</b></div><div class="b"><b>${esc(feur(b.summe))}</b></div></div>
-    <div class="row"><div class="a">${b.rest>=0?'noch nicht zugeordnet (Rücklage − Einzelposten)':'Einzelposten über der Rücklage'}</div><div class="b">${esc(feur(Math.abs(b.rest)))}</div></div>
-    <div class="row"><div class="a"><b>geblockt (größerer Wert)</b></div><div class="b"><b>${esc(feur(b.geblockt))}</b></div></div></div>
-    <div class="small muted" style="margin-top:6px">Ohne den Block läge der Puffer bei ${esc(feur(typeof pu==='number'?pu+b.geblockt:null))}. Weitere Posten aufnehmen: unter Kredite &amp; Zahlungen beim Posten „Kostenblock (geblockt)“ = <i>Scheidung Mio</i> eintragen (Tipp auf einen Posten öffnet ihn). Gezahlt wird weiter über die Liquidität – hier wird nur reserviert.</div></div>
+  const it=x=>`<div class="item pc ${x.paid?'past':''}" data-act="bpost" data-r="${x.r}" role="button" tabindex="0"><div class="main"><div class="t">${esc(x.was)}</div>
+    <div class="pf"><span>${typeof x.monat==='number'?esc(mlab(x.monat)):'ohne Monat'}</span><span><i>Person</i> ${esc(x.person||'–')}</span>${x.art?`<span class="chip">${esc(x.art)}</span>`:''}${x.paid?`<span class="chip ok">bezahlt ${esc(fdate(x.bezahlt))}</span>`:x.faellig?'<span class="chip warn">fällig</span>':''}</div>${x.hinweis?`<div class="pn clamp">${esc(x.hinweis)}</div>`:''}</div><div class="pa neg">${esc(feur(x.betrag,x.betrag%1?2:0))}</div></div>`;
+  return `<h2>Scheidungskosten Mio (geblockt)</h2>
+  <div class="grid2">${kpi('geblockt',b.geblockt)}${kpi('davon bezahlt',b.bezahlt)}${kpi('noch offen',b.offen)}</div>
+  ${b.next?`<div class="small muted" style="margin:4px 2px 8px">Als Nächstes: ${esc(b.next.was)} – ${esc(feur(b.next.betrag))} im ${esc(mlab(b.next.monat))}</div>`:''}
+  <div class="toolbar"><button class="btn primary" data-act="bpost" data-r="">+ Posten</button></div>
+  <div class="list">${b.items.map(it).join('')||'<div class="empty">Noch keine Posten.</div>'}</div>
+  <div class="small muted" style="margin:6px 2px 0">Hier – und nur hier – bearbeiten. Jeder Posten zählt in der Liquidität in seinem Monat und wird vom Renovierungsgeld abgezogen. Unbekanntes als Posten „Reserve“ eintragen. Ohne den Block läge der Puffer bei ${esc(feur(typeof pu==='number'?pu+b.geblockt:null))}.</div>
   <h2>Geldquellen für die Renovierung</h2><div class="card"><div class="report">${src.map(r=>`<div class="row"><div class="a">${esc(V(KP,r,12))}</div><div class="b">${isF(KP,r,13)?esc(F(KP,r,13)):ed(r,String(V(KP,r,12)))}</div></div>`).join('')}</div></div>
   <h2>Quartale (eingeplant brutto, für die Liquidität)</h2><div class="card"><div class="report">${qs.map(r=>`<div class="row"><div class="a">${String(V(KP,r,8)).trim()==='ohne Quartal'?'Zuschüsse eingeplant (Einnahme)':esc(V(KP,r,8))}</div><div class="b">${esc(F(KP,r,11))}</div></div>`).join('')}</div></div>`; }
+/* Posten des Kostenblocks anlegen/ändern/löschen – einzige Bearbeitungsstelle (1.11.0) */
+function blockDlg(r){ const n=EZN; const hz=rowByLabel(n,0,'Was'); if(hz<0){ toast('Blatt Einmalzahlungen & Kredite ohne Zahlungsteil'); return; } const neu=r==null;
+  const g=c=>neu?null:V(n,r,c); const iso=v=>typeof v==='number'?dateOf(v).toISOString().slice(0,10):''; const mon=v=>typeof v==='number'?dateOf(v).toISOString().slice(0,7):'';
+  const sel=(id,l,list,v)=>`<label class="f"><span>${l}</span><select id="${id}"><option value=""></option>${list.map(o=>`<option ${String(v)===o?'selected':''}>${esc(o)}</option>`).join('')}${v&&!list.includes(String(v))?`<option selected>${esc(v)}</option>`:''}</select></label>`;
+  const b0=g(2); const d=openDlg(neu?'Neuer Posten · Scheidung Mio':'Posten · Scheidung Mio',`
+   <label class="f"><span>Was</span><input type="text" id="bw" value="${esc(g(0)||'')}"></label>
+   <div class="row2"><label class="f"><span>Betrag (€, Ausgabe)</span><input type="text" inputmode="decimal" id="bb" value="${typeof b0==='number'?esc(String(Math.abs(b0)).replace('.',',')):''}"></label><label class="f"><span>Monat (Liquidität)</span><input type="month" id="bm" value="${mon(g(1))}"></label></div>
+   <div class="row2">${sel('bp','Person',['Mio','Lars','gemeinsam'],neu?'Mio':g(3))}${sel('ba','Art',U.BLOCK_ART,g(7))}</div>
+   <label class="f"><span>bezahlt am (leer = offen)</span><input type="date" id="bz" value="${iso(g(8))}"></label>
+   <label class="f"><span>Hinweis</span><textarea id="bh">${esc(g(5)||'')}</textarea></label>`,
+   `${neu?'':'<button class="btn" id="bdel">Löschen</button>'}<button class="btn primary" id="bsv">Speichern</button>`);
+  const $d=s=>d.querySelector(s);
+  $d('#bsv').onclick=async()=>{ const was=$d('#bw').value.trim(); if(!was){ toast('Bitte „Was“ ausfüllen'); return; }
+    const bt=$d('#bb').value.trim(); const num=bt===''?0:Number(bt.replace(/\./g,'').replace(',','.')); if(isNaN(num)){ toast('Betrag ist keine Zahl'); return; }
+    const m=$d('#bm').value; const ms=m?U.fromYMD(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1):null; const z=$d('#bz').value; const zs=z?U.fromYMD(Number(z.slice(0,4)),Number(z.slice(5,7))-1,Number(z.slice(8,10))):null;
+    const cells={0:was,1:ms,2:num?-Math.abs(num):0,3:$d('#bp').value||null,5:$d('#bh').value.trim()||null,6:U.BLOCK_NAME,7:$d('#ba').value||null,8:zs};
+    if(neu){ const G=[]; for(let i=0;i<=U.EZ_MAX_ROW;i++) G.push([V(n,i,0),V(n,i,1),V(n,i,2)]); const fr=U.ezFreeRow(G,hz); if(fr<0){ toast('Keine freie Zeile mehr im Blatt – bitte Claude Bescheid geben'); return; }
+      d.close(); await doOp({op:'bulk',sheet:n,rows:[{r:fr,cells}],what:'Neuer Posten Scheidung Mio: '+was}); toast('Posten angelegt'); }
+    else { if(isF(n,r,1)) delete cells[1]; if(isF(n,r,2)) delete cells[2]; d.close(); await doOp({op:'sets',sheet:n,r,match:{c:0,v:V(n,r,0)},cells}); toast('Gespeichert'); } };
+  if(!neu) $d('#bdel').onclick=async e=>{ const btn=e.currentTarget; if(!btn.dataset.ok){ btn.dataset.ok='1'; btn.textContent='Wirklich löschen?'; btn.classList.add('danger'); return; }
+    const cells={}; for(let c=0;c<=8;c++) if(!isF(n,r,c)) cells[c]=null; d.close(); await doOp({op:'sets',sheet:n,r,match:{c:0,v:V(n,r,0)},cells}); toast('Posten gelöscht'); }; }
 VIEWS.kosten=()=>{ if(!sh(KP)) return '<div class="empty">Kein Kostenplan.</div>'; let t=S.filter.kt; if(!U.KT.some(x=>x[0]===t)) t='plan';
   const head=`<div class="seg toolbar" role="tablist" aria-label="Renovierung">${U.KT.map(([k,l])=>`<button role="tab" data-act="ktab" data-k="${k}" class="${t===k?'on':''}" aria-selected="${t===k}">${esc(l)}</button>`).join('')}</div>`;
   return `${banner()}${kpWaage()}${head}${t==='plan'?kpPlan():t==='belege'?kpBelege():t==='foerd'?kpFoerd():kpBlock()}`; };
@@ -1067,7 +1089,7 @@ VIEWS.kredite=()=>{ const n=EZ; if(!sh(n)) return '<div class="empty">Blatt fehl
     const groups=U.groupBy(L,r=>typeof V(n,r,1)==='number'?mlab(U.fromYMD(dateOf(V(n,r,1)).getUTCFullYear(),dateOf(V(n,r,1)).getUTCMonth(),1)):'ohne Monat');
     h+=`<h2>Einmalige Zahlungen</h2><div class="toolbar"><label class="chk"><input type="checkbox" id="ez0" ${show0?'checked':''}> auch ersetzte Zeilen (0 €) zeigen</label></div>`;
     h+=groups.map(([g,R])=>{ const sum=R.reduce((a,r)=>a+(V(n,r,2)||0),0); const past=typeof V(n,R[0],1)==='number'&&V(n,R[0],1)<U.fromYMD(new Date().getFullYear(),new Date().getMonth(),1);
-      return `<h3 class="pg ${past?'muted':''}">${esc(g)} <span class="psum ${sum<0?'neg':''}">${feur(sum)}</span></h3><div class="list">${R.map(r=>`<div class="item pc ${past?'past':''}" data-act="prow" data-s="${esc(n)}" data-r="${r}" data-h="${hz}" role="button" tabindex="0"><div class="main"><div class="t">${esc(V(n,r,0))}</div><div class="pf"><span><i>Person</i> ${esc(V(n,r,3)||'–')}</span>${V(n,r,4)?`<span class="chip">${esc(V(n,r,4))}</span>`:''}</div>${V(n,r,5)?`<div class="pn clamp">${esc(V(n,r,5))}</div>`:''}</div><div class="pa ${V(n,r,2)<0?'neg':''}">${feur(V(n,r,2),V(n,r,2)%1?2:0)}</div></div>`).join('')}</div>`; }).join('');
+      return `<h3 class="pg ${past?'muted':''}">${esc(g)} <span class="psum ${sum<0?'neg':''}">${feur(sum)}</span></h3><div class="list">${R.map(r=>`<div class="item pc ${past?'past':''}" ${V(n,r,6)?`data-act="bpost" data-r="${r}"`:`data-act="prow" data-s="${esc(n)}" data-r="${r}" data-h="${hz}"`} role="button" tabindex="0"><div class="main"><div class="t">${esc(V(n,r,0))}</div><div class="pf"><span><i>Person</i> ${esc(V(n,r,3)||'–')}</span>${V(n,r,4)?`<span class="chip">${esc(V(n,r,4))}</span>`:''}${V(n,r,6)?`<span class="chip warn">${esc(V(n,r,6))} · bearbeiten unter Renovierung → Geblockt</span>`:''}</div>${V(n,r,5)?`<div class="pn clamp">${esc(V(n,r,5))}</div>`:''}</div><div class="pa ${V(n,r,2)<0?'neg':''}">${feur(V(n,r,2),V(n,r,2)%1?2:0)}</div></div>`).join('')}</div>`; }).join('');
     const after=secs.filter(x=>{ const r=x.r!=null?x.r:(x.hdrR!=null?x.hdrR:(x.rows&&x.rows[0]&&x.rows[0].r)); return r!=null&&r>hz&&!(x.type==='list'&&x.hdrR===hz); });
     h+=sectionsHTML(n,after.filter(x=>x.type!=='list'||x.hdrR!==hz)); }
   return h; };
@@ -1378,6 +1400,7 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='ktab'){ S.filter.kt=a.dataset.k; LS.set('filter',S.filter); S.pq=''; render(); return; }
   if(k==='kfsub'){ S.filter.kf=a.dataset.k; LS.set('filter',S.filter); S.pq=''; render(); return; }
   if(k==='kein'){ e.stopPropagation(); const r=Number(a.dataset.r), v=a.dataset.v, nr=V(KP,r,0); if(V(KP,r,5)===v) return; await doOp({op:'sets',sheet:KP,key:nr,r,cells:{5:v}}); toast('Nr. '+nr+': einplanen = '+v); return; }
+  if(k==='bpost'){ e.stopPropagation(); blockDlg(a.dataset.r===''||a.dataset.r==null?null:Number(a.dataset.r)); return; }
   if(k==='kval'){ valDlg(KP,Number(a.dataset.r),13,a.dataset.l); return; }
   if(k==='wsd'){ wsDlg(Number(a.dataset.r)); return; }
   if(k==='ws-for'){ $('#dlg').close(); newWSDlg(a.dataset.nr); return; }

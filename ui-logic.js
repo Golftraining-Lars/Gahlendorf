@@ -296,13 +296,18 @@
     const G=new Map(); for(const x of act){ const k=x.wann||'ohne Quartal'; if(!G.has(k)) G.set(k,{wann:k,items:[],sum:0}); const g=G.get(k); g.items.push(x); if(typeof x.kosten==='number') g.sum+=x.kosten; }
     const groups=[...G.values()].sort((a,b)=>quarterOrder(a.wann)-quarterOrder(b.wann));
     return {groups,fertig,count:act.length,sum:groups.reduce((a,g)=>a+g.sum,0)}; }
-  /* Geblockte Kosten: Zeilen aus „Einmalzahlungen & Kredite“ mit Kostenblock-Markierung + Rücklage (Kostenplan).
-     Geblockt wird der größere Wert aus Rücklage und Summe der Einzelposten (wie die Formel im Kostenplan). */
-  function blockModel(rows,ruecklage,today,name){ name=name||'Scheidung Mio';
-    const items=(rows||[]).filter(x=>String(x.block||'').trim()===name).map(x=>Object.assign({},x,{betrag:Math.abs(Number(x.betrag)||0),faellig:typeof x.monat==='number'&&x.monat<=today}))
-      .sort((a,b)=>(typeof a.monat==='number'?a.monat:9e9)-(typeof b.monat==='number'?b.monat:9e9));
-    const summe=items.reduce((a,x)=>a+x.betrag,0), faellig=items.filter(x=>x.faellig).reduce((a,x)=>a+x.betrag,0); const r=typeof ruecklage==='number'?ruecklage:0;
-    return {name,items,summe,faellig,offen:summe-faellig,ruecklage:r,geblockt:Math.max(r,summe),rest:r-summe}; }
-  const VERSION='1.10.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Geblockte Kosten (seit 1.11.0 zentral unter Renovierung → Geblockt): je Posten eine Zeile in „Einmalzahlungen & Kredite“
+     mit G = Kostenblock, H = Art, I = bezahlt am. Keine eigene Rücklage mehr: geblockt = Summe aller Posten (Unbekanntes = Posten „Reserve“). */
+  const BLOCK_NAME='Scheidung Mio', BLOCK_ART=['Anwalt','Gericht','Gutachter','Steuer','Stützzahlung','Wohnen','Reserve','Sonstiges'];
+  const EZ_MAX_ROW=102; // letzte Zeile (0-basiert), die der Finanzplan aus „Einmalzahlungen & Kredite“ spiegelt
+  function blockModel(rows,today,name){ name=name||BLOCK_NAME; const num=x=>typeof x==='number';
+    const items=(rows||[]).filter(x=>String(x.block||'').trim()===name).map(x=>Object.assign({},x,{betrag:Math.abs(Number(x.betrag)||0),paid:num(x.bezahlt),faellig:!num(x.bezahlt)&&num(x.monat)&&x.monat<=today}))
+      .sort((a,b)=>(num(a.monat)?a.monat:9e9)-(num(b.monat)?b.monat:9e9));
+    const sum=f=>items.filter(f).reduce((a,x)=>a+x.betrag,0); const summe=sum(()=>true), bezahlt=sum(x=>x.paid);
+    const next=items.find(x=>!x.paid&&x.betrag>0&&num(x.monat))||null;
+    return {name,items,summe,bezahlt,offen:summe-bezahlt,geblockt:summe,next}; }
+  /* erste freie Zeile im Zahlungsteil (A–C leer, keine Formel) zwischen Kopf und EZ_MAX_ROW, sonst -1 */
+  function ezFreeRow(cells,hz,max){ max=max==null?EZ_MAX_ROW:max; for(let r=hz+1;r<=max;r++){ const x=cells[r]||[]; if([0,1,2].every(c=>x[c]==null||x[c]==='')) return r; } return -1; }
+  const VERSION='1.11.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,BLOCK_NAME,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
