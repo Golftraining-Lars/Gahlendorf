@@ -211,11 +211,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.15.0"></script>
-<script src="ui-logic.js?v=1.15.0"></script>
+<script src="wbcodec.js?v=1.15.1"></script>
+<script src="ui-logic.js?v=1.15.1"></script>
 <script>
 'use strict';
-const APP_VERSION='1.15.0';
+const APP_VERSION='1.15.1';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -443,7 +443,7 @@ function areaNav(){ const k=curKey(); const a=U.areaOf(k); const A=U.AREAS[a]; c
   const {main,more}=U.navSplit(a,items,k); const open=!!(S.navMore&&S.navMore[a]);
   const chip=([key,l])=>`<button data-act="mehr" data-k="${esc(key)}" class="${key===k?'on':''}" ${key===k?'aria-current="page"':''}>${esc(l)}${key==='log'&&LS.get('logNew',0)?` <span class="cnt bad">${LS.get('logNew',0)}</span>`:''}${key==='pruef'&&HEALTH.last&&U.healthWorst(HEALTH.last)!=='ok'?` <span class="cnt ${U.healthWorst(HEALTH.last)==='err'?'bad':''}">!</span>`:''}</button>`;
   return `<div class="subnav" role="navigation" aria-label="${esc(A.label)}">${main.map(chip).join('')}${more.length?`<button data-act="navmore" data-a="${a}" class="more" aria-expanded="${open}">Weitere (${more.length}) ${open?'▴':'▾'}</button>`:''}</div>${open&&more.length?`<div class="subnav wrap">${more.map(chip).join('')}</div>`:''}`; }
-document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-area]'); if(!b) return; const a=b.dataset.area; const cur=U.areaOf(curKey()); const k=a===cur?U.AREAS[a].home:(LS.get('areaLast:'+a,null)||U.AREAS[a].home); openKey(k); });
+document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-area]'); if(!b) return; const a=b.dataset.area; const cur=U.areaOf(curKey()); const k=U.areaTarget(a,cur,LS.get('areaLast:'+a,null)); openKey(k); });
 function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const area=U.areaOf(curKey()); document.querySelectorAll('nav.tabs button').forEach(b=>{ const on=b.dataset.area===area; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   const ver=V('Übersicht',2,1); $('#sub').textContent=ver?'· '+ver:'';
