@@ -213,25 +213,35 @@ t('Renovierung zusammengeführt: Reiter, Kostenherkunft, Zeitplan, geblockte Kos
   for(const k of ['seite:Kosten','seite:Förderung','seite:Kostenübersicht','seite:Nachweis Bank']) if(UL.AREAS.geld.items.some(x=>x[0]===k)) throw new Error('noch einzeln in Geld: '+k);
   if(!UL.AREAS.geld.items.some(x=>x[0]==='kosten')) throw new Error('Renovierung fehlt'); eq(UL.archiveSheets(['Kosten','Förderung','Nachweis Bank','Kostenübersicht','Legende']),['Legende']);
   eq(UL.areaOf('seite:Kosten'),'geld'); eq(UL.geldRoute('blatt:Kostenplan'),'kosten');
-  const cs=UL.costSource([{nr:56,art:'Schätzung',betrag:5200},{nr:56,art:'Angebot',betrag:5397},{nr:7,art:'Rechnung',betrag:10,gestrichen:true},{nr:'Kauf',art:'Rechnung'},{nr:9,art:'Auftrag'},{nr:9,art:'Angebot'}]);
+  const cs=UL.costSource([{nr:56,art:'Schätzung',betrag:500},{nr:56,art:'Angebot',betrag:400},{nr:7,art:'Rechnung',betrag:10,gestrichen:true},{nr:'Kauf',art:'Rechnung'},{nr:9,art:'Auftrag'},{nr:9,art:'Angebot'}]);
   eq(cs[56].art,'Angebot'); eq(cs[56].items.length,2); eq(cs[7],undefined); eq(cs[9].art,'Auftrag');
   eq([UL.quarterOrder('Q1/2027')>UL.quarterOrder('Q4/2026'),UL.quarterOrder('2028+')>UL.quarterOrder('Q4/2027'),UL.quarterOrder('')>UL.quarterOrder('2028+')],[true,true,true]);
   const it=[{nr:1,titel:'Wand',status:'offen',ein:'ja',wann:'Q1/2027',kosten:6000},{nr:2,titel:'Boden',status:'läuft',ein:'ja',wann:'Q4/2026',kosten:4000},{nr:3,titel:'Ofen',status:'offen',ein:'später',wann:'Q1/2027',kosten:100},
     {nr:4,titel:'Alt',status:'entfällt',ein:'ja',wann:'Q4/2026',kosten:9},{nr:5,titel:'Nein',status:'offen',ein:'nein',wann:'Q4/2026'},{nr:6,titel:'Fertig',status:'erledigt',ein:'ja',wann:'Q4/2026',kosten:1}];
   const m=UL.kpModel(it,{filt:'ja'}); eq(m.groups.map(g=>g.wann),['Q4/2026','Q1/2027']); eq(m.count,2); eq(m.sum,10000); eq(m.fertig.map(x=>x.nr),[4,5,6]);
   eq(UL.kpModel(it,{filt:'offen'}).groups[1].items.map(x=>x.nr),[1,3]); eq(UL.kpModel(it,{filt:'spaeter'}).count,1); eq(UL.kpModel(it,{filt:'alle',q:'ofen'}).count,1); eq(UL.kpModel(it,{filt:'alle',q:'2'}).count,1);
-  const T=UL.fromYMD(2026,11,4); const rows=[{r:1,was:'ESt 2023',monat:UL.fromYMD(2027,0,1),betrag:-8800,block:'Scheidung Mio'},{r:2,was:'StB',monat:UL.fromYMD(2026,11,1),betrag:-1100,block:'Scheidung Mio'},{r:3,was:'Heizöl',monat:T,betrag:-2783,block:''}];
-  const b=UL.blockModel(rows,T); eq([b.summe,b.geblockt,b.bezahlt,b.offen],[9900,9900,0,9900]); eq(b.items.map(x=>x.was),['StB','ESt 2023']); eq(b.items[0].faellig,true); eq(UL.blockModel([],T).geblockt,0);
+  const T=UL.fromYMD(2026,11,4); const rows=[{r:1,was:'Posten B',monat:UL.fromYMD(2027,0,1),betrag:-800,block:'Block X'},{r:2,was:'Posten A',monat:UL.fromYMD(2026,11,1),betrag:-100,block:'Block X'},{r:3,was:'Anderes',monat:T,betrag:-50,block:''}];
+  const b=UL.blockModel(rows,T); eq([b.summe,b.geblockt,b.bezahlt,b.offen],[900,900,0,900]); eq(b.items.map(x=>x.was),['Posten A','Posten B']); eq(b.name,'Block X'); eq(b.items[0].faellig,true); eq(UL.blockModel([],T).geblockt,0);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const s of ['function kpPlan','function kpBlock','function seiteHTML','data-act="kein"',"geblockt:()=>",'function blockDlg']) if(!h.includes(s)) throw new Error('fehlt: '+s); });
-t('Scheidungskosten Mio zentral: Posten, bezahlt, Reserve, freie Zeile (1.11.0)',()=>{
-  const T=UL.fromYMD(2026,11,4); eq(UL.BLOCK_NAME,'Scheidung Mio'); if(!UL.BLOCK_ART.includes('Reserve')) throw new Error('Art Reserve fehlt');
-  const rows=[{r:5,was:'Gutachter',monat:UL.fromYMD(2027,1,1),betrag:-5000,block:'Scheidung Mio',art:'Gutachter'},{r:6,was:'StB',monat:UL.fromYMD(2026,11,1),betrag:-1100,block:'Scheidung Mio',bezahlt:UL.fromYMD(2026,11,3)},
-    {r:7,was:'Reserve',betrag:0,block:'Scheidung Mio',art:'Reserve'},{r:8,was:'Miete',monat:UL.fromYMD(2027,3,1),betrag:-3000,block:'Scheidung Mio'},{r:9,was:'Fremd',monat:T,betrag:-99,block:'Anderes'}];
-  const b=UL.blockModel(rows,T); eq([b.summe,b.bezahlt,b.offen,b.geblockt],[9100,1100,8000,9100]); eq(b.items.map(x=>x.was),['StB','Gutachter','Miete','Reserve']);
-  eq([b.items[0].paid,b.items[0].faellig],[true,false]); eq(b.next.was,'Gutachter');
+t('Geblockte Kosten zentral: Posten, bezahlt, Reserve, freie Zeile (1.11.0)',()=>{
+  const T=UL.fromYMD(2026,11,4); eq(UL.blockName([]),'Geblockt'); eq(UL.blockName([{block:''},{block:' Block Y '}]),'Block Y'); if(!UL.BLOCK_ART.includes('Reserve')) throw new Error('Art Reserve fehlt');
+  const rows=[{r:5,was:'Posten B',monat:UL.fromYMD(2027,1,1),betrag:-500,block:'Block Y',art:'Gutachter'},{r:6,was:'Posten A',monat:UL.fromYMD(2026,11,1),betrag:-100,block:'Block Y',bezahlt:UL.fromYMD(2026,11,3)},
+    {r:7,was:'Reserve',betrag:0,block:'Block Y',art:'Reserve'},{r:8,was:'Posten C',monat:UL.fromYMD(2027,3,1),betrag:-300,block:'Block Y'},{r:9,was:'Fremd',monat:T,betrag:-99,block:'Anderes'}];
+  const b=UL.blockModel(rows,T); eq([b.summe,b.bezahlt,b.offen,b.geblockt],[900,100,800,900]); eq(b.items.map(x=>x.was),['Posten A','Posten B','Posten C','Reserve']);
+  eq([b.items[0].paid,b.items[0].faellig],[true,false]); eq(b.next.was,'Posten B');
   eq(UL.ezFreeRow([['Was'],['a',1,2],[null,null,null],['b']],0),2); eq(UL.ezFreeRow([['Was'],['a',1,2]],0,3),2); eq(UL.ezFreeRow([['Was'],['a'],['b']],0,2),-1);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const s of ['function blockDlg','data-act="bpost"','bearbeiten unter Renovierung → Geblockt','U.ezFreeRow(']) if(!h.includes(s)) throw new Error('fehlt: '+s); });
-t('Kreditphasen im Geld-Überblick (1.9.3)',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); const js=h.match(/<script>([\s\S]*?)<\/script>/)[1]; try{ new Function(js); }catch(e){ throw new Error('index.html-Skript: '+e.message); } if(!/function kreditPhasen\(compact\)/.test(h)) throw new Error('kreditPhasen fehlt'); if(!h.includes('Kreditraten Gahlendorf – Hochlauf')) throw new Error('Überblick ohne Hochlauf'); if(!/h\+=`<h2>Kreditphasen Gahlendorf<\/h2>\$\{kreditPhasen\(\)\}`/.test(h)) throw new Error('Kredite-Seite nutzt kreditPhasen nicht'); });
+t('Geld-Überblick „Drei Fragen“: Achse, Minusmonate, Kopfsatz, nächste Zahlungen (1.12.0)',()=>{
+  eq(UL.NOTGROSCHEN,10000); eq(UL.niceScale(5000,110000),{lo:0,hi:125000,step:25000}); eq(UL.niceScale(-300,5400,6),{lo:-1000,hi:6000,step:1000}); eq(UL.niceScale(0,0).hi>0,true);
+  const m=i=>UL.fromYMD(2027,i,1); const st=UL.restStats([{m:m(0),rest:100},{m:m(1),rest:-50},{m:m(2),rest:-250},{m:m(3),rest:300}]); eq([st.count,st.first,st.min,st.sum12],[2,m(1),-250,100]);
+  const f=v=>String(Math.round(v)), mo=x=>'M'+x;
+  const ok=UL.geldHeadline({minG:20000,minGm:1,minA:30000,minAm:2,negA:{count:0},negG:{count:0},puffer:15000},f,mo); eq([ok.level,ok.points.length],['ok',0]);
+  const w=UL.geldHeadline({minG:4000,minGm:7,minA:30000,minAm:7,negA:{count:3,first:8,min:-100},negG:{count:0},puffer:2000},f,mo); eq(w.level,'warn'); eq(w.points.length,3); if(!/gemeinsam unter Notgroschen/.test(w.points[0])) throw new Error(w.points[0]);
+  eq(UL.geldHeadline({minG:-10,minGm:1,puffer:20000},f,mo).level,'bad'); eq(UL.geldHeadline({puffer:-1},f,mo).level,'bad');
+  eq(UL.geldNext([{date:5,title:'b'},{date:3,title:'a'},{date:99,title:'x'},{date:1,title:'alt'},{title:'ohne'}],2,10).map(x=>x.title),['a','b']);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function restBars','function kontoChart','function gmonDlg','data-act="gsel"','U.geldHeadline(']) if(!h.includes(x)) throw new Error('fehlt: '+x);
+  if(/<h2>Alles zu Geld<\/h2>/.test(h)) throw new Error('doppelte Kacheln noch da'); });
+t('Kreditphasen im Geld-Überblick (1.9.3)',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); const js=h.match(/<script>([\s\S]*?)<\/script>/)[1]; try{ new Function(js); }catch(e){ throw new Error('index.html-Skript: '+e.message); } if(!/function kreditPhasen\(compact\)/.test(h)) throw new Error('kreditPhasen fehlt'); if(!h.includes('function kreditKurz')) throw new Error('Überblick ohne Kreditrate (seit 1.12.0 kompakt)'); if(!/h\+=`<h2>Kreditphasen Gahlendorf<\/h2>\$\{kreditPhasen\(\)\}`/.test(h)) throw new Error('Kredite-Seite nutzt kreditPhasen nicht'); });
 t('Kontoblatt: Monate, Plan, Gruppen',()=>{ const c=(c,t)=>({c,t:String(t),v:t,num:typeof t==='number'});
   const m=UL.kontoModel([{r:0,cells:[c(0,'Konto – Test')]},{r:4,cells:[c(0,'Kategorie'),c(1,'Plan / Monat'),c(2,'Jan 26'),c(3,'Feb 26'),c(4,'Nov 26*'),c(5,'Ø Mai–Okt'),c(6,'Ampel')]},{r:5,cells:[c(0,'Einnahmen')]},{r:6,cells:[c(0,'Einnahme A'),c(1,100),c(2,90),c(3,110)]},{r:7,cells:[c(0,'Feste Ausgaben')]},{r:8,cells:[c(0,'Ausgabe B'),c(2,-50)]},{r:9,cells:[]},{r:10,cells:[c(0,'Lesart:')]}]);
   eq(m.hdrR,4); eq(m.plan,1); eq(m.months.map(x=>x.name),['Jan 26','Feb 26','Nov 26*']); eq(m.extra.map(x=>x.name),['Ø Mai–Okt','Ampel']); eq(m.groups.map(g=>[g.name,g.items.map(x=>x.r)]),[['Einnahmen',[6]],['Feste Ausgaben',[8]]]); });

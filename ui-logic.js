@@ -298,16 +298,37 @@
     return {groups,fertig,count:act.length,sum:groups.reduce((a,g)=>a+g.sum,0)}; }
   /* Geblockte Kosten (seit 1.11.0 zentral unter Renovierung → Geblockt): je Posten eine Zeile in „Einmalzahlungen & Kredite“
      mit G = Kostenblock, H = Art, I = bezahlt am. Keine eigene Rücklage mehr: geblockt = Summe aller Posten (Unbekanntes = Posten „Reserve“). */
-  const BLOCK_NAME='Scheidung Mio', BLOCK_ART=['Anwalt','Gericht','Gutachter','Steuer','Stützzahlung','Wohnen','Reserve','Sonstiges'];
+  const BLOCK_ART=['Anwalt','Gericht','Gutachter','Steuer','Stützzahlung','Wohnen','Reserve','Sonstiges'];
   const EZ_MAX_ROW=102; // letzte Zeile (0-basiert), die der Finanzplan aus „Einmalzahlungen & Kredite“ spiegelt
-  function blockModel(rows,today,name){ name=name||BLOCK_NAME; const num=x=>typeof x==='number';
+  function blockModel(rows,today,name){ name=name||blockName(rows); const num=x=>typeof x==='number';
     const items=(rows||[]).filter(x=>String(x.block||'').trim()===name).map(x=>Object.assign({},x,{betrag:Math.abs(Number(x.betrag)||0),paid:num(x.bezahlt),faellig:!num(x.bezahlt)&&num(x.monat)&&x.monat<=today}))
       .sort((a,b)=>(num(a.monat)?a.monat:9e9)-(num(b.monat)?b.monat:9e9));
     const sum=f=>items.filter(f).reduce((a,x)=>a+x.betrag,0); const summe=sum(()=>true), bezahlt=sum(x=>x.paid);
     const next=items.find(x=>!x.paid&&x.betrag>0&&num(x.monat))||null;
     return {name,items,summe,bezahlt,offen:summe-bezahlt,geblockt:summe,next}; }
+  /* Name des Kostenblocks steht nur in den Daten (Spalte G) – nie im Code (öffentliches Repo) */
+  function blockName(rows){ const x=(rows||[]).find(y=>String(y.block||'').trim()); return x?String(x.block).trim():'Geblockt'; }
   /* erste freie Zeile im Zahlungsteil (A–C leer, keine Formel) zwischen Kopf und EZ_MAX_ROW, sonst -1 */
   function ezFreeRow(cells,hz,max){ max=max==null?EZ_MAX_ROW:max; for(let r=hz+1;r<=max;r++){ const x=cells[r]||[]; if([0,1,2].every(c=>x[c]==null||x[c]==='')) return r; } return -1; }
-  const VERSION='1.11.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,BLOCK_NAME,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Geld-Überblick „Drei Fragen“ (seit 1.12.0): reicht es diesen Monat? · reicht es bis zum Ziel? · wie steht das Projekt? */
+  const NOTGROSCHEN=10000;
+  /* Achse mit „runden“ Schritten 1/2/2,5/5 × 10^k, ca. n Teilstriche, 0 immer enthalten */
+  function niceScale(lo,hi,n){ n=n||5; lo=Math.min(0,lo); hi=Math.max(0,hi); if(hi===lo) hi=lo+1; const raw=(hi-lo)/n, p=Math.pow(10,Math.floor(Math.log10(raw)));
+    const step=[1,2,2.5,5,10].map(f=>f*p).find(x=>x>=raw); return {lo:Math.floor(lo/step)*step,hi:Math.ceil(hi/step)*step,step}; }
+  /* Monatsreste (Budget) auswerten: Minusmonate, erster Minusmonat, Summe der ersten 12 Monate */
+  function restStats(list){ const neg=(list||[]).filter(x=>x.rest<0); const s12=(list||[]).slice(0,12).reduce((a,x)=>a+x.rest,0);
+    return {neg:neg.map(x=>x.m),count:neg.length,first:neg.length?neg[0].m:null,min:neg.length?Math.min(...neg.map(x=>x.rest)):null,sum12:s12}; }
+  /* Kopfsatz mit Gesamtampel. o = {minG,minGm,minA,minAm,negA,negG,puffer,ng} – Monatswerte als Datums-Seriennummer, fmt/mon = Formatierer */
+  function geldHeadline(o,fmt,mon){ const ng=o.ng==null?NOTGROSCHEN:o.ng; const P=[]; let lvl='ok'; const up=l=>{ if(l==='bad'||(l==='warn'&&lvl==='ok')) lvl=l; };
+    for(const [k,m,lab] of [['minG','minGm','gemeinsam'],['minA','minAm','Lars (eigenes Konto)']]){ const v=o[k]; if(typeof v!=='number') continue;
+      if(v<0){ up('bad'); P.push(`Kontostand ${lab} fällt ins Minus: ${fmt(v)} (${mon(o[m])})`); } else if(v<ng){ up('warn'); P.push(`Kontostand ${lab} unter Notgroschen: tiefster Stand ${fmt(v)} (${mon(o[m])})`); } }
+    if(o.negA&&o.negA.count){ up('warn'); P.push(`Monatsrest, wenn Lars alles trägt, in ${o.negA.count} von 24 Monaten im Minus, erstmals ${mon(o.negA.first)} (bis ${fmt(o.negA.min)})`); }
+    if(o.negG&&o.negG.count){ up('warn'); P.push(`Monatsrest gemeinsam in ${o.negG.count} Monaten im Minus, erstmals ${mon(o.negG.first)}`); }
+    if(typeof o.puffer==='number'){ if(o.puffer<0){ up('bad'); P.push(`Renovierung: Lücke ${fmt(o.puffer)}`); } else if(o.puffer<ng){ up('warn'); P.push(`Renovierung: Puffer nur ${fmt(o.puffer)} (unter Notgroschen)`); } }
+    const title=lvl==='ok'?'Das Geld reicht: kein Minusmonat, Kontostand und Renovierungspuffer über dem Notgroschen.':lvl==='bad'?'Achtung: Es reicht nicht überall.':'Es reicht – aber knapp.';
+    return {level:lvl,title,points:P}; }
+  /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
+  function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
+  const VERSION='1.12.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
