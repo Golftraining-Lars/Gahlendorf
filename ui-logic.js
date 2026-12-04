@@ -114,20 +114,20 @@
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['bericht:Stand der Dinge','Stand der Dinge'],['bericht:Cockpit','Cockpit'],['suche','Suche']]},
     bauen:{label:'Bauen',home:'aufgaben',items:[['aufgaben','Aufgaben'],['eigen','Eigenleistung'],['einkauf','Einkaufsliste'],['card:Werkzeug','Werkzeug'],['blatt:Material','Material'],['bericht:Schrittfolge','Schrittfolge'],['blatt:Ablauf','Etappen'],['galerie','Fotos'],['card:Mängel','Mängel'],['blatt:Feuchtemessung','Feuchte'],['blatt:Aufmaß','Aufmaß'],['blatt:Grundrissvarianten','Grundrisse'],['blatt:Kleinmaterial','Kleinmaterial'],['blatt:Nach Etappe (automatisch)','Nach Etappe'],['blatt:Gantt kritisch','Gantt']]},
-    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['seite:Kosten','Belege'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Förderung','Förderung'],['seite:Kostenübersicht','Kostenübersicht'],['seite:Nachweis Bank','Nachweis Bank'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['card:Fristen','Fristen'],['kontakte','Kontakte'],['card:Behörden & Versorgung','Behörden & Versorger'],['card:Sicherheit & Notfall','Notfall'],['bericht:Heizung Einstellung','Heizung'],['blatt:Schlüsselliste','Schlüssel'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn'],['blatt:Smart Home','Smart Home'],['blatt:Netzwerk & Verteiler','Netzwerk']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['blatt:Aenderungsprotokoll','Protokoll'],['bericht:Arbeitsweise','Arbeitsweise'],['archiv','Archiv & alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}};
   const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
   /* Hauptpunkte je Bereich (immer sichtbar); der Rest steckt hinter „Weitere“ (seit 1.6.0) */
   const MAIN={heute:['start','bericht:Stand der Dinge','bericht:Cockpit','suche'],bauen:['aufgaben','eigen','einkauf','card:Werkzeug','blatt:Ablauf','galerie'],
-    geld:['geld','monat','jahr','kosten','seite:Kosten','konten','planung'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
+    geld:['geld','monat','jahr','kosten','konten','planung','kredite'],haus:['haus','card:Regelmäßige Wartung','card:Fristen','kontakte','card:Sicherheit & Notfall'],
     wissen:['wissen','entsch','card:Notizen','einst','pruef','log']};
   function navSplit(area,items,cur){ const M=MAIN[area]||[]; const main=items.filter(x=>M.includes(x[0])||x[0]===cur); const more=items.filter(x=>!main.includes(x)); return {main,more}; }
   function areaOf(key){ for(const a of AREA_ORDER) if(AREAS[a].home===key||AREAS[a].items.some(x=>x[0]===key)) return a;
     const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m){ const n=m[1]; if(GELD_ROUTE[n]||GELD_PAGES.includes(n)) return 'geld'; for(const a of AREA_ORDER) if(AREAS[a].items.some(x=>x[0].replace(/^(blatt|bericht|card|seite):/,'')===n)) return a; }
     return 'wissen'; }
   /* Blätter, die in keinem Bereich vorkommen → Archiv */
-  function archiveSheets(names){ const used=new Set(); AREA_ORDER.forEach(a=>AREAS[a].items.forEach(x=>{ const m=x[0].match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m) used.add(m[1]); })); Object.keys(GELD_ROUTE).forEach(n=>used.add(n)); return names.filter(n=>!used.has(n)); }
+  function archiveSheets(names){ const used=new Set(); AREA_ORDER.forEach(a=>AREAS[a].items.forEach(x=>{ const m=x[0].match(/^(?:blatt|bericht|card|seite):(.+)$/); if(m) used.add(m[1]); })); Object.keys(GELD_ROUTE).forEach(n=>used.add(n)); GELD_PAGES.forEach(n=>used.add(n)); return names.filter(n=>!used.has(n)); }
   /* Text sicher als HTML, Telefonnummern und Mails antippbar */
   function linkify(t){ const e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const re=/([\w.+-]+@[\w-]+\.[\w.-]+)|((?:\+49|0)\d[\d \/-]{4,}\d)/g; let out='',i=0,m; const s=String(t==null?'':t);
@@ -277,6 +277,32 @@
       const nonEmpty=cells.filter(x=>String(x.t).trim()!==''); if(nonEmpty.length===1&&nonEmpty[0].c===h.cells[0].c){ g={name:String(nonEmpty[0].t),items:[]}; groups.push(g); continue; }
       if(!g){ g={name:'',items:[]}; groups.push(g); } g.items.push({r:R.r,name:String((cells.find(x=>x.c===h.cells[0].c)||{}).t||'')}); }
     return {hdrR:h.r,nameC:h.cells[0].c,plan,months,extra,groups}; }
-  const VERSION='1.9.3'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  /* Renovierung (seit 1.10.0, Variante B): ein Bereich mit Plan, Angebote & Belege, Förderung & Nachweis, Geblockt & Finanzierung.
+     Die Blätter Kosten, Förderung, Kostenübersicht und Nachweis Bank stehen nicht mehr einzeln in der Geld-Leiste, sondern als Reiter in „Renovierung“. */
+  const KT=[['plan','Plan'],['belege','Belege'],['foerd','Förderung'],['block','Geblockt']];
+  const ART_RANK={'Rechnung':4,'Auftrag':3,'Angebot':2,'Schätzung':1};
+  /* bester Kostenstand je Aufgabe aus dem Blatt Kosten: Rechnung vor Auftrag vor Angebot vor Schätzung; gestrichene zählen nicht */
+  function costSource(rows){ const m={}; for(const x of rows||[]){ const k=Number(x.nr); if(x.nr==null||x.nr===''||isNaN(k)||x.gestrichen) continue;
+      const g=m[k]||(m[k]={art:null,rank:0,items:[]}); g.items.push(x); const rk=ART_RANK[x.art]||0; if(rk>g.rank){ g.rank=rk; g.art=x.art; } } return m; }
+  /* Quartal sortierbar machen: Q4/2026 < Q1/2027 < 2028+ < ohne Quartal */
+  function quarterOrder(w){ const m=String(w||'').match(/^Q(\d)\/(\d{4})$/); if(m) return Number(m[2])*10+Number(m[1]); const y=String(w||'').match(/^(\d{4})\+$/); if(y) return Number(y[1])*10+9; return 1e6; }
+  /* Kostenplan als Zeitplan: aktive Maßnahmen nach Quartal gruppiert, Erledigtes/Entfallenes/Abgewähltes getrennt.
+     filt: 'ja' (eingeplant), 'spaeter', 'offen' (ja + später), 'alle' */
+  function kpModel(items,o){ o=o||{}; const q=String(o.q||'').toLowerCase().trim(); const f=o.filt||'ja';
+    const done=x=>x.status==='erledigt'||x.status==='entfällt'||x.ein==='nein';
+    const hit=x=>!q||String(x.nr)===q||String(x.titel||'').toLowerCase().includes(q)||String(x.hinweis||'').toLowerCase().includes(q);
+    const keep=x=>f==='alle'||(f==='ja'&&x.ein==='ja')||(f==='spaeter'&&x.ein==='später')||(f==='offen'&&(x.ein==='ja'||x.ein==='später'));
+    const act=(items||[]).filter(x=>hit(x)&&!done(x)&&keep(x)); const fertig=(items||[]).filter(x=>hit(x)&&done(x));
+    const G=new Map(); for(const x of act){ const k=x.wann||'ohne Quartal'; if(!G.has(k)) G.set(k,{wann:k,items:[],sum:0}); const g=G.get(k); g.items.push(x); if(typeof x.kosten==='number') g.sum+=x.kosten; }
+    const groups=[...G.values()].sort((a,b)=>quarterOrder(a.wann)-quarterOrder(b.wann));
+    return {groups,fertig,count:act.length,sum:groups.reduce((a,g)=>a+g.sum,0)}; }
+  /* Geblockte Kosten: Zeilen aus „Einmalzahlungen & Kredite“ mit Kostenblock-Markierung + Rücklage (Kostenplan).
+     Geblockt wird der größere Wert aus Rücklage und Summe der Einzelposten (wie die Formel im Kostenplan). */
+  function blockModel(rows,ruecklage,today,name){ name=name||'Scheidung Mio';
+    const items=(rows||[]).filter(x=>String(x.block||'').trim()===name).map(x=>Object.assign({},x,{betrag:Math.abs(Number(x.betrag)||0),faellig:typeof x.monat==='number'&&x.monat<=today}))
+      .sort((a,b)=>(typeof a.monat==='number'?a.monat:9e9)-(typeof b.monat==='number'?b.monat:9e9));
+    const summe=items.reduce((a,x)=>a+x.betrag,0), faellig=items.filter(x=>x.faellig).reduce((a,x)=>a+x.betrag,0); const r=typeof ruecklage==='number'?ruecklage:0;
+    return {name,items,summe,faellig,offen:summe-faellig,ruecklage:r,geblockt:Math.max(r,summe),rest:r-summe}; }
+  const VERSION='1.10.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

@@ -208,6 +208,22 @@ t('Jahreszahlungen: Jahresplan, nächste Fälligkeit, nichts verschwindet (1.9.2
   for(let i=0;i<12;i++){ const m=F(2027,i,1), o={scen:'gemeinsam',verm:true}; const a=new Set(UL.dueInMonth(rows,m,o).map(z=>z.x.r)), b=UL.dueElsewhere(rows,m,m,o).map(z=>z.x.r); if(b.some(r=>a.has(r))||a.size+b.length!==4) throw new Error('Monat '+i+': '+[...a]+' | '+b); }
   const N=UL.dueNext(rows,F(2026,11,3),3); eq(N.map(z=>z.x.r),[2,6,2]); eq(N[0].date,F(2027,1,15));
   eq(UL.areaOf('jahr'),'geld'); const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/VIEWS\.jahr=/.test(h)||!h.includes('data-box="belse"')||!h.includes('Als Nächstes fällig')) throw new Error('Ansichten fehlen'); });
+t('Renovierung zusammengeführt: Reiter, Kostenherkunft, Zeitplan, geblockte Kosten (1.10.0)',()=>{
+  eq(UL.KT.map(x=>x[0]),['plan','belege','foerd','block']);
+  for(const k of ['seite:Kosten','seite:Förderung','seite:Kostenübersicht','seite:Nachweis Bank']) if(UL.AREAS.geld.items.some(x=>x[0]===k)) throw new Error('noch einzeln in Geld: '+k);
+  if(!UL.AREAS.geld.items.some(x=>x[0]==='kosten')) throw new Error('Renovierung fehlt'); eq(UL.archiveSheets(['Kosten','Förderung','Nachweis Bank','Kostenübersicht','Legende']),['Legende']);
+  eq(UL.areaOf('seite:Kosten'),'geld'); eq(UL.geldRoute('blatt:Kostenplan'),'kosten');
+  const cs=UL.costSource([{nr:56,art:'Schätzung',betrag:5200},{nr:56,art:'Angebot',betrag:5397},{nr:7,art:'Rechnung',betrag:10,gestrichen:true},{nr:'Kauf',art:'Rechnung'},{nr:9,art:'Auftrag'},{nr:9,art:'Angebot'}]);
+  eq(cs[56].art,'Angebot'); eq(cs[56].items.length,2); eq(cs[7],undefined); eq(cs[9].art,'Auftrag');
+  eq([UL.quarterOrder('Q1/2027')>UL.quarterOrder('Q4/2026'),UL.quarterOrder('2028+')>UL.quarterOrder('Q4/2027'),UL.quarterOrder('')>UL.quarterOrder('2028+')],[true,true,true]);
+  const it=[{nr:1,titel:'Wand',status:'offen',ein:'ja',wann:'Q1/2027',kosten:6000},{nr:2,titel:'Boden',status:'läuft',ein:'ja',wann:'Q4/2026',kosten:4000},{nr:3,titel:'Ofen',status:'offen',ein:'später',wann:'Q1/2027',kosten:100},
+    {nr:4,titel:'Alt',status:'entfällt',ein:'ja',wann:'Q4/2026',kosten:9},{nr:5,titel:'Nein',status:'offen',ein:'nein',wann:'Q4/2026'},{nr:6,titel:'Fertig',status:'erledigt',ein:'ja',wann:'Q4/2026',kosten:1}];
+  const m=UL.kpModel(it,{filt:'ja'}); eq(m.groups.map(g=>g.wann),['Q4/2026','Q1/2027']); eq(m.count,2); eq(m.sum,10000); eq(m.fertig.map(x=>x.nr),[4,5,6]);
+  eq(UL.kpModel(it,{filt:'offen'}).groups[1].items.map(x=>x.nr),[1,3]); eq(UL.kpModel(it,{filt:'spaeter'}).count,1); eq(UL.kpModel(it,{filt:'alle',q:'ofen'}).count,1); eq(UL.kpModel(it,{filt:'alle',q:'2'}).count,1);
+  const T=UL.fromYMD(2026,11,4); const rows=[{r:1,was:'ESt 2023',monat:UL.fromYMD(2027,0,1),betrag:-8800,block:'Scheidung Mio'},{r:2,was:'StB',monat:UL.fromYMD(2026,11,1),betrag:-1100,block:'Scheidung Mio'},{r:3,was:'Heizöl',monat:T,betrag:-2783,block:''}];
+  const b=UL.blockModel(rows,25000,T); eq([b.summe,b.faellig,b.offen,b.geblockt,b.rest],[9900,1100,8800,25000,15100]); eq(b.items.map(x=>x.was),['StB','ESt 2023']);
+  eq(UL.blockModel(rows,5000,T).geblockt,9900); eq(UL.blockModel([],null,T).geblockt,0);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const s of ['function kpPlan','function kpBlock','function seiteHTML','data-act="kein"',"geblockt:()=>"]) if(!h.includes(s)) throw new Error('fehlt: '+s); });
 t('Kreditphasen im Geld-Überblick (1.9.3)',()=>{ const h=fs.readFileSync(__dirname+'/index.html','utf8'); const js=h.match(/<script>([\s\S]*?)<\/script>/)[1]; try{ new Function(js); }catch(e){ throw new Error('index.html-Skript: '+e.message); } if(!/function kreditPhasen\(compact\)/.test(h)) throw new Error('kreditPhasen fehlt'); if(!h.includes('Kreditraten Gahlendorf – Hochlauf')) throw new Error('Überblick ohne Hochlauf'); if(!/h\+=`<h2>Kreditphasen Gahlendorf<\/h2>\$\{kreditPhasen\(\)\}`/.test(h)) throw new Error('Kredite-Seite nutzt kreditPhasen nicht'); });
 t('Kontoblatt: Monate, Plan, Gruppen',()=>{ const c=(c,t)=>({c,t:String(t),v:t,num:typeof t==='number'});
   const m=UL.kontoModel([{r:0,cells:[c(0,'Konto – Test')]},{r:4,cells:[c(0,'Kategorie'),c(1,'Plan / Monat'),c(2,'Jan 26'),c(3,'Feb 26'),c(4,'Nov 26*'),c(5,'Ø Mai–Okt'),c(6,'Ampel')]},{r:5,cells:[c(0,'Einnahmen')]},{r:6,cells:[c(0,'Einnahme A'),c(1,100),c(2,90),c(3,110)]},{r:7,cells:[c(0,'Feste Ausgaben')]},{r:8,cells:[c(0,'Ausgabe B'),c(2,-50)]},{r:9,cells:[]},{r:10,cells:[c(0,'Lesart:')]}]);

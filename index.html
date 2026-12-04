@@ -64,6 +64,8 @@ h2:first-child{margin-top:4px}
 .item .t{font-weight:550;overflow-wrap:anywhere}
 .item .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:12.5px;color:var(--muted);align-items:center}
 .clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kch{display:flex;gap:4px;margin-top:6px} .kch button{border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:999px;padding:3px 10px;font-size:12px;min-height:28px;cursor:pointer} .kch button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.waage{margin-bottom:10px}
 .pill{border-radius:999px;padding:1px 8px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--fg)}
 .pill.offen{background:var(--info-soft)} .pill.läuft{background:var(--accent-soft);color:var(--accent)} .pill.erledigt{background:var(--ok-soft);color:var(--ok)} .pill.entfällt{background:var(--surface2);color:var(--muted);text-decoration:line-through}
 .amp{border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600}
@@ -202,11 +204,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.9.3"></script>
-<script src="ui-logic.js?v=1.9.3"></script>
+<script src="wbcodec.js?v=1.10.0"></script>
+<script src="ui-logic.js?v=1.10.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.9.3';
+const APP_VERSION='1.10.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -512,7 +514,7 @@ const VIEWS={};
    auch wenn ein Chat oder Lars oben Zeilen einfügt. */
 function rowByLabel(n,col,label,starts){ const s=sh(n); if(!s) return -1; for(let r=0;r<s.inp.length;r++){ const v=V(n,r,col); if(v==null) continue; const t=String(v).trim(); if(starts?t.startsWith(label):t===label) return r; } return -1; }
 function byLabel(n,col,label,valCol,starts){ const r=rowByLabel(n,col,label,starts); return r<0?null:V(n,r,valCol); }
-const KPV={ verfuegbar:()=>byLabel('Kostenplan',12,'Summe verfügbar',13), netto:()=>byLabel('Kostenplan',12,'Eingeplant (ja)',13,true), puffer:()=>byLabel('Kostenplan',12,'Puffer',13,true), ampel:()=>byLabel('Kostenplan',12,'Ampel',13),
+const KPV={ verfuegbar:()=>byLabel('Kostenplan',12,'Summe verfügbar',13), netto:()=>byLabel('Kostenplan',12,'Eingeplant (ja)',13,true), puffer:()=>byLabel('Kostenplan',12,'Puffer',13,true), ampel:()=>byLabel('Kostenplan',12,'Ampel',13), geblockt:()=>byLabel('Kostenplan',12,'− Geblockte Kosten',13,true), frei:()=>byLabel('Kostenplan',12,'Frei für Renovierung',13),
   brutto:()=>{ const n='Kostenplan'; let t=0; const s=sh(n); if(!s) return null; for(let r=0;r<s.inp.length;r++){ const q=V(n,r,8); if(typeof q==='string'&&/^(Q\d\/\d{4}|\d{4}\+|ohne Quartal)$/.test(q.trim())){ const v=V(n,r,11); if(typeof v==='number') t+=v; } } return t; } };
 const FIN={ liquide:()=>byLabel('Finanzen Überblick',0,'→ liquide gesamt',1), nachKauf:()=>byLabel('Finanzen Überblick',0,'→ liquide nach Kaufabschluss',1),
   frei:()=>byLabel('Finanzen Überblick',0,'gemeinsam',1), tiefst:()=>byLabel('Finanzen Überblick',0,'Tiefster Kontostand',1) };
@@ -641,29 +643,60 @@ function newTaskDlg(){ const gl=listFor(RP,5,5)||[]; const al=listFor(RP,5,6)||[
     d.close(); const res=await doOp({op:'task',fields}); toast(res?('Aufgabe Nr. '+res.nr+' angelegt'):'Aufgabe vorgemerkt'); }; }
 /* ============================== Kosten ============================== */
 const KP='Kostenplan';
-VIEWS.kosten=()=>{ if(!sh(KP)) return '<div class="empty">Kein Kostenplan.</div>';
-  const hdr=rowByLabel(KP,0,'Nr.'); const top=rowByLabel(KP,0,'Paket'); const n=rowsOf(KP);
-  const pk=[]; for(let r=top+1;r<(hdr<0?n:hdr);r++){ const v=V(KP,r,0); if(typeof v==='number'&&v>=1&&v<=9) pk.push(r); }
-  const qs=[]; for(let r=top+1;r<(hdr<0?n:hdr);r++){ const q=V(KP,r,8); if(typeof q==='string'&&/^(Q\d\/\d{4}|\d{4}\+|ohne Quartal)$/.test(q.trim())) qs.push(r); }
-  const rows=[]; for(let r=hdr+1;r<n;r++){ const nr=V(KP,r,0); if(typeof nr==='number') rows.push(r); }
-  const f=S.filter.k||'ja'; const flt={ja:r=>V(KP,r,5)==='ja'&&V(KP,r,2)!=='entfällt',spaeter:r=>V(KP,r,5)==='später'&&V(KP,r,2)!=='entfällt',nein:r=>V(KP,r,5)==='nein'||V(KP,r,2)==='entfällt',alle:r=>true};
-  const sel=rows.filter(flt[f]||flt.ja);
-  const ver=[]; for(let r=top+1;r<(hdr<0?n:hdr);r++){ const l=V(KP,r,12); const x=V(KP,r,13); if(l&&x!=null&&x!=='') ver.push([l,r]); }
-  return `${banner()}<div class="grid2">${kpi('eingeplant brutto',KPV.brutto(),0)}${kpi('eingeplant netto (nach Förderung)',KPV.netto(),0)}${kpi('verfügbar',KPV.verfuegbar(),0)}${kpi('Puffer',KPV.puffer(),0)}</div>
-  <h2>Pakete</h2><div class="card"><div class="report">${pk.map(r=>`<div class="row"><div class="a"><b>${esc(V(KP,r,0))}</b> ${esc(V(KP,r,1))}</div><div class="b">${esc(F(KP,r,5))}<div class="small muted">von ${esc(F(KP,r,2))}</div></div></div>`).join('')}</div></div>
-  <h2>Quartale (eingeplant brutto)</h2><div class="card"><div class="report">${qs.map(r=>`<div class="row"><div class="a">${esc(V(KP,r,8))}</div><div class="b">${esc(F(KP,r,11))}</div></div>`).join('')}</div></div>
-  <h2>Verfügbar</h2><div class="card"><div class="report">${ver.map(([l,r])=>`<div class="row"><div class="a">${esc(l)}</div><div class="b">${esc(F(KP,r,13))}</div></div>`).join('')}</div></div>
-  <h2>Maßnahmen</h2><div class="seg toolbar">${[['ja','eingeplant'],['spaeter','später'],['nein','abgewählt/entfällt'],['alle','alle']].map(([k,l])=>`<button data-act="kfilt" data-k="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>
-  <div class="list">${sel.map(r=>`<div class="item" data-act="kp" data-r="${r}"><div class="nr">${esc(V(KP,r,0))}</div><div class="main"><div class="t clamp">${esc(V(KP,r,1))}</div>
-   <div class="meta"><span class="pill ${esc(V(KP,r,2))}">${esc(V(KP,r,2))}</span><span>Paket ${esc(V(KP,r,4))}</span><span>${esc(V(KP,r,6)||'')}</span><span>einplanen: ${esc(V(KP,r,5)||'–')}</span>${V(KP,r,15)?`<span class="amp überfällig">${esc(V(KP,r,15))}</span>`:''}</div></div><div class="num"><b>${esc(F(KP,r,7))}</b>${V(KP,r,8)?`<div class="small muted">− ${esc(feur(V(KP,r,8)))}</div>`:''}</div></div>`).join('')||'<div class="empty">Keine.</div>'}</div>`; };
-function kpDlg(r){ const nr=V(KP,r,0);
+/* Renovierung (seit 1.10.0, Variante B): vier Reiter – Plan, Angebote & Belege, Förderung & Nachweis, Geblockt & Finanzierung.
+   Kopf: Budget-Waage (verfügbar − geblockt = frei − eingeplant = Puffer). */
+const EZN='Einmalzahlungen & Kredite';
+function kpItems(){ const hdr=rowByLabel(KP,0,'Nr.'); const n=rowsOf(KP); const out=[]; if(hdr<0) return out;
+  for(let r=hdr+1;r<n;r++){ const nr=V(KP,r,0); if(typeof nr!=='number') continue; out.push({r,nr,titel:V(KP,r,1),status:V(KP,r,2),ein:V(KP,r,5),wann:V(KP,r,6),paket:V(KP,r,4),kosten:V(KP,r,7),zuschuss:V(KP,r,8),bezahlt:V(KP,r,11),hinweis:V(KP,r,14),abgleich:V(KP,r,15)}); } return out; }
+function kostenRows(){ const n='Kosten'; if(!sh(n)) return []; const out=[]; for(let r=1;r<rowsOf(n);r++){ const nr=V(n,r,0); if(nr==null||nr==='') continue;
+  out.push({r,nr,art:V(n,r,1),text:V(n,r,4),firma:V(n,r,5),datum:V(n,r,6),beleg:V(n,r,7),betrag:V(n,r,8),gestrichen:String(V(n,r,34)||'').trim().toLowerCase()==='gestrichen'}); } return out; }
+function ezBlockRows(){ if(!sh(EZN)) return {hdr:-1,rows:[]}; const hdr=rowByLabel(EZN,0,'Was'); if(hdr<0) return {hdr,rows:[]}; const rows=[];
+  for(let r=hdr+1;r<rowsOf(EZN);r++){ const b=V(EZN,r,6); if(b==null||b==='') continue; rows.push({r,was:V(EZN,r,0),monat:V(EZN,r,1),betrag:V(EZN,r,2),person:V(EZN,r,3),block:b}); } return {hdr,rows}; }
+function kpWaage(){ const p=KPV.puffer(), a=String(KPV.ampel()||''); const cls=a.startsWith('✔')?'ok':a.startsWith('⚠')?'warn':a?'bad':'';
+  const row=(l,v,b)=>`<div class="row"><div class="a">${b?'<b>':''}${esc(l)}${b?'</b>':''}</div><div class="b">${b?'<b>':''}${typeof v==='number'?feur(v):'–'}${b?'</b>':''}</div></div>`;
+  return `<div class="card waage"><div class="report">${row('verfügbar',KPV.verfuegbar())}${row('− geblockt (Scheidung Mio)',KPV.geblockt())}${row('= frei für Renovierung',KPV.frei(),true)}${row('− eingeplant (nach Förderung)',KPV.netto())}${row('= Puffer',p,true)}</div>${a?`<div style="margin-top:6px"><span class="chip ${cls}">${esc(a)}</span></div>`:''}</div>`; }
+const KT_ART={Rechnung:'ok',Auftrag:'ok',Angebot:'warn',Schätzung:''};
+function kpPlan(){ const f=S.filter.k||'ja'; const items=kpItems(); const src=U.costSource(kostenRows()); const m=U.kpModel(items,{q:S.filter.kq,filt:f==='nein'?'alle':f});
+  const item=x=>{ const s=src[x.nr]; return `<div class="item" data-act="kp" data-r="${x.r}"><div class="nr">${esc(x.nr)}</div><div class="main"><div class="t clamp">${esc(x.titel)}</div>
+    <div class="meta"><span class="pill ${esc(x.status||'')}">${esc(x.status||'offen')}</span>${s&&s.art?`<span class="chip ${KT_ART[s.art]||''}">${esc(s.art)}${s.items.length>1?' · '+s.items.length:''}</span>`:''}${typeof x.bezahlt==='number'&&x.bezahlt>0?`<span>bezahlt ${esc(feur(x.bezahlt))}</span>`:''}${x.abgleich?`<span class="amp überfällig">${esc(x.abgleich)}</span>`:''}</div>
+    <div class="kch" role="group" aria-label="Kosten einplanen">${['ja','später','nein'].map(v=>`<button data-act="kein" data-r="${x.r}" data-v="${v}" class="${x.ein===v?'on':''}" aria-pressed="${x.ein===v}">${v}</button>`).join('')}</div></div>
+    <div class="num"><b>${esc(typeof x.kosten==='number'?feur(x.kosten):'–')}</b>${typeof x.zuschuss==='number'&&x.zuschuss?`<div class="small muted">− ${esc(feur(x.zuschuss))}</div>`:''}</div></div>`; };
+  return `<div class="toolbar"><input type="search" id="kq" placeholder="Maßnahme oder Nr. suchen" aria-label="Maßnahmen suchen" value="${esc(S.filter.kq||'')}"></div>
+  <div class="seg toolbar" role="group">${[['ja','eingeplant'],['spaeter','später'],['offen','ja + später'],['alle','alle offenen']].map(([k,l])=>`<button data-act="kfilt" data-k="${k}" class="${f===k?'on':''}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+  <div class="small muted" style="margin:0 2px 6px">${m.count} Maßnahmen · ${esc(feur(m.sum))} brutto · „ja/später/nein“ direkt antippen, Details mit Tipp auf die Zeile</div>
+  ${m.groups.map(g=>`<h3 class="pg">${esc(g.wann)} <span class="cnt">${g.items.length}</span><span class="psum">${esc(feur(g.sum))}</span></h3><div class="list">${g.items.map(item).join('')}</div>`).join('')||'<div class="empty">Keine Maßnahmen.</div>'}
+  ${m.fertig.length?`<details class="mini" style="margin-top:14px"><summary>Erledigt, entfallen, abgewählt (${m.fertig.length})</summary><div class="list">${m.fertig.map(item).join('')}</div></details>`:''}`; }
+function kpBelege(){ return `<div class="pnote">Angebote, Aufträge, Rechnungen und Schätzungen aus dem Blatt Kosten. In „Plan“ zeigt jede Maßnahme ihren besten Stand (Rechnung vor Auftrag vor Angebot vor Schätzung).</div>
+  <div class="toolbar"><button class="btn" data-act="mehr" data-k="seite:Kostenübersicht">Kostenübersicht (Auswertung)</button></div>${seiteHTML('Kosten')}`; }
+function kpFoerd(){ const L=['Förderung','Nachweis Bank'].filter(sh); let n=S.filter.kf; if(!L.includes(n)) n=L[0]; if(!n) return '<div class="empty">Keine Blätter.</div>';
+  return `<div class="seg toolbar" role="group">${L.map(k=>`<button data-act="kfsub" data-k="${esc(k)}" class="${k===n?'on':''}" aria-pressed="${k===n}">${esc(k)}</button>`).join('')}</div>${seiteHTML(n)}`; }
+function kpBlock(){ const T=todaySerial(); const rr=rowByLabel(KP,12,'Rücklage Scheidung Mio',true); const E=ezBlockRows(); const b=U.blockModel(E.rows,rr<0?null:V(KP,rr,13),T);
+  const top=rowByLabel(KP,12,'Verfügbar für Renovierung'); const sum=rowByLabel(KP,12,'Summe verfügbar'); const src=[]; if(top>=0&&sum>top) for(let r=top+1;r<sum;r++){ if(V(KP,r,12)) src.push(r); }
+  const ed=(r,l)=>`<button class="pe" data-act="kval" data-r="${r}" data-l="${esc(l)}">${esc(feur(V(KP,r,13)))} <span aria-hidden="true">✎</span></button>`;
+  const hdr=rowByLabel(KP,0,'Paket'), nh=rowByLabel(KP,0,'Nr.'); const qs=[]; for(let r=hdr+1;r<(nh<0?rowsOf(KP):nh);r++){ const q=V(KP,r,8); if(typeof q==='string'&&/^(Q\d\/\d{4}|\d{4}\+|ohne Quartal)$/.test(q.trim())) qs.push(r); }
+  const pu=KPV.puffer();
+  return `<h2>Geblockte Kosten – Scheidung Mio</h2><div class="card"><div class="report">
+    ${rr>=0?`<div class="row"><div class="a">Rücklage laut Lars</div><div class="b">${ed(rr,'Rücklage Scheidung Mio')}</div></div>`:''}
+    ${b.items.map(x=>`<div class="row" data-act="prow" data-s="${esc(EZN)}" data-r="${x.r}" data-h="${E.hdr}" role="button" tabindex="0"><div class="a"><span class="t">${esc(x.was)}</span><div class="small muted">${typeof x.monat==='number'?esc(mlab(x.monat)):'ohne Monat'} · ${esc(x.person||'')}${x.faellig?' · <span class="chip warn">fällig</span>':''}</div></div><div class="b">${esc(feur(x.betrag))}</div></div>`).join('')}
+    <div class="row"><div class="a"><b>Summe Einzelposten</b></div><div class="b"><b>${esc(feur(b.summe))}</b></div></div>
+    <div class="row"><div class="a">${b.rest>=0?'noch nicht zugeordnet (Rücklage − Einzelposten)':'Einzelposten über der Rücklage'}</div><div class="b">${esc(feur(Math.abs(b.rest)))}</div></div>
+    <div class="row"><div class="a"><b>geblockt (größerer Wert)</b></div><div class="b"><b>${esc(feur(b.geblockt))}</b></div></div></div>
+    <div class="small muted" style="margin-top:6px">Ohne den Block läge der Puffer bei ${esc(feur(typeof pu==='number'?pu+b.geblockt:null))}. Weitere Posten aufnehmen: unter Kredite &amp; Zahlungen beim Posten „Kostenblock (geblockt)“ = <i>Scheidung Mio</i> eintragen (Tipp auf einen Posten öffnet ihn). Gezahlt wird weiter über die Liquidität – hier wird nur reserviert.</div></div>
+  <h2>Geldquellen für die Renovierung</h2><div class="card"><div class="report">${src.map(r=>`<div class="row"><div class="a">${esc(V(KP,r,12))}</div><div class="b">${isF(KP,r,13)?esc(F(KP,r,13)):ed(r,String(V(KP,r,12)))}</div></div>`).join('')}</div></div>
+  <h2>Quartale (eingeplant brutto, für die Liquidität)</h2><div class="card"><div class="report">${qs.map(r=>`<div class="row"><div class="a">${String(V(KP,r,8)).trim()==='ohne Quartal'?'Zuschüsse eingeplant (Einnahme)':esc(V(KP,r,8))}</div><div class="b">${esc(F(KP,r,11))}</div></div>`).join('')}</div></div>`; }
+VIEWS.kosten=()=>{ if(!sh(KP)) return '<div class="empty">Kein Kostenplan.</div>'; let t=S.filter.kt; if(!U.KT.some(x=>x[0]===t)) t='plan';
+  const head=`<div class="seg toolbar" role="tablist" aria-label="Renovierung">${U.KT.map(([k,l])=>`<button role="tab" data-act="ktab" data-k="${k}" class="${t===k?'on':''}" aria-selected="${t===k}">${esc(l)}</button>`).join('')}</div>`;
+  return `${banner()}${kpWaage()}${head}${t==='plan'?kpPlan():t==='belege'?kpBelege():t==='foerd'?kpFoerd():kpBlock()}`; };
+function kpDlg(r){ const nr=V(KP,r,0); const bl=kostenRows().filter(x=>Number(x.nr)===nr);
   const d=openDlg(`Kostenplan · Nr. ${nr}`,`<div class="ro">${esc(V(KP,r,1))}</div>
-   <div class="row2">${fieldFor(KP,r,2,'Status',{list:['offen','läuft','erledigt','entfällt']})}${fieldFor(KP,r,3,'erledigt am',{date:true})}</div>
-   <div class="row2">${fieldFor(KP,r,4,'Paket (1–5)',{list:['1','2','3','4','5']})}${fieldFor(KP,r,5,'Kosten einplanen?',{list:['ja','später','nein']})}</div>
-   <div class="row2">${fieldFor(KP,r,6,'Wann',{list:['Q4/2026','Q1/2027','Q2/2027','Q3/2027','Q4/2027','2028+']})}${fieldFor(KP,r,8,'Zuschuss erwartet',{num:true})}</div>
    ${fieldFor(KP,r,7,'Kosten'+(isF(KP,r,7)?' (aus Blatt Kosten)':' (fester Betrag)'),{num:true,ro:isF(KP,r,7)})}
+   <div class="row2">${fieldFor(KP,r,5,'Kosten einplanen?',{list:['ja','später','nein']})}${fieldFor(KP,r,6,'Wann',{list:['Q4/2026','Q1/2027','Q2/2027','Q3/2027','Q4/2027','2028+']})}</div>
+   <div class="row2">${fieldFor(KP,r,2,'Status',{list:['offen','läuft','erledigt','entfällt']})}${fieldFor(KP,r,3,'erledigt am',{date:true})}</div>
+   ${bl.length?`<h2 style="margin:6px 0 0">Angebote &amp; Belege (${bl.length})</h2><div class="list">${bl.map(x=>`<div class="item pc" data-act="prow" data-s="Kosten" data-r="${x.r}" data-h="0" role="button" tabindex="0"><div class="main"><div class="t clamp">${esc(x.text||'')}</div><div class="meta"><span class="chip ${KT_ART[x.art]||''}">${esc(x.art||'')}</span><span>${esc(x.firma||'')}</span><span>${esc(fdate(x.datum))}</span>${x.gestrichen?'<span class="pill">gestrichen</span>':''}</div></div><div class="num"><b>${esc(feur(x.betrag))}</b></div></div>`).join('')}</div>`:''}
+   <details class="mini"><summary>Weitere Angaben (Paket, Zuschuss, Förderung, Hinweis)</summary>
+   <div class="row2">${fieldFor(KP,r,4,'Paket (1–5)',{list:['1','2','3','4','5']})}${fieldFor(KP,r,8,'Zuschuss erwartet',{num:true})}</div>
    <div class="row2">${fieldFor(KP,r,12,'Eigen / Fremd',{list:['Eigen','Fremd','Eigen + Fremd']})}${fieldFor(KP,r,13,'Förderprogramm')}</div>
-   ${fieldFor(KP,r,14,'Hinweis',{long:true})}
+   ${fieldFor(KP,r,14,'Hinweis',{long:true})}</details>
    <div class="kv"><div class="k">nach Förderung</div><div class="v">${esc(F(KP,r,9))}</div><div class="k">eingeplant</div><div class="v">${esc(F(KP,r,10))}</div><div class="k">davon bezahlt</div><div class="v">${esc(F(KP,r,11))}</div></div>`,
    `<button class="btn" data-act="task" data-nr="${nr}">Aufgabe</button><button class="btn primary" id="sv">Speichern</button>`);
   d.querySelector('#sv').onclick=async()=>{ const sel=d.querySelector('[data-c="4"]'); if(sel&&sel.value) sel.dataset.kind='num'; const cells=collectFields(KP,r,d.querySelector('.bd')); d.close(); if(Object.keys(cells).length) await doOp({op:'sets',sheet:KP,key:nr,r,cells}); toast(Object.keys(cells).length?'Gespeichert':'Keine Änderung'); }; }
@@ -971,7 +1004,8 @@ function sectionsHTML(n,secs,opt){ opt=opt||{}; let h=''; let mi=0;
       if(sec.cols.length<=3&&items.length&&numish>=items.length*0.5&&!SEITE[n]){ h+=`<div class="small muted pcap">${esc(sec.cols.map(x=>x.name).filter(Boolean).join(' · '))}</div>`+kvCard(n,items.map(R=>({r:R.r,label:String((R.cells.find(z=>z.c===sec.cols[0].c)||{}).t||''),cells:R.cells.filter(z=>z.c!==sec.cols[0].c)}))); continue; }
       h+=listCards(n,sec,opt); } }
   return h; }
-VIEWS.seite=()=>{ const n=S.page; if(!sh(n)) return '<div class="empty">Blatt nicht gefunden.</div>'; const cfg=SEITE[n]||{}; let secs=U.sheetSections(gridOf(n));
+VIEWS.seite=()=>seiteHTML(S.page);
+function seiteHTML(n){ if(!sh(n)) return '<div class="empty">Blatt nicht gefunden.</div>'; const cfg=SEITE[n]||{}; let secs=U.sheetSections(gridOf(n));
   let tools=''; const opt={};
   if(cfg.filt||cfg.search){ const fk='pf:'+n; const fv=S.filter[fk]||(cfg.filt?cfg.filt.def:'alle'); const q=(S.pq||'').toLowerCase();
     if(cfg.filt) tools+=`<div class="seg toolbar" role="group">${cfg.filt.opts.map(o=>`<button data-act="pfilt" data-k="${esc(fk)}" data-v="${esc(o)}" class="${fv===o?'on':''}" aria-pressed="${fv===o}">${esc(o)}</button>`).join('')}</div>`;
@@ -1341,6 +1375,10 @@ document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act
   if(k==='wth'){ S.filter.wthema=a.dataset.k; S.wlim=200; render(); return; }
   if(k==='kfilt'){ S.filter.k=a.dataset.k; LS.set('filter',S.filter); render(); return; }
   if(k==='kp'){ kpDlg(Number(a.dataset.r)); return; }
+  if(k==='ktab'){ S.filter.kt=a.dataset.k; LS.set('filter',S.filter); S.pq=''; render(); return; }
+  if(k==='kfsub'){ S.filter.kf=a.dataset.k; LS.set('filter',S.filter); S.pq=''; render(); return; }
+  if(k==='kein'){ e.stopPropagation(); const r=Number(a.dataset.r), v=a.dataset.v, nr=V(KP,r,0); if(V(KP,r,5)===v) return; await doOp({op:'sets',sheet:KP,key:nr,r,cells:{5:v}}); toast('Nr. '+nr+': einplanen = '+v); return; }
+  if(k==='kval'){ valDlg(KP,Number(a.dataset.r),13,a.dataset.l); return; }
   if(k==='wsd'){ wsDlg(Number(a.dataset.r)); return; }
   if(k==='ws-for'){ $('#dlg').close(); newWSDlg(a.dataset.nr); return; }
   if(k==='ct'){ ctDlg(Number(a.dataset.r)); return; }
@@ -1362,6 +1400,7 @@ document.addEventListener('input',e=>{ const id=e.target.id; const deb=(fn)=>{ c
   if(id==='mq'){ S.mq=e.target.value; deb(()=>{ render(); const q=$('#mq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
   if(id==='gq'){ S.gridQ=e.target.value; deb(()=>{ gridAfter(); }); }
   if(id==='cardq'){ S.cq=e.target.value; deb(()=>{ render(); const q=$('#cardq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
+  if(id==='kq'){ S.filter.kq=e.target.value; deb(()=>{ render(); const q=$('#kq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
   if(id==='pq'){ S.pq=e.target.value; deb(()=>{ render(); const q=$('#pq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
   if(id==='gsuche'){ S.gq2=e.target.value; deb(()=>{ render(); const q=$('#gsuche'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } }); }
 });
