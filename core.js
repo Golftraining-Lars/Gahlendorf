@@ -4,7 +4,7 @@
    ausgeführt, im Journal gespeichert und bei einem Sync-Konflikt auf die frische
    Fassung erneut angewandt. */
 (function(root,f){ if(typeof module==='object'&&module.exports) module.exports=f(require('./engine.js'),require('./wbcodec.js')); else root.GCore=f(root.GEngine,root.WBCodec); })(typeof self!=='undefined'?self:this,function(E,C){
-  const VERSION='1.15.1';
+  const VERSION='1.16.0';
   // Schlüsselspalten: Zeilen werden über ihre ID gefunden, nicht über die Position
   const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Regelmäßige Wartung':0,'Kosten':null};
   const toHF=v=>{ if(typeof v==='string'){ if(v[0]==='=') return v; return "'"+(v[0]==="'"?v.slice(1):v); } return v===undefined?null:v; };
@@ -71,6 +71,16 @@
         case 'foto': { // Foto zu einer Aufgabe (Datei liegt im Daten-Repo unter bilder/aufgaben/)
           const L=this.wb.fotos[op.nr]||(this.wb.fotos[op.nr]=[]); if(!L.some(f=>f.path===op.path)) L.push({path:op.path,date:op.date||today(),who:op.who||'',text:op.text||''});
           this.logRow(); this._logR--; this.batch(()=>this.log('Foto zu Nr. '+op.nr+': '+op.path,op.nr,op.who)); return {n:L.length}; }
+        case 'addsheet': { // neues einfaches Blatt (seit 1.16.0): op.name, op.rows (Eingaben, Formeln mit „=“), op.cols (Spaltenbreiten)
+          if(this.idx[op.name]!=null) throw new Error('Blatt existiert schon: '+op.name); const rows=op.rows||[[op.name]]; const W=Math.max(1,...rows.map(r=>r.length));
+          const inp=rows.map(r=>{ const a=new Array(W).fill(null); r.forEach((x,i)=>{ a[i]=x===undefined?null:x; }); return a; });
+          this.wb.sheets.push({name:op.name,hidden:!!op.hidden,cols:op.cols||new Array(W).fill(140),hiddenCols:[],hiddenRows:[],merges:[],inp,val:inp.map(r=>r.map(x=>typeof x==='string'&&x[0]==='='?null:x)),fmt:{},dv:{},sty:Object.assign({},op.sty||{})});
+          this.idx[op.name]=this.wb.sheets.length-1; this.hf.addSheet(op.name); this.hf.setSheetContent(this.hf.getSheetId(op.name),inp.map(r=>r.map(toHF)));
+          this.logRow(); this._logR--; this.batch(()=>this.log('Neues Blatt: '+op.name+' ('+rows.length+' Zeilen)',null,op.who)); return {name:op.name}; }
+        case 'style': { // Zellformat (Stil-ID aus meta.styles, z. B. gelb = Eingabe) für einen Bereich setzen (seit 1.16.0)
+          const sh=this.wb.sheets[this.idx[op.sheet]]; if(!sh) throw new Error('Blatt fehlt: '+op.sheet); if(op.style!=null&&!(this.wb.styles||{})[op.style]) throw new Error('Stil unbekannt: '+op.style); let n=0;
+          for(let r=op.r0;r<=(op.r1!=null?op.r1:op.r0);r++) for(let c=op.c0;c<=(op.c1!=null?op.c1:op.c0);c++){ if(op.style==null) delete sh.sty[r+','+c]; else sh.sty[r+','+c]=op.style; n++; }
+          this.logRow(); this._logR--; this.batch(()=>this.log(op.sheet+': Format '+(op.style||'entfernt')+' für '+n+' Zellen',null,op.who)); return {n}; }
         case 'task': return this.newTask(op);
         case 'ws': return this.newWS(op);
         case 'row': { // generische neue Zeile am Ende eines Blattes (Kontakte, Einkaufsliste …)

@@ -38,6 +38,8 @@ Jede Änderung ist eine Operation. Sie wird lokal ausgeführt, im Journal gespei
 |---|---|---|
 | `set` | `sheet, key\|r, match, c, input` | eine Zelle; Protokolleintrag (außer `log:false`) |
 | `sets` | `sheet, key\|r, match, cells:{Spalte:Wert}` | mehrere Zellen einer Zeile in einem Rechengang, ein Protokolleintrag |
+| `addsheet` | `{op:'addsheet',name,rows,cols?,sty?}` – neues einfaches Blatt (seit 1.16.0) |
+| `style` | `{op:'style',sheet,r0,r1?,c0,c1?,style}` – Zellformat aus meta.styles setzen, z. B. gelb = Eingabe (seit 1.16.0) |
 | `task` | `fields:{B:…, D:…, F:…, Z:Datum …}` | neue Aufgabe im Renovierungsplan: letzte Aufgabenzeile mit Formeln kopieren, H N P AD Z Y W leeren, C=offen, T=beide, O=Lars, nächste freie Nr. |
 | `ws` | `fields:{inhalt, nr, thema, typ, quelle, status, aufgabe}` | neuer Wissensspeicher-Eintrag mit nächster W-Nummer und heutigem Datum |
 | `row` | `sheet, col, fields:{Spalte:Wert}, copyFormulas` | neue Zeile am Blattende (z. B. Kontakte) |
@@ -84,6 +86,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.16.0
+- 05.12.2026: **Balkenprüfung.** Neue Ops `addsheet` und `style` (core.js; `style` setzt z. B. gelb = Eingabefeld; legt ein einfaches Blatt mit Eingaben/Formeln an, Abweisung bei vorhandenem Namen, erscheint in `meta.order`). Karten-Ansicht „Balkenprüfung“ (Bauen, erreichbar über Baustelle → „Balkenprüfung n von m geprüft · Handlungsbedarf“): je Balken Raum, Holzart, Maße, Feuchte, Ahle/Klopfen, Bohrprobe, Insekten, Risse/Kerben, Durchbiegung, Auflager, Bewertung (offen/ok/beobachten/verstärken/tauschen/Fachmann), geprüft am, Bemerkung, Aufgabe; „+ Balken“; Antippen öffnet ein Formular mit allen Feldern (`itemDlg`).
+
 ## 1.15.1
 - 04.12.2026: **Fehler behoben: Heute/Bauen führten nach Wissen.** Die untere Leiste öffnete die zuletzt besuchte Ansicht eines Bereichs. Aus früheren Versionen gespeicherte Ziele (z. B. „bericht:Stand der Dinge“, „bericht:Cockpit“, Tabellen-Blätter unter Bauen) gehören seit 1.13/1.15 zu keinem Bereich mehr und landeten daher in Wissen. `U.areaTarget` nimmt das gespeicherte Ziel nur noch, wenn es weiter zum angetippten Bereich gehört, sonst die Startseite des Bereichs.
 
