@@ -211,11 +211,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.19.0"></script>
-<script src="ui-logic.js?v=1.19.0"></script>
+<script src="wbcodec.js?v=1.20.0"></script>
+<script src="ui-logic.js?v=1.20.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.19.0';
+const APP_VERSION='1.20.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1042,11 +1042,12 @@ function kreditKurz(){ const n=EZ; if(!sh(n)) return null; const ph=rowByLabel(n
   if(!P.length) return null; let i=0; P.forEach((p,k)=>{ if(p.ab<=T) i=k; }); return {cur:P[i],next:P[i+1]||null,end:P[P.length-1]}; }
 const GCOL={lars:'var(--warn)',mio:'#a46fc0',gemeinsam:'var(--accent)'};
 /* Geld-Überblick (seit 1.18.0): Sicht = Lars | Mio | Gemeinsam (seit 1.19.0 mit 50 % der gemeinsamen Posten). Monatsrest geglättet (Balken), Kontostand mit Fälligkeiten + Einmalzahlungen der Sicht */
+function mioStart(){ const v=byLabel('Finanzen Überblick',0,'Girokonto Postbank Mio',1); return typeof v==='number'?v:null; }
 function larsStart(m0){ const F=fpRows(m0,1)[0]; return F&&typeof F.a.konto==='number'&&typeof F.a.saldo==='number'?F.a.konto-F.a.saldo:null; }
 function geldData(m0,sight){ const rows=budgetRows(), cm=creditMap(), ez=ezMoves(), f=S.filter; const months=Array.from({length:24},(_,i)=>U.addMonths(m0,i));
   const o=(m,due)=>U.budgetMonth(rows,m,{scen:U.budgetScen(sight),verm:!!f.bv,std:f.bstd||40,due,credit:U.creditFor(cm,m)}).rest;
-  const L=months.map(m=>({m,v:o(m,false)})); const real=sight!=='mio'; const st=real?larsStart(m0):0;
-  return {L,K:U.kontoSeries(months,months.map(m=>o(m,true)),ez,sight,st==null?0:st),real:real&&st!=null}; }
+  const L=months.map(m=>({m,v:o(m,false)})); const ls=larsStart(m0), ms=mioStart(); const st=sight==='lars'?ls:sight==='mio'?ms:(ls==null?null:ls+(ms||0));
+  return {L,K:U.kontoSeries(months,months.map(m=>o(m,true)),ez,sight,st==null?0:st),real:st!=null,start:st,ng:sight!=='mio'}; }
 function restBars(L,sight){ const W=400,H=230,Lm=44,R=6,T=10,B=26; const all=L.map(x=>x.v);
   const sc=U.niceScale(Math.min(0,...all),Math.max(0,...all),6); const Y=v=>T+(H-T-B)*(1-(v-sc.lo)/((sc.hi-sc.lo)||1)); const cw=(W-Lm-R)/L.length;
   let g=''; for(let v=sc.lo;v<=sc.hi+1e-9;v+=sc.step) g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v)<1e-9?1.8:1}"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${nf(0).format(v)}</text>`;
@@ -1062,7 +1063,7 @@ function kontoChart(K,sight,ev,real){ const W=400,H=250,Lm=44,R=8,T=14,B=34; if(
   K.forEach((x,i)=>{ if(i%3===0){ const d=dateOf(x.m); g+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="var(--muted)">${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}</text>`; } });
   (ev||[]).forEach(e=>{ g+=`<g><circle cx="${X(e.i)}" cy="${H-B+2}" r="8" fill="var(--surface2)" stroke="var(--line)"/><text x="${X(e.i)}" y="${H-B+6}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--fg)">${e.n}</text></g>`; });
   g+=`<polyline fill="none" stroke="${GCOL[sight]}" stroke-width="2.6" stroke-linejoin="round" points="${K.map((x,i)=>X(i)+','+Y(x.konto)).join(' ')}"/>`;
-  let mi=0; K.forEach((x,i)=>{ if(x.konto<K[mi].konto) mi=i; }); const mv=K[mi].konto; const low=real?mv<U.NOTGROSCHEN:mv<0;
+  let mi=0; K.forEach((x,i)=>{ if(x.konto<K[mi].konto) mi=i; }); const mv=K[mi].konto; const low=real?mv<U.NOTGROSCHEN:mv<0; // real = mit Notgroschen-Linie
   g+=`<circle cx="${X(mi)}" cy="${Y(mv)}" r="4.5" fill="${low?'var(--bad)':GCOL[sight]}"/><text x="${Math.min(W-R-24,Math.max(Lm+24,X(mi)))}" y="${Y(mv)+17}" text-anchor="middle" font-size="10" font-weight="650" fill="${GCOL[sight]}">${nf(0).format(Math.round(mv/100)/10)} T€</text>`;
   g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(0)+4}" y="${T+10}" font-size="9.5" fill="var(--muted)">heute</text>`;
   K.forEach((x,i)=>{ const w=(W-Lm-R)/Math.max(1,K.length-1); g+=`<rect x="${X(i)-w/2}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent" data-act="gmon" data-i="${i}" style="cursor:pointer"><title>${esc(mlab(x.m))}: ${feur(Math.round(x.konto))}</title></rect>`; });
@@ -1095,7 +1096,7 @@ VIEWS.geld=()=>{ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(
   <h3 class="pg">Nächste Zahlungen &amp; Geld-Fristen (60 Tage) ${nx.length?`<span class="psum ${s60<0?'neg':''}">${esc(feur(Math.round(s60)))}</span>`:''}</h3>
   ${nx.length?`<div class="list">${nx.slice(0,S.filter.gnx?99:6).map(x=>`<div class="item" ${x.act} role="button" tabindex="0"><div class="nr">${x.monat?esc(MON[dateOf(x.date).getUTCMonth()]):esc(fdate(x.date).slice(0,6))}</div><div class="main"><div class="t clamp" style="-webkit-line-clamp:2">${esc(x.title)}</div><div class="meta"><span>${esc(x.kind)}</span>${x.frist&&x.date<T?'<span class="amp überfällig">überfällig</span>':''}</div></div>${typeof x.val==='number'?`<div class="bval ${x.val<0?'neg':''}">${esc(feur(x.val,x.val%1?2:0))}</div>`:''}</div>`).join('')}</div>${nx.length>6&&!S.filter.gnx?`<div class="toolbar" style="margin-top:6px"><button class="btn" data-act="gnext">Alle ${nx.length} anzeigen</button></div>`:''}`:'<div class="empty">Nichts in den nächsten 60 Tagen.</div>'}
   <h2>2 · Reicht es bis zum Ziel?</h2>
-  <div class="card"><div class="small" style="font-weight:650;margin-bottom:4px">${D.real?'Kontostand-Prognose':'Veränderung ab heute'}, 24 Monate – ${esc(lab)}</div><div class="small muted" style="margin-bottom:4px">${D.real?`Start: Kontostand Lars Ende ${esc(mlab(U.addMonths(m0,-1)))} laut Finanzplan (${esc(feur(Math.round(larsStart(m0))))})${sight==='gemeinsam'?', dazu Mios Einnahmen und Ausgaben':''}.`:sight!=='mio'?'Kein Startstand im Finanzplan – gezeigt wird die Veränderung ab heute.':'Für Mio gibt es keinen eigenen Kontostand – gezeigt wird, wie viel ab heute dazukommt oder abfließt.'} Monatsrest aus dem Budget (Jahreszahlungen im Fälligkeitsmonat) + Einmalzahlungen ${sight==='gemeinsam'?'aller Personen':'von '+esc(lab)+', gemeinsame zu 50 %'} (ohne „gestreckt“/Unterhalt).</div>${kontoChart(D.K,sight,big,D.real)}
+  <div class="card"><div class="small" style="font-weight:650;margin-bottom:4px">${D.real?'Kontostand-Prognose':'Veränderung ab heute'}, 24 Monate – ${esc(lab)}</div><div class="small muted" style="margin-bottom:4px">${D.real?`Start: Kontostand ${sight==='lars'?'Lars':sight==='mio'?'Mio':'Lars + Mio'} ${esc(feur(Math.round(D.start)))} (Finanzen Überblick, Stand ${typeof stand==='number'?esc(fdate(stand)):'–'}).`:'Kein Startstand eingetragen (Finanzen Überblick) – gezeigt wird die Veränderung ab heute.'} Monatsrest aus dem Budget (Jahreszahlungen im Fälligkeitsmonat) + Einmalzahlungen ${sight==='gemeinsam'?'aller Personen':'von '+esc(lab)+', gemeinsame zu 50 %'} (ohne „gestreckt“/Unterhalt).</div>${kontoChart(D.K,sight,big,D.real&&D.ng)}
    <div class="small muted" style="margin-top:4px">${mn?`Tiefster Stand: <b class="${(D.real?mn.v<U.NOTGROSCHEN:mn.v<0)?'neg':''}">${esc(feur(Math.round(mn.v)))}</b> (${esc(mlab(mn.m))})<br>`:''}Ende ${esc(mlab(D.K[D.K.length-1].m))}: <b>${esc(feur(Math.round(D.K[D.K.length-1].konto)))}</b></div>
    ${big.length?`<div class="small" style="font-weight:650;margin:10px 2px 4px">Große Einmalzahlungen (ab 5.000 €) – Nummern in der Grafik</div><div class="report">${big.map(e=>`<div class="row" data-act="gmon" data-i="${e.i}" role="button" tabindex="0"><div class="a"><b>${e.n}</b> · ${esc(mlab(e.m))}<div class="small muted clamp">${e.items.map(x=>esc(String(x.title).split(/[(–]/)[0].trim())+' '+esc(feur(Math.round(x.val)))).join(' · ')}</div></div><div class="b ${e.sum<0?'neg':''}">${esc(feur(Math.round(e.sum)))}</div></div>`).join('')}</div>`:''}</div>
   <h2>3 · Wie steht das Projekt?</h2>${kpWaage()}

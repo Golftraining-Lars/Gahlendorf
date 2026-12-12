@@ -86,6 +86,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.20.0
+- Geld-Überblick: Kontostand je Sicht mit eigenem Startstand – Lars aus dem Finanzplan (Start = „Liquidität“/Finanzen Überblick), Mio aus „Finanzen Überblick“ Zeile „Girokonto Postbank Mio“, Gemeinsam = Lars + Mio. Notgroschen-Linie nur bei Lars und Gemeinsam.
+
 ## 1.19.0
 - Kostenübersichten neu definiert (Lars’ Vorgabe 12.12.2026): **Lars** = alle Posten von Lars zu 100 % + Posten mit Person „gemeinsam“ zu 50 %; **Mio** = alle Posten von Mio zu 100 % + gemeinsame zu 50 %; **Gemeinsam** = alle Einnahmen und Kosten von Lars und Mio, gemeinsame zu 100 % (Lars + Mio = Gemeinsam). Maßgeblich ist nur die Person, nicht der Bereich (`U.shareOf`). Gilt für Monatlich, Jahreszahlungen, Geld-Überblick (Balken, Kontostand, Einmalzahlungen) – „Lars trägt alles“ entfällt.
 - Halbierte Posten tragen den Hinweis „50 % von …“; Kennzahl „davon gemeinsame Posten“. Kontostand: Lars und Gemeinsam mit Startstand Lars laut Finanzplan, Mio als Veränderung ab heute. Kalender rechnet unverändert mit 100 %.

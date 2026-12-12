@@ -330,7 +330,7 @@ t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.G
   eq(UL.kontoSeries(ms,[10,10,10],ez,'mio',0).map(x=>x.konto),[10,4870,4880]); eq(UL.kontoSeries(ms,[0,0,0],ez,'gemeinsam').map(x=>x.einm),[-1000,4700,-50]);
   if(UL.ezForSight({person:'Mio',schalter:'Unterhalt',val:1},'mio')) throw new Error('Unterhalt darf nicht zählen');
   eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars unter Notgroschen: tiefster Stand 5000 (M3)');
-  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','function geldHead(','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); });
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','function geldHead(','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); if(!h.includes("byLabel('Finanzen Überblick',0,'Girokonto Postbank Mio',1)")||!/sight==='lars'\?ls:sight==='mio'\?ms:/.test(h)) throw new Error('Startstand Mio/Gemeinsam fehlt'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
   for(const o of ops) if(!doc.includes('`'+o+'`')) throw new Error('Operation '+o+' fehlt im README'); });
