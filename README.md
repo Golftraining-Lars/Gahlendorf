@@ -86,6 +86,11 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.18.0
+- Geld-Überblick: Sichten **Lars trägt alles · Lars · Mio · Gemeinsam** (statt beide/Lars/gemeinsam). Kacheln „Rest diesen Monat“ für alle vier, Monatsrest-Balken und Kontostand für die gewählte Sicht; Schalter „Zimmervermietung einrechnen“ gilt für Balken und Kontostand.
+- Kontostand rechnet die App jetzt selbst (`U.kontoSeries`): Startstand = Kontostand Lars Ende Vormonat laut Finanzplan, dann Monatsrest aus dem Budget (Jahreszahlungen im Fälligkeitsmonat) + Einmalzahlungen der Sicht (`U.ezForSight`: Person; nur Schalter leer/„alles“). Lars trägt alles/Lars mit Startstand und Notgroschen-Linie, Mio/Gemeinsam als „Veränderung ab heute“.
+- Kopfsatz (Start und Geld) bewertet „Lars trägt alles“ (`labA`), Monatsdetail zeigt die gewählte Sicht.
+
 ## 1.17.0
 - Geld → Monatlich und Jahreszahlungen: statt „Ich trage alles“ / „Gemeinsam mit Mio“ drei Kostenübersichten **Lars · Mio · Gemeinsam**. Aufteilung überschneidungsfrei: Gemeinsam = Bereich „Haushalt gemeinsam“ oder Person „gemeinsam“ (egal wer zahlt), Lars/Mio = eigene Posten ohne Haushalt (`U.SCENES`, `U.scopeOk`, `U.sceneOf`; alte Filterwerte werden umgedeutet).
 - Neue Kennzahlen: bei Lars/Mio „Rest nach ½ Haushalt“, bei Gemeinsam „je Person bei 50/50“ und wer die Haushaltsposten heute zahlt.

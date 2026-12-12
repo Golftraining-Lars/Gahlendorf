@@ -320,6 +320,14 @@ t('Kostenübersichten Lars / Mio / Gemeinsam (1.17.0)',()=>{ const M=UL.fromYMD(
   eq([UL.sceneOf('allein'),UL.sceneOf('gemeinsam'),UL.sceneOf(undefined),UL.sceneOf('mio')],['lars','haushalt','lars','mio']); eq(UL.SCENES.map(s=>s[1]),['Lars','Mio','Gemeinsam']);
   eq(UL.dueInMonth([{r:1,bereich:'Haushalt gemeinsam',posten:'Kfz',art:'Ausgabe',person:'gemeinsam',turnus:'jährlich',betrag:396,mon:33,faellig:'16.11.'}],UL.fromYMD(2027,10,1),{scen:'lars'}).length,0);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Ich trage alles|Gemeinsam mit Mio'\]/.test(h)) throw new Error('alte Umschalter'); if((h.match(/U\.SCENES\.map/g)||[]).length<2) throw new Error('Umschalter Monat/Jahr'); });
+t('Geld-Überblick: vier Sichten und Kontostand je Sicht (1.18.0)',()=>{ eq(UL.GSIGHTS.map(x=>x[0]),['alles','lars','mio','haushalt']); eq([UL.gsightOf('beide'),UL.gsightOf('gemeinsam'),UL.gsightOf('mio')],['alles','alles','mio']); eq(UL.budgetScen('alles'),'allein'); eq(UL.budgetScen('mio'),'mio');
+  const F=UL.fromYMD, ms=[F(2027,0,1),F(2027,1,1),F(2027,2,1)];
+  const ez=[{m:F(2027,0,15),val:-1000,person:'Lars'},{m:F(2027,1,1),val:5000,person:'Mio'},{m:F(2027,1,20),val:-300,person:'gemeinsam'},{m:F(2027,2,1),val:-700,person:'Lars',schalter:'gestreckt'},{m:F(2027,2,1),val:-50,person:'Lars',schalter:'alles'},{m:F(2027,3,1),val:-9,person:'Lars'}];
+  eq(UL.kontoSeries(ms,[100,100,100],ez,'alles',1000).map(x=>[x.einm,x.konto]),[[-1000,100],[-300,-100],[-50,-50]]);
+  eq(UL.kontoSeries(ms,[10,10,10],ez,'mio',0).map(x=>x.konto),[10,5020,5030]); eq(UL.kontoSeries(ms,[0,0,0],ez,'haushalt').map(x=>x.einm),[0,-300,0]); eq(UL.kontoSeries(ms,[0,0,0],ez,'lars').map(x=>x.einm),[-1000,0,-50]);
+  if(UL.ezForSight({person:'Mio',schalter:'Unterhalt',val:1},'mio')) throw new Error('Unterhalt darf nicht zählen');
+  eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars trägt alles',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars trägt alles unter Notgroschen: tiefster Stand 5000 (M3)');
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"','U.ezForSight(x,sight)']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
   for(const o of ops) if(!doc.includes('`'+o+'`')) throw new Error('Operation '+o+' fehlt im README'); });

@@ -211,11 +211,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.17.0"></script>
-<script src="ui-logic.js?v=1.17.0"></script>
+<script src="wbcodec.js?v=1.18.0"></script>
+<script src="ui-logic.js?v=1.18.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.17.0';
+const APP_VERSION='1.18.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -526,9 +526,9 @@ const KPV={ verfuegbar:()=>byLabel('Kostenplan',12,'Summe verfügbar',13), netto
 const FIN={ liquide:()=>byLabel('Finanzen Überblick',0,'→ liquide gesamt',1), nachKauf:()=>byLabel('Finanzen Überblick',0,'→ liquide nach Kaufabschluss',1),
   frei:()=>byLabel('Finanzen Überblick',0,'gemeinsam',1), tiefst:()=>byLabel('Finanzen Überblick',0,'Tiefster Kontostand',1) };
 /* Kurzstand für die Startseite (seit 1.14.0, ersetzt Stand der Dinge/Cockpit als eigene Seiten): Geld-Ampel, Renovierungspuffer, nächste Frist */
-function geldHeadNow(){ try{ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); if(!sh(BU)) return null; const L=geldMonths(m0); const F=fpRows(m0,24);
-  const minOf=k=>{ let b=null; F.forEach(x=>{ const v=x[k].konto; if(typeof v==='number'&&(!b||v<b.v)) b={v,m:x.m}; }); return b; }; const mg=minOf('g'), ma=minOf('a');
-  return U.geldHeadline({minG:mg&&mg.v,minGm:mg&&mg.m,minA:ma&&ma.v,minAm:ma&&ma.m,negA:U.restStats(L.map(x=>({m:x.m,rest:x.a}))),negG:U.restStats(L.map(x=>({m:x.m,rest:x.g}))),puffer:KPV.puffer()},v=>feur(Math.round(v)),mlab); }catch(e){ return null; } }
+function geldHeadNow(){ try{ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); if(!sh(BU)) return null; const A=geldData(m0,'alles');
+  let mn=null; if(A.real) A.K.forEach(x=>{ if(!mn||x.konto<mn.v) mn={v:x.konto,m:x.m}; });
+  return U.geldHeadline({minA:mn&&mn.v,minAm:mn&&mn.m,labA:'Lars trägt alles',negA:U.restStats(A.L.map(x=>({m:x.m,rest:x.v}))),puffer:KPV.puffer()},v=>feur(Math.round(v)),mlab); }catch(e){ return null; } }
 function kurzstand(){ const T=todaySerial(); const h=geldHeadNow(); const pu=sh(KP)?KPV.puffer():null; let fr=null;
   if(sh('Fristen')) for(let r=1;r<rowsOf('Fristen');r++){ const d=V('Fristen',r,0); if(typeof d==='number'&&d>=T&&V('Fristen',r,1)&&V('Fristen',r,4)!=='ja'&&(!fr||d<fr.d)) fr={d,t:String(V('Fristen',r,1))}; }
   const cls=l=>l==='ok'?'ok':l==='bad'?'überfällig':'jetzt'; const ic=l=>l==='ok'?'✔':l==='bad'?'✖':'⚠';
@@ -1036,38 +1036,42 @@ function fpRows(m0,n){ const s='Finanzplan'; if(!sh(s)) return []; const h=rowBy
     out.push({m,g:{ein:g(1),aus:g(2),gahl:g(3),einm:g(4),saldo:g(5),konto:V(s,r,6)},a:{ein:g(9),aus:g(10),gahl:g(11),einm:g(12),saldo:g(13),konto:V(s,r,14)}}); if(out.length>=n) break; }
   return out; }
 function ezMoves(){ const n=EZ; if(!sh(n)) return []; const hz=rowByLabel(n,0,'Was'); if(hz<0) return []; const out=[];
-  for(let r=hz+1;r<rowsOf(n);r++){ const w=V(n,r,0), m=V(n,r,1), b=V(n,r,2); if(!w||typeof m!=='number'||typeof b!=='number'||!b) continue; out.push({r,hz,m,title:String(w),val:b,person:V(n,r,3)}); } return out; }
+  for(let r=hz+1;r<rowsOf(n);r++){ const w=V(n,r,0), m=V(n,r,1), b=V(n,r,2); if(!w||typeof m!=='number'||typeof b!=='number'||!b) continue; out.push({r,hz,m,title:String(w),val:b,person:V(n,r,3),schalter:V(n,r,4)}); } return out; }
 function kreditKurz(){ const n=EZ; if(!sh(n)) return null; const ph=rowByLabel(n,0,'Zeitraum'); if(ph<0) return null; const T=todaySerial(); const P=[];
   for(let r=ph+1;r<rowsOf(n);r++){ const l=V(n,r,0); if(!l) break; if(typeof V(n,r,1)==='number'&&typeof V(n,r,4)==='number') P.push({ab:V(n,r,1),rate:V(n,r,4)}); }
   if(!P.length) return null; let i=0; P.forEach((p,k)=>{ if(p.ab<=T) i=k; }); return {cur:P[i],next:P[i+1]||null,end:P[P.length-1]}; }
-const GCOL={g:'var(--accent)',a:'var(--warn)'};
-function geldMonths(m0){ return Array.from({length:24},(_,i)=>U.addMonths(m0,i)).map(m=>({m,a:budgetNow('allein',m).rest,g:budgetNow('gemeinsam',m).rest})); }
-function restBars(L,mode){ const W=400,H=230,Lm=44,R=6,T=10,B=26; const keys=mode==='beide'?['a','g']:[mode==='allein'?'a':'g']; const all=L.flatMap(x=>keys.map(k=>x[k]));
-  const sc=U.niceScale(Math.min(...all),Math.max(...all),6); const Y=v=>T+(H-T-B)*(1-(v-sc.lo)/((sc.hi-sc.lo)||1)); const cw=(W-Lm-R)/L.length, bw=Math.max(3,(cw-4)/keys.length);
+const GCOL={alles:'var(--warn)',lars:'var(--accent)',mio:'#a46fc0',haushalt:'#4f8fd1'};
+/* Geld-Überblick (seit 1.18.0): Sicht = Lars trägt alles | Lars | Mio | Gemeinsam. Monatsrest geglättet (Balken), Kontostand mit Fälligkeiten + Einmalzahlungen der Sicht */
+function larsStart(m0){ const F=fpRows(m0,1)[0]; return F&&typeof F.a.konto==='number'&&typeof F.a.saldo==='number'?F.a.konto-F.a.saldo:null; }
+function geldData(m0,sight){ const rows=budgetRows(), cm=creditMap(), ez=ezMoves(), f=S.filter; const months=Array.from({length:24},(_,i)=>U.addMonths(m0,i));
+  const o=(m,due)=>U.budgetMonth(rows,m,{scen:U.budgetScen(sight),verm:!!f.bv,std:f.bstd||40,due,credit:U.creditFor(cm,m)}).rest;
+  const L=months.map(m=>({m,v:o(m,false)})); const real=sight==='alles'||sight==='lars'; const st=real?larsStart(m0):0;
+  return {L,K:U.kontoSeries(months,months.map(m=>o(m,true)),ez,sight,st==null?0:st),real:real&&st!=null}; }
+function restBars(L,sight){ const W=400,H=230,Lm=44,R=6,T=10,B=26; const all=L.map(x=>x.v);
+  const sc=U.niceScale(Math.min(0,...all),Math.max(0,...all),6); const Y=v=>T+(H-T-B)*(1-(v-sc.lo)/((sc.hi-sc.lo)||1)); const cw=(W-Lm-R)/L.length;
   let g=''; for(let v=sc.lo;v<=sc.hi+1e-9;v+=sc.step) g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v)<1e-9?1.8:1}"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${nf(0).format(v)}</text>`;
-  L.forEach((x,i)=>{ keys.forEach((k,j)=>{ const v=x[k], y0=Y(0), y1=Y(v); g+=`<rect x="${Lm+i*cw+2+j*bw}" y="${Math.min(y0,y1)}" width="${bw-1}" height="${Math.max(1,Math.abs(y1-y0))}" rx="1.5" fill="${v<0?'var(--bad)':GCOL[k]}" opacity="${k==='g'&&keys.length>1?.55:1}"/>`; });
+  L.forEach((x,i)=>{ const y0=Y(0), y1=Y(x.v); g+=`<rect x="${Lm+i*cw+2}" y="${Math.min(y0,y1)}" width="${Math.max(3,cw-4)}" height="${Math.max(1,Math.abs(y1-y0))}" rx="1.5" fill="${x.v<0?'var(--bad)':GCOL[sight]}"/>`;
     if(i%3===0){ const d=dateOf(x.m); g+=`<text x="${Lm+i*cw+cw/2}" y="${H-10}" text-anchor="middle" font-size="10" fill="var(--muted)">${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}</text>`; }
-    g+=`<rect x="${Lm+i*cw}" y="${T}" width="${cw}" height="${H-T-B}" fill="transparent" data-act="gmon" data-i="${i}" style="cursor:pointer"><title>${esc(mlab(x.m))}: allein ${feur(Math.round(x.a))}, gemeinsam ${feur(Math.round(x.g))}</title></rect>`; });
+    g+=`<rect x="${Lm+i*cw}" y="${T}" width="${cw}" height="${H-T-B}" fill="transparent" data-act="gmon" data-i="${i}" style="cursor:pointer"><title>${esc(mlab(x.m))}: ${feur(Math.round(x.v))}</title></rect>`; });
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Monatsrest je Monat, 24 Monate">${g}</svg>`; }
-function kontoChart(F,mode,ev){ const W=400,H=250,Lm=44,R=8,T=14,B=34; const keys=mode==='beide'?['g','a']:[mode==='allein'?'a':'g'];
-  const val=(x,k)=>x[k].konto; const all=F.flatMap(x=>keys.map(k=>val(x,k))).filter(v=>typeof v==='number'); if(!all.length) return '';
-  const sc=U.niceScale(Math.min(...all),Math.max(...all,U.NOTGROSCHEN),5); const X=i=>Lm+(W-Lm-R)*(F.length<2?0:i/(F.length-1)), Y=v=>T+(H-T-B)*(1-(v-sc.lo)/((sc.hi-sc.lo)||1));
+function kontoChart(K,sight,ev,real){ const W=400,H=250,Lm=44,R=8,T=14,B=34; if(!K.length) return ''; const all=K.map(x=>x.konto).concat([0]); if(real) all.push(U.NOTGROSCHEN);
+  const sc=U.niceScale(Math.min(...all),Math.max(...all),5); const X=i=>Lm+(W-Lm-R)*(K.length<2?0:i/(K.length-1)), Y=v=>T+(H-T-B)*(1-(v-sc.lo)/((sc.hi-sc.lo)||1));
   let g=''; if(sc.lo<0) g+=`<rect x="${Lm}" y="${Y(0)}" width="${W-Lm-R}" height="${Y(sc.lo)-Y(0)}" fill="var(--bad-soft)"/>`;
   for(let v=sc.lo;v<=sc.hi+1e-9;v+=sc.step) g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="${Math.abs(v)<1e-9?1.8:1}"/><text x="${Lm-6}" y="${Y(v)+4}" text-anchor="end" font-size="10" fill="var(--muted)">${nf(0).format(v/1000)} T€</text>`;
-  g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(U.NOTGROSCHEN)}" y2="${Y(U.NOTGROSCHEN)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W-R-2}" y="${Y(U.NOTGROSCHEN)-4}" text-anchor="end" font-size="9.5" fill="var(--bad)">Notgroschen 10 T€</text>`;
-  F.forEach((x,i)=>{ if(i%3===0){ const d=dateOf(x.m); g+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="var(--muted)">${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}</text>`; } });
+  if(real) g+=`<line x1="${Lm}" x2="${W-R}" y1="${Y(U.NOTGROSCHEN)}" y2="${Y(U.NOTGROSCHEN)}" stroke="var(--bad)" stroke-dasharray="5 4" stroke-width="1.3"/><text x="${W-R-2}" y="${Y(U.NOTGROSCHEN)-4}" text-anchor="end" font-size="9.5" fill="var(--bad)">Notgroschen 10 T€</text>`;
+  K.forEach((x,i)=>{ if(i%3===0){ const d=dateOf(x.m); g+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="var(--muted)">${MON[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}</text>`; } });
   (ev||[]).forEach(e=>{ g+=`<g><circle cx="${X(e.i)}" cy="${H-B+2}" r="8" fill="var(--surface2)" stroke="var(--line)"/><text x="${X(e.i)}" y="${H-B+6}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--fg)">${e.n}</text></g>`; });
-  keys.forEach(k=>{ const pts=F.map((x,i)=>typeof val(x,k)==='number'?X(i)+','+Y(val(x,k)):null).filter(Boolean).join(' '); g+=`<polyline fill="none" stroke="${GCOL[k]}" stroke-width="2.6" stroke-linejoin="round" points="${pts}"/>`;
-    let mi=0; F.forEach((x,i)=>{ if(val(x,k)<val(F[mi],k)) mi=i; }); const mv=val(F[mi],k); g+=`<circle cx="${X(mi)}" cy="${Y(mv)}" r="4.5" fill="${mv<U.NOTGROSCHEN?'var(--bad)':GCOL[k]}"/><text x="${Math.min(W-R-24,Math.max(Lm+24,X(mi)))}" y="${Y(mv)+(k==='a'?-9:17)}" text-anchor="middle" font-size="10" font-weight="650" fill="${GCOL[k]}">${nf(0).format(Math.round(mv/100)/10)} T€</text>`; });
+  g+=`<polyline fill="none" stroke="${GCOL[sight]}" stroke-width="2.6" stroke-linejoin="round" points="${K.map((x,i)=>X(i)+','+Y(x.konto)).join(' ')}"/>`;
+  let mi=0; K.forEach((x,i)=>{ if(x.konto<K[mi].konto) mi=i; }); const mv=K[mi].konto; const low=real?mv<U.NOTGROSCHEN:mv<0;
+  g+=`<circle cx="${X(mi)}" cy="${Y(mv)}" r="4.5" fill="${low?'var(--bad)':GCOL[sight]}"/><text x="${Math.min(W-R-24,Math.max(Lm+24,X(mi)))}" y="${Y(mv)+17}" text-anchor="middle" font-size="10" font-weight="650" fill="${GCOL[sight]}">${nf(0).format(Math.round(mv/100)/10)} T€</text>`;
   g+=`<line x1="${X(0)}" x2="${X(0)}" y1="${T}" y2="${H-B}" stroke="var(--muted)" stroke-dasharray="2 3"/><text x="${X(0)+4}" y="${T+10}" font-size="9.5" fill="var(--muted)">heute</text>`;
-  F.forEach((x,i)=>{ const w=(W-Lm-R)/Math.max(1,F.length-1); g+=`<rect x="${X(i)-w/2}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent" data-act="gmon" data-i="${i}" style="cursor:pointer"><title>${esc(mlab(x.m))}</title></rect>`; });
+  K.forEach((x,i)=>{ const w=(W-Lm-R)/Math.max(1,K.length-1); g+=`<rect x="${X(i)-w/2}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent" data-act="gmon" data-i="${i}" style="cursor:pointer"><title>${esc(mlab(x.m))}: ${feur(Math.round(x.konto))}</title></rect>`; });
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Kontostand-Prognose 24 Monate">${g}</svg>`; }
-function geldLegend(mode,kind){ const la=kind==='konto'?'Lars (eigenes Konto)':'Lars trägt alles'; const it=(k,l)=>`<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;background:${GCOL[k]};display:inline-block"></i>${l}</span>`;
-  return `<div class="small muted" style="display:flex;gap:14px;flex-wrap:wrap;margin:2px 2px 6px">${mode!=='gemeinsam'?it('a',la):''}${mode!=='allein'?it('g','gemeinsam mit Mio'):''}<span style="display:inline-flex;align-items:center;gap:5px"><i style="width:12px;height:12px;border-radius:3px;background:var(--bad);display:inline-block"></i>Minus</span></div>`; }
-VIEWS.geld=()=>{ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const mode=['beide','allein','gemeinsam'].includes(S.filter.gs)?S.filter.gs:'beide';
-  const L=geldMonths(m0); const sA=U.restStats(L.map(x=>({m:x.m,rest:x.a}))), sG=U.restStats(L.map(x=>({m:x.m,rest:x.g}))); const F=fpRows(m0,24);
-  const minOf=k=>{ let b=null; F.forEach(x=>{ const v=x[k].konto; if(typeof v==='number'&&(!b||v<b.v)) b={v,m:x.m}; }); return b; }; const mg=minOf('g'), ma=minOf('a');
-  const head=U.geldHeadline({minG:mg&&mg.v,minGm:mg&&mg.m,minA:ma&&ma.v,minAm:ma&&ma.m,negA:sA,negG:sG,puffer:KPV.puffer()},v=>feur(Math.round(v)),mlab);
+VIEWS.geld=()=>{ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const sight=U.gsightOf(S.filter.gs); const SL=Object.fromEntries(U.GSIGHTS); const lab=SL[sight];
+  const D=geldData(m0,sight), A=sight==='alles'?D:geldData(m0,'alles'); const sA=U.restStats(D.L.map(x=>({m:x.m,rest:x.v})));
+  let mn=null; D.K.forEach(x=>{ if(!mn||x.konto<mn.v) mn={v:x.konto,m:x.m}; }); let mnA=null; if(A.real) A.K.forEach(x=>{ if(!mnA||x.konto<mnA.v) mnA={v:x.konto,m:x.m}; });
+  const head=U.geldHeadline({minA:mnA&&mnA.v,minAm:mnA&&mnA.m,labA:'Lars trägt alles',negA:U.restStats(A.L.map(x=>({m:x.m,rest:x.v}))),puffer:KPV.puffer()},v=>feur(Math.round(v)),mlab);
+  const now=U.GSIGHTS.map(([k,l])=>({k,l,v:budgetNow(U.budgetScen(k)).rest}));
   const stand=byLabel('Finanzen Überblick',0,'Stand (Eingabe):',1);
   // nächste Zahlungen & Fristen (60 Tage)
   const items=[]; if(sh(BU)) U.dueNext(budgetRows(),T).forEach(z=>items.push({date:z.date,title:z.x.posten,val:z.val,kind:'Budget',act:`data-act="bud" data-r="${z.x.r}"`}));
@@ -1076,25 +1080,24 @@ VIEWS.geld=()=>{ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(
   const nx=U.geldNext(items,m0,T+60); const s60=nx.filter(x=>typeof x.val==='number').reduce((a,x)=>a+x.val,0);
   // große Bewegungen als Marker
   const mi=x=>(dateOf(x).getUTCFullYear()-dateOf(m0).getUTCFullYear())*12+dateOf(x).getUTCMonth()-dateOf(m0).getUTCMonth();
-  const big=[]; ezMoves().filter(x=>Math.abs(x.val)>=5000&&x.m>=m0&&x.m<=U.addMonths(m0,23)).sort((a,b)=>a.m-b.m).forEach(x=>{ const i=mi(x.m); let e=big.find(y=>y.i===i); if(!e){ e={i,m:U.addMonths(m0,i),items:[],sum:0}; big.push(e); } e.items.push(x); e.sum+=x.val; }); big.forEach((e,k)=>e.n=k+1);
-  const kr=kreditKurz(); const a=L[0];
+  const big=[]; ezMoves().filter(x=>U.ezForSight(x,sight)&&Math.abs(x.val)>=5000&&x.m>=m0&&x.m<=U.addMonths(m0,23)).sort((a,b)=>a.m-b.m).forEach(x=>{ const i=mi(x.m); let e=big.find(y=>y.i===i); if(!e){ e={i,m:U.addMonths(m0,i),items:[],sum:0}; big.push(e); } e.items.push(x); e.sum+=x.val; }); big.forEach((e,k)=>e.n=k+1);
+  const kr=kreditKurz();
   const fo=(()=>{ if(!sh('Förderung')) return ''; const c={}; for(let r=1;r<rowsOf('Förderung');r++){ const p=V('Förderung',r,0), st=V('Förderung',r,1); if(!p||!st||st==='–'||st==='Status') continue; if(/^Förderzusage|^Annahmen|^KfW 458 –/.test(String(p))) break; const k=String(st).split(/[ (]/)[0]; c[k]=(c[k]||0)+1; }
     return Object.entries(c).map(([k,v])=>`<span class="chip ${k==='zugesagt'?'ok':k==='geplant'||k==='anmelden'?'warn':''}">${v} ${esc(k)}</span>`).join(' '); })();
-  const seg=`<div class="seg toolbar" role="group" aria-label="Wer trägt die Kosten">${[['beide','beide'],['allein','Lars'],['gemeinsam','gemeinsam']].map(([k,l])=>`<button data-act="gsel" data-k="${k}" class="${mode===k?'on':''}" aria-pressed="${mode===k}">${l}</button>`).join('')}</div>`;
+  const seg=`<div class="seg toolbar" role="group" aria-label="Sicht">${U.GSIGHTS.map(([k,l])=>`<button data-act="gsel" data-k="${k}" class="${sight===k?'on':''}" aria-pressed="${sight===k}">${l}</button>`).join('')}</div><div class="toolbar"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="bverm" ${S.filter.bv?'checked':''}> Zimmervermietung Gahlendorf einrechnen</label></div>`;
   return `${banner()}
   <div class="card headl ${head.level}"><div class="hl-t">${head.level==='ok'?'✔':head.level==='bad'?'✖':'⚠'} ${esc(head.title)}</div>${head.points.length?`<ul>${head.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}<div class="small muted">Kontostände Stand ${typeof stand==='number'?esc(fdate(stand)):'–'} (Finanzen Überblick) · Notgroschen ${esc(feur(U.NOTGROSCHEN))}</div></div>
   ${seg}
   <h2>1 · Reicht es diesen Monat? <span class="muted" style="font-weight:400">${esc(mlab(m0))}${(S.filter.bstd||40)!==40?' · 35 Std./Woche':''}</span></h2>
-  <div class="grid2"><div class="card kpi ${a.a<0?'bad':''}" data-act="tab" data-t="monat" role="button" tabindex="0" style="cursor:pointer"><div class="l">Rest – Lars trägt alles</div><div class="v">${feur(Math.round(a.a))}</div></div>
-   <div class="card kpi ${a.g<0?'bad':''}" data-act="tab" data-t="monat" role="button" tabindex="0" style="cursor:pointer"><div class="l">Rest – gemeinsam mit Mio</div><div class="v">${feur(Math.round(a.g))}</div></div></div>
-  <div class="card" style="margin-top:10px"><div class="small" style="font-weight:650;margin-bottom:4px">Monatsrest der nächsten 24 Monate</div>${geldLegend(mode,'rest')}${restBars(L,mode)}
-   <div class="small muted" style="margin-top:4px">${mode!=='gemeinsam'?`Lars trägt alles: ${sA.count?`<b class="neg">${sA.count} Minusmonate</b>, erstmals ${esc(mlab(sA.first))}`:'kein Minusmonat'} · nächste 12 Monate zusammen ${esc(feur(Math.round(sA.sum12)))}<br>`:''}${mode!=='allein'?`gemeinsam: ${sG.count?`<b class="neg">${sG.count} Minusmonate</b>`:'kein Minusmonat'} · nächste 12 Monate zusammen ${esc(feur(Math.round(sG.sum12)))}`:''}<br>Hohe Balken = Monate mit Sonderzahlungen. Monat antippen für Details.</div></div>
+  <div class="grid2">${now.map(x=>`<div class="card kpi ${x.v<0?'bad':''}" data-act="gsel" data-k="${x.k}" role="button" tabindex="0" style="cursor:pointer;${x.k===sight?'outline:2px solid '+GCOL[x.k]+';outline-offset:-2px':''}"><div class="l">Rest – ${esc(x.l)}</div><div class="v">${feur(Math.round(x.v))}</div></div>`).join('')}</div>
+  <div class="card" style="margin-top:10px"><div class="small" style="font-weight:650;margin-bottom:4px">Monatsrest der nächsten 24 Monate – ${esc(lab)}</div>${restBars(D.L,sight)}
+   <div class="small muted" style="margin-top:4px">${sA.count?`<b class="neg">${sA.count} Minusmonate</b>, erstmals ${esc(mlab(sA.first))}`:'kein Minusmonat'} · nächste 12 Monate zusammen <b>${esc(feur(Math.round(sA.sum12)))}</b><br>${sight==='alles'?'Lars trägt alles: deine Posten + gemeinsamer Haushalt, ohne Mios eigene Posten.':sight==='haushalt'?'Gemeinsam: nur Haushaltskosten (Bereich „Haushalt gemeinsam“) – deshalb immer im Minus; je Person die Hälfte.':'Nur Posten von '+esc(lab)+', ohne gemeinsamen Haushalt.'} Zimmervermietung ${S.filter.bv?'eingerechnet':'nicht eingerechnet'}. Hohe Balken = Monate mit Sonderzahlungen. Monat antippen für Details.</div></div>
   <h3 class="pg">Nächste Zahlungen &amp; Geld-Fristen (60 Tage) ${nx.length?`<span class="psum ${s60<0?'neg':''}">${esc(feur(Math.round(s60)))}</span>`:''}</h3>
   ${nx.length?`<div class="list">${nx.slice(0,S.filter.gnx?99:6).map(x=>`<div class="item" ${x.act} role="button" tabindex="0"><div class="nr">${x.monat?esc(MON[dateOf(x.date).getUTCMonth()]):esc(fdate(x.date).slice(0,6))}</div><div class="main"><div class="t clamp" style="-webkit-line-clamp:2">${esc(x.title)}</div><div class="meta"><span>${esc(x.kind)}</span>${x.frist&&x.date<T?'<span class="amp überfällig">überfällig</span>':''}</div></div>${typeof x.val==='number'?`<div class="bval ${x.val<0?'neg':''}">${esc(feur(x.val,x.val%1?2:0))}</div>`:''}</div>`).join('')}</div>${nx.length>6&&!S.filter.gnx?`<div class="toolbar" style="margin-top:6px"><button class="btn" data-act="gnext">Alle ${nx.length} anzeigen</button></div>`:''}`:'<div class="empty">Nichts in den nächsten 60 Tagen.</div>'}
   <h2>2 · Reicht es bis zum Ziel?</h2>
-  ${F.length?`<div class="card"><div class="small" style="font-weight:650;margin-bottom:4px">Kontostand-Prognose, 24 Monate (Finanzplan, Variante alles)</div><div class="small muted" style="margin-bottom:4px">„Lars“ = nur Lars' eigene Einnahmen und Ausgaben, „gemeinsam“ = ganzer Haushalt. Im Monatsrest oben heißt „Lars trägt alles“: Lars zahlt den Haushalt allein.</div>${geldLegend(mode,'konto')}${kontoChart(F,mode,big)}
-   <div class="small muted" style="margin-top:4px">${mode!=='gemeinsam'&&ma?`Tiefster Stand Lars (eigenes Konto): <b>${esc(feur(Math.round(ma.v)))}</b> (${esc(mlab(ma.m))})<br>`:''}${mode!=='allein'&&mg?`Tiefster Stand gemeinsam: <b>${esc(feur(Math.round(mg.v)))}</b> (${esc(mlab(mg.m))})<br>`:''}${F.length?`Ende ${esc(mlab(F[F.length-1].m))}: ${mode!=='gemeinsam'?'Lars '+esc(feur(Math.round(F[F.length-1].a.konto))):''}${mode==='beide'?' · ':''}${mode!=='allein'?'gemeinsam '+esc(feur(Math.round(F[F.length-1].g.konto))):''}`:''}</div>
-   ${big.length?`<div class="small" style="font-weight:650;margin:10px 2px 4px">Große Einmalzahlungen (ab 5.000 €) – Nummern in der Grafik</div><div class="report">${big.map(e=>`<div class="row" data-act="gmon" data-i="${e.i}" role="button" tabindex="0"><div class="a"><b>${e.n}</b> · ${esc(mlab(e.m))}<div class="small muted clamp">${e.items.map(x=>esc(String(x.title).split(/[(–]/)[0].trim())+' '+esc(feur(Math.round(x.val)))).join(' · ')}</div></div><div class="b ${e.sum<0?'neg':''}">${esc(feur(Math.round(e.sum)))}</div></div>`).join('')}</div>`:''}</div>`:'<div class="empty">Keine Monatstabelle im Finanzplan.</div>'}
+  <div class="card"><div class="small" style="font-weight:650;margin-bottom:4px">${D.real?'Kontostand-Prognose':'Veränderung ab heute'}, 24 Monate – ${esc(lab)}</div><div class="small muted" style="margin-bottom:4px">${D.real?`Start: Kontostand Lars Ende ${esc(mlab(U.addMonths(m0,-1)))} laut Finanzplan (${esc(feur(Math.round(larsStart(m0))))}).`:sight==='alles'||sight==='lars'?'Kein Startstand im Finanzplan – gezeigt wird die Veränderung ab heute.':'Für '+esc(lab)+' gibt es keinen eigenen Kontostand – gezeigt wird, wie viel ab heute dazukommt oder abfließt.'} Monatsrest aus dem Budget (Jahreszahlungen im Fälligkeitsmonat) + Einmalzahlungen mit Person ${sight==='alles'?'Lars/gemeinsam':sight==='lars'?'Lars':sight==='mio'?'Mio':'gemeinsam'} (ohne „gestreckt“/Unterhalt).</div>${kontoChart(D.K,sight,big,D.real)}
+   <div class="small muted" style="margin-top:4px">${mn?`Tiefster Stand: <b class="${(D.real?mn.v<U.NOTGROSCHEN:mn.v<0)?'neg':''}">${esc(feur(Math.round(mn.v)))}</b> (${esc(mlab(mn.m))})<br>`:''}Ende ${esc(mlab(D.K[D.K.length-1].m))}: <b>${esc(feur(Math.round(D.K[D.K.length-1].konto)))}</b></div>
+   ${big.length?`<div class="small" style="font-weight:650;margin:10px 2px 4px">Große Einmalzahlungen (ab 5.000 €) – Nummern in der Grafik</div><div class="report">${big.map(e=>`<div class="row" data-act="gmon" data-i="${e.i}" role="button" tabindex="0"><div class="a"><b>${e.n}</b> · ${esc(mlab(e.m))}<div class="small muted clamp">${e.items.map(x=>esc(String(x.title).split(/[(–]/)[0].trim())+' '+esc(feur(Math.round(x.val)))).join(' · ')}</div></div><div class="b ${e.sum<0?'neg':''}">${esc(feur(Math.round(e.sum)))}</div></div>`).join('')}</div>`:''}</div>
   <h2>3 · Wie steht das Projekt?</h2>${kpWaage()}
   <div class="card"><div class="report">
    <div class="row" data-act="mehr" data-k="kredite" role="button" tabindex="0"><div class="a">Kreditrate Gahlendorf</div><div class="b">${kr?`<b>${esc(feur(kr.cur.rate,2))}</b>${kr.next?`<div class="small muted">ab ${esc(mlab(kr.next.ab))}: ${esc(feur(kr.next.rate,2))} · Endstand ${esc(feur(kr.end.rate,2))}</div>`:''}`:'–'}</div></div>
@@ -1103,11 +1106,11 @@ VIEWS.geld=()=>{ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(
    <div class="row"><div class="a">nach Kaufabschluss<div class="small muted">nach Eigenanteil 30.000 € und Grunderwerbsteuer, vor Kreditauszahlungen</div></div><div class="b">${esc(feur(FIN.nachKauf()))}</div></div>
    <div class="row" data-act="ktabgo" data-k="foerd" role="button" tabindex="0"><div class="a">Förderung</div><div class="b">${fo||'–'}</div></div></div>
    <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="mehr" data-k="kosten">Renovierung</button><button class="btn" data-act="mehr" data-k="kredite">Kredite &amp; Zahlungen</button><button class="btn" data-act="mehr" data-k="planung">Planung</button></div></div>`; };
-function gmonDlg(i){ const T=todaySerial(); const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const m=U.addMonths(m0,i); const F=fpRows(m0,24)[i]; const ba=budgetNow('allein',m), bg=budgetNow('gemeinsam',m);
-  const mv=ezMoves().filter(x=>x.m>=m&&x.m<U.addMonths(m,1)).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).slice(0,6);
-  const row=(l,a,g)=>`<div class="row"><div class="a">${esc(l)}</div><div class="b">${typeof a==='number'?`<span class="${a<0?'neg':''}">${esc(feur(Math.round(a)))}</span>`:'–'} · ${typeof g==='number'?`<span class="${g<0?'neg':''}">${esc(feur(Math.round(g)))}</span>`:'–'}</div></div>`;
-  openDlg(esc(mlab(m)),`<div class="small muted">Budget: Lars trägt alles · gemeinsam</div><div class="report">${row('Monatsrest (Budget)',ba.rest,bg.rest)}</div>${F?`<div class="small muted" style="margin-top:8px">Finanzplan: Lars (eigenes Konto) · gemeinsam</div><div class="report">${row('Einmalzahlungen',F.a.einm,F.g.einm)+row('Saldo des Monats',F.a.saldo,F.g.saldo)+row('Kontostand Monatsende',F.a.konto,F.g.konto)}</div>`:''}
-   ${mv.length?`<h2 style="margin:10px 0 4px">Größte Einmalzahlungen</h2><div class="report">${mv.map(x=>`<div class="row"><div class="a">${esc(x.title)}</div><div class="b ${x.val<0?'neg':''}">${esc(feur(Math.round(x.val)))}</div></div>`).join('')}</div>`:''}`,
+function gmonDlg(i){ const d0=new Date(); const m0=U.fromYMD(d0.getFullYear(),d0.getMonth(),1); const m=U.addMonths(m0,i); const sight=U.gsightOf(S.filter.gs); const lab=Object.fromEntries(U.GSIGHTS)[sight]; const D=geldData(m0,sight); const x=D.K[i]||{};
+  const mv=ezMoves().filter(z=>U.ezForSight(z,sight)&&z.m>=m&&z.m<U.addMonths(m,1)).sort((a,b)=>Math.abs(b.val)-Math.abs(a.val)).slice(0,8);
+  const row=(l,v)=>`<div class="row"><div class="a">${esc(l)}</div><div class="b">${typeof v==='number'?`<span class="${v<0?'neg':''}">${esc(feur(Math.round(v)))}</span>`:'–'}</div></div>`;
+  openDlg(esc(mlab(m)+' – '+lab),`<div class="report">${row('Monatsrest geglättet (Balken)',D.L[i]&&D.L[i].v)+row('Monatsrest mit Fälligkeiten',x.rest)+row('Einmalzahlungen',x.einm)+row(D.real?'Kontostand Monatsende':'Veränderung bis Monatsende',x.konto)}</div>
+   ${mv.length?`<h2 style="margin:10px 0 4px">Einmalzahlungen</h2><div class="report">${mv.map(z=>`<div class="row"><div class="a">${esc(z.title)}</div><div class="b ${z.val<0?'neg':''}">${esc(feur(Math.round(z.val)))}</div></div>`).join('')}</div>`:''}`,
    `<button class="btn" data-act="tab" data-t="monat">Monatlich</button><button class="btn" data-act="mehr" data-k="planung">Planung</button>`); }
 VIEWS.finanzen=VIEWS.geld;
 /* ============================== Geld ohne Tabellen (seit 1.9.0) ==============================
