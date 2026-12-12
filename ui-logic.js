@@ -56,7 +56,7 @@
   function pushRecent(list,k,n){ return [k].concat((list||[]).filter(x=>x!==k)).slice(0,n||6); }
   /* Monatliche Kosten (Blatt Budget): gilt ein Posten im Monat m (Seriennummer Monatsanfang)? ab ≤ m, bis ≥ m */
   function budgetActive(x,m){ return (x.ab==null||x.ab<=m)&&(x.bis==null||m<=x.bis); }
-  /* Summen für einen Monat. o.scen: 'allein' (ohne Posten von Mio) | 'gemeinsam'; o.verm: Zimmervermietung einrechnen;
+  /* Summen für einen Monat. o.scen: 'lars' | 'mio' | 'haushalt' (seit 1.17.0) oder alt 'allein' (ohne Posten von Mio) | 'gemeinsam' (alles); o.verm: Zimmervermietung einrechnen;
      o.credit: {fb,kfw} = Kreditraten dieses Monats (statt der vollen Rate aus dem Budget). Rücklage zählt nicht als Abfluss. */
   /* Arbeitszeit (seit 1.7.0): Lars’ Gehalt im Budget gilt für 40 Std./Woche (Vertrag aufgestockt); Grundvertrag 35 Std. → linear 35/40 */
   const STD_FULL=40; const isSalary=x=>x&&x.art==='Einnahme'&&x.person==='Lars'&&(/gehalt/i.test(String(x.posten||''))||/^Sonderzahlungen Lars/.test(String(x.bereich||''))); // seit 1.8.2 auch Einzel-Sonderzahlungen
@@ -70,8 +70,17 @@
   function monthVal(x,m,o){ if(x.turnus===JE_MONAT){ const a=x.mv||[]; const v=a[toDate(m).getUTCMonth()]; return typeof v==='number'?v:0; }
     if(o&&o.due&&isPeriodic(x)){ const D=parseDue(x.faellig); if(D.length){ const mo=toDate(m).getUTCMonth()+1; return D.some(y=>y.m===mo)&&typeof x.betrag==='number'?x.betrag:0; } }
     return typeof x.mon==='number'?x.mon:0; }
+  /* Kostenübersichten (seit 1.17.0): 'lars' | 'mio' | 'haushalt' teilen das Budget überschneidungsfrei auf –
+     Haushalt = Bereich „Haushalt gemeinsam“ oder Person „gemeinsam“ (egal wer zahlt); Lars/Mio = eigene Posten ohne Haushalt.
+     Alt: 'allein' (alles außer Mio) und 'gemeinsam' (alles) für Geld-Überblick und Kalender. */
+  const SCENES=[['lars','Lars'],['mio','Mio'],['haushalt','Gemeinsam']];
+  const isHaushalt=x=>/^Haushalt gemeinsam/.test(String(x&&x.bereich||''))||(x&&x.person)==='gemeinsam';
+  function scopeOk(x,scen){ if(scen==='gemeinsam') return true; if(scen==='haushalt') return isHaushalt(x);
+    if(scen==='lars') return !isHaushalt(x)&&(x.person==='Lars'||!x.person); if(scen==='mio') return !isHaushalt(x)&&x.person==='Mio';
+    return x.person!=='Mio'; }
+  const sceneOf=v=>v==='allein'?'lars':v==='gemeinsam'?'haushalt':SCENES.some(s=>s[0]===v)?v:'lars';
   /* zählt der Posten im Szenario? (gleiche Regeln wie budgetMonth) */
-  const inScope=(x,m,o)=>!x.detail&&!(x.verm&&!o.verm)&&!(o.scen!=='gemeinsam'&&x.person==='Mio')&&budgetActive(x,m)&&!x.ruecklage;
+  const inScope=(x,m,o)=>!x.detail&&!(x.verm&&!o.verm)&&scopeOk(x,o.scen)&&budgetActive(x,m)&&!x.ruecklage;
   /* Fällige Zahlungen im Monat m: [{x,d,date,val}] nach Tag sortiert */
   function dueInMonth(rows,m,o){ o=o||{}; const t=toDate(m), mo=t.getUTCMonth()+1, y=t.getUTCFullYear(); const out=[];
     for(const x of rows){ if(!isPeriodic(x)||!inScope(x,m,o)||typeof x.betrag!=='number') continue; for(const D of parseDue(x.faellig)) if(D.m===mo){ const d=Math.min(D.d,new Date(Date.UTC(y,mo,0)).getUTCDate()); out.push({x,d,date:fromYMD(y,mo-1,d),val:x.art==='Einnahme'?x.betrag:-x.betrag}); } }
@@ -98,7 +107,7 @@
   function dueNext(rows,today,n,o){ const t=toDate(today); const m0=fromYMD(t.getUTCFullYear(),t.getUTCMonth(),1); const out=[];
     for(const p of duePlan(rows,m0,13,o)) for(const z of p.items) if(z.date>=today) out.push(z); return n?out.slice(0,n):out; }
   function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,sonder:0,periodic:0,groups:[]}; const G=new Map();
-    for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(o.scen!=='gemeinsam'&&x.person==='Mio') continue; if(!budgetActive(x,m)) continue;
+    for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(!scopeOk(x,o.scen)) continue; if(!budgetActive(x,m)) continue;
       if(isPeriodic(x)&&x.art!=='Einnahme'&&!x.ruecklage&&typeof x.mon==='number') out.periodic+=x.mon; // Rücklage für Jahreszahlungen (geglättet)
       let v=monthVal(x,m,o); if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
       const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=(o.std===35&&typeof x.b35==='number')?x.b35:v*o.std/STD_FULL; // Arbeitszeit-Schalter: Wert aus Budget Spalte N (laut Abrechnung), sonst linear
@@ -369,6 +378,6 @@
     return {level:lvl,title,points:P}; }
   /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
   function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
-  const VERSION='1.16.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.17.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,SCENES,isHaushalt,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

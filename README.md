@@ -86,6 +86,11 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.17.0
+- Geld → Monatlich und Jahreszahlungen: statt „Ich trage alles“ / „Gemeinsam mit Mio“ drei Kostenübersichten **Lars · Mio · Gemeinsam**. Aufteilung überschneidungsfrei: Gemeinsam = Bereich „Haushalt gemeinsam“ oder Person „gemeinsam“ (egal wer zahlt), Lars/Mio = eigene Posten ohne Haushalt (`U.SCENES`, `U.scopeOk`, `U.sceneOf`; alte Filterwerte werden umgedeutet).
+- Neue Kennzahlen: bei Lars/Mio „Rest nach ½ Haushalt“, bei Gemeinsam „je Person bei 50/50“ und wer die Haushaltsposten heute zahlt.
+- Geld-Überblick und Kalender rechnen unverändert (alt: „allein“ / „gemeinsam“).
+
 ## 1.16.0
 - 05.12.2026: **Balkenprüfung.** Neue Ops `addsheet` und `style` (core.js; `style` setzt z. B. gelb = Eingabefeld; legt ein einfaches Blatt mit Eingaben/Formeln an, Abweisung bei vorhandenem Namen, erscheint in `meta.order`). Karten-Ansicht „Balkenprüfung“ (Bauen, erreichbar über Baustelle → „Balkenprüfung n von m geprüft · Handlungsbedarf“): je Balken Raum, Holzart, Maße, Feuchte, Ahle/Klopfen, Bohrprobe, Insekten, Risse/Kerben, Durchbiegung, Auflager, Bewertung (offen/ok/beobachten/verstärken/tauschen/Fachmann), geprüft am, Bemerkung, Aufgabe; „+ Balken“; Antippen öffnet ein Formular mit allen Feldern (`itemDlg`).
 
