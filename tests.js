@@ -322,7 +322,19 @@ t('Kostenübersichten Lars / Mio / Gemeinsam mit 50 % der gemeinsamen Posten (1.
   const kfz=[{r:1,bereich:'Haushalt gemeinsam',posten:'Kfz',art:'Ausgabe',person:'gemeinsam',turnus:'jährlich',betrag:396,mon:33,faellig:'16.11.'}];
   eq(UL.dueInMonth(kfz,UL.fromYMD(2027,10,1),{scen:'lars'}).map(z=>[z.val,z.share]),[[-198,0.5]]); eq(UL.dueInMonth(kfz,UL.fromYMD(2027,10,1),{scen:'gemeinsam'})[0].val,-396);
   eq(UL.budgetMonth(kfz,UL.fromYMD(2027,10,1),{scen:'mio'}).periodic,16.5);
-  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Ich trage alles|Gemeinsam mit Mio'\]|Lars trägt alles/.test(h)) throw new Error('alte Umschalter'); if((h.match(/U\.SCENES\.map/g)||[]).length<2) throw new Error('Umschalter Monat/Jahr'); });
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Ich trage alles|Gemeinsam mit Mio'\]|Lars trägt alles/.test(h)) throw new Error('alte Umschalter'); if((h.match(/U\.BSCENES\.map/g)||[]).length<2) throw new Error('Umschalter Monat/Jahr'); });
+t('Monatlich: Sicht „Gemeinsam ohne Neue Bergstraße“ (1.21.0)',()=>{ const M=UL.fromYMD(2027,4,1);
+  const rows=[{r:1,bereich:'Einnahmen',posten:'Gehalt',art:'Einnahme',person:'Lars',turnus:'monatlich',betrag:3000,mon:3000},
+   {r:2,bereich:'Neue Bergstraße',posten:'Ferienvermietung',art:'Einnahme',person:'Mio',turnus:'monatlich',betrag:2000,mon:2000},
+   {r:3,bereich:'Neue Bergstraße',posten:'Darlehen',art:'Ausgabe',person:'Mio',turnus:'monatlich',betrag:500,mon:500},
+   {r:4,bereich:'Privat Mio',posten:'GEZ privat Neue Bergstraße',art:'Ausgabe',person:'Mio',turnus:'monatlich',betrag:20,mon:20},
+   {r:5,bereich:'Haushalt gemeinsam',posten:'Strom',art:'Ausgabe',person:'gemeinsam',turnus:'monatlich',betrag:100,mon:100},
+   {r:6,bereich:'Neue Bergstraße',posten:'Versicherung',art:'Ausgabe',person:'Mio',turnus:'jährlich',betrag:1200,mon:100,faellig:'01.05.'}];
+  const G=UL.budgetMonth(rows,M,{scen:'gemeinsam'}), N=UL.budgetMonth(rows,M,{scen:UL.NB_SCEN});
+  eq([N.ein,N.aus],[3000,120]); eq(G.ein-N.ein,2000); eq(G.aus-N.aus,600); // nur der Bereich zählt, nicht der Postenname
+  eq(UL.dueInMonth(rows,M,{scen:UL.NB_SCEN}).length,0); eq(UL.dueInMonth(rows,M,{scen:'gemeinsam'}).length,1);
+  eq(UL.BSCENES.map(s=>s[1]),['Lars','Mio','Gemeinsam','Gemeinsam ohne Neue Bergstraße']); eq(UL.SCENES.length,3);
+  eq([UL.sceneOf(UL.NB_SCEN),UL.gsightOf(UL.NB_SCEN)],[UL.NB_SCEN,'gemeinsam']); eq([UL.isNB({bereich:'Neue Bergstrasse 24'}),UL.isNB({bereich:'Privat Mio'})],[true,false]); });
 t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.GSIGHTS.map(x=>x[0]),['lars','mio','gemeinsam']); eq([UL.gsightOf('beide'),UL.gsightOf('alles'),UL.gsightOf('haushalt')],['lars','lars','gemeinsam']);
   const F=UL.fromYMD, ms=[F(2027,0,1),F(2027,1,1),F(2027,2,1)];
   const ez=[{m:F(2027,0,15),val:-1000,person:'Lars'},{m:F(2027,1,1),val:5000,person:'Mio'},{m:F(2027,1,20),val:-300,person:'gemeinsam'},{m:F(2027,2,1),val:-700,person:'Lars',schalter:'gestreckt'},{m:F(2027,2,1),val:-50,person:'Lars',schalter:'alles'},{m:F(2027,3,1),val:-9,person:'Lars'}];

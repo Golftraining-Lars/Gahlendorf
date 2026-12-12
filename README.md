@@ -86,6 +86,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.21.0
+- Geld → Monatlich und Jahreszahlungen: vierter Reiter **„Gemeinsam ohne Neue Bergstraße“** – wie „Gemeinsam“ (alle Posten von Lars und Mio, gemeinsame zu 100 %), aber ohne alle Budget-Posten, deren Bereich mit „Neue Bergstraße“ beginnt (Postenname zählt nicht). Geld-Überblick bleibt bei drei Sichten (`U.BSCENES` neben `U.SCENES`, `U.NB_SCEN`, `U.isNB`, `U.isAllScen`; `gsightOf` macht aus der neuen Sicht „gemeinsam“).
+
 ## 1.20.0
 - Geld-Überblick: Kontostand je Sicht mit eigenem Startstand – Lars aus dem Finanzplan (Start = „Liquidität“/Finanzen Überblick), Mio aus „Finanzen Überblick“ Zeile „Girokonto Postbank Mio“, Gemeinsam = Lars + Mio. Notgroschen-Linie nur bei Lars und Gemeinsam.
 

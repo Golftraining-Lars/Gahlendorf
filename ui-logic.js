@@ -73,10 +73,13 @@
   /* Kostenübersichten (seit 1.19.0): 'lars' | 'mio' = eigene Posten 100 % + Posten mit Person „gemeinsam“ zu 50 %;
      'gemeinsam' = alles von Lars und Mio, gemeinsame Posten 100 %. Lars + Mio = Gemeinsam. Alt: 'allein' = alles außer Mio. */
   const SCENES=[['lars','Lars'],['mio','Mio'],['gemeinsam','Gemeinsam']];
-  function shareOf(x,scen){ const p=(x&&x.person)||''; if(scen==='gemeinsam') return 1; if(scen==='allein'||scen==null) return p==='Mio'?0:1;
+  /* seit 1.21.0: Monatlich/Jahreszahlungen zusätzlich „Gemeinsam ohne Neue Bergstraße“ = wie Gemeinsam, aber ohne Posten mit Bereich „Neue Bergstraße …“ (Geld-Überblick bleibt bei SCENES) */
+  const NB_SCEN='gemeinsam-ohne-nb'; const isNB=x=>/^Neue Bergstra(ß|ss)e/i.test(String((x&&x.bereich)||'').trim());
+  const BSCENES=[...SCENES,[NB_SCEN,'Gemeinsam ohne Neue Bergstraße']]; const isAllScen=s=>s==='gemeinsam'||s===NB_SCEN;
+  function shareOf(x,scen){ const p=(x&&x.person)||''; if(scen==='gemeinsam') return 1; if(scen===NB_SCEN) return isNB(x)?0:1; if(scen==='allein'||scen==null) return p==='Mio'?0:1;
     if(p==='gemeinsam') return 0.5; if(scen==='lars') return p==='Mio'?0:1; if(scen==='mio') return p==='Mio'?1:0; return 0; }
   const scopeOk=(x,scen)=>shareOf(x,scen)>0;
-  const sceneOf=v=>v==='allein'||v==='alles'||v==='beide'?'lars':v==='haushalt'?'gemeinsam':SCENES.some(s=>s[0]===v)?v:'lars';
+  const sceneOf=v=>v==='allein'||v==='alles'||v==='beide'?'lars':v==='haushalt'?'gemeinsam':BSCENES.some(s=>s[0]===v)?v:'lars';
   /* zählt der Posten im Szenario? (gleiche Regeln wie budgetMonth) */
   const inScope=(x,m,o)=>!x.detail&&!(x.verm&&!o.verm)&&scopeOk(x,o.scen)&&budgetActive(x,m)&&!x.ruecklage;
   /* Fällige Zahlungen im Monat m: [{x,d,date,val}] nach Tag sortiert */
@@ -366,7 +369,7 @@
   function restStats(list){ const neg=(list||[]).filter(x=>x.rest<0); const s12=(list||[]).slice(0,12).reduce((a,x)=>a+x.rest,0);
     return {neg:neg.map(x=>x.m),count:neg.length,first:neg.length?neg[0].m:null,min:neg.length?Math.min(...neg.map(x=>x.rest)):null,sum12:s12}; }
   /* Geld-Überblick (seit 1.19.0): dieselben drei Sichten wie Monatlich */
-  const GSIGHTS=SCENES; const gsightOf=sceneOf; const budgetScen=s=>s;
+  const GSIGHTS=SCENES; const gsightOf=v=>{ const s=sceneOf(v); return s===NB_SCEN?'gemeinsam':s; }; const budgetScen=s=>s;
   /* Einmalzahlung zählt in der Sicht? Nur Schalter leer/„alles“ (nicht „gestreckt“, „Unterhalt“ …); Person wie im Budget */
   function ezShare(x,s){ if(x.schalter!=null&&x.schalter!==''&&x.schalter!=='alles') return 0; return shareOf({person:x.person||'Lars'},s); }
   const ezForSight=(x,s)=>ezShare(x,s)>0;
@@ -384,6 +387,6 @@
     return {level:lvl,title,points:P}; }
   /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
   function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
-  const VERSION='1.20.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.21.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,BSCENES,NB_SCEN,isNB,isAllScen,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
