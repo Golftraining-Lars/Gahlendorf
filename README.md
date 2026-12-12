@@ -86,6 +86,10 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.19.0
+- Kostenübersichten neu definiert (Lars’ Vorgabe 12.12.2026): **Lars** = alle Posten von Lars zu 100 % + Posten mit Person „gemeinsam“ zu 50 %; **Mio** = alle Posten von Mio zu 100 % + gemeinsame zu 50 %; **Gemeinsam** = alle Einnahmen und Kosten von Lars und Mio, gemeinsame zu 100 % (Lars + Mio = Gemeinsam). Maßgeblich ist nur die Person, nicht der Bereich (`U.shareOf`). Gilt für Monatlich, Jahreszahlungen, Geld-Überblick (Balken, Kontostand, Einmalzahlungen) – „Lars trägt alles“ entfällt.
+- Halbierte Posten tragen den Hinweis „50 % von …“; Kennzahl „davon gemeinsame Posten“. Kontostand: Lars und Gemeinsam mit Startstand Lars laut Finanzplan, Mio als Veränderung ab heute. Kalender rechnet unverändert mit 100 %.
+
 ## 1.18.0
 - Geld-Überblick: Sichten **Lars trägt alles · Lars · Mio · Gemeinsam** (statt beide/Lars/gemeinsam). Kacheln „Rest diesen Monat“ für alle vier, Monatsrest-Balken und Kontostand für die gewählte Sicht; Schalter „Zimmervermietung einrechnen“ gilt für Balken und Kontostand.
 - Kontostand rechnet die App jetzt selbst (`U.kontoSeries`): Startstand = Kontostand Lars Ende Vormonat laut Finanzplan, dann Monatsrest aus dem Budget (Jahreszahlungen im Fälligkeitsmonat) + Einmalzahlungen der Sicht (`U.ezForSight`: Person; nur Schalter leer/„alles“). Lars trägt alles/Lars mit Startstand und Notgroschen-Linie, Mio/Gemeinsam als „Veränderung ab heute“.

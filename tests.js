@@ -309,25 +309,28 @@ t('Schutz vor Überschreiben: ältere Eingaben ohne eigene Änderung werden erka
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!/U\.staleCheck\(S\.base\.texts,S\.texts,S\.journal\)/.test(h)) throw new Error('Prüfung im Senden fehlt');
   if(h.indexOf("await IDB.set('texts',S.texts); S.snapSeq=S.journal.length")>h.indexOf("await setTB(base.commit); setWB(WBCodec.fromTexts(S.texts)); await startEngine();")) throw new Error('Reihenfolge rebase'); });
 t('index.html lädt ui-logic.js, Service Worker hält es offline',()=>{ if(!fs.readFileSync(__dirname+'/index.html','utf8').includes('src="ui-logic.js?v=')) throw new Error('index'); if(!fs.readFileSync(__dirname+'/sw.js','utf8').includes("'ui-logic.js'")) throw new Error('sw'); });
-t('Kostenübersichten Lars / Mio / Gemeinsam (1.17.0)',()=>{ const M=UL.fromYMD(2027,1,1);
+t('Kostenübersichten Lars / Mio / Gemeinsam mit 50 % der gemeinsamen Posten (1.19.0)',()=>{ const M=UL.fromYMD(2027,1,1);
   const rows=[{bereich:'Einkommen Lars',posten:'Gehalt',art:'Einnahme',person:'Lars',mon:4000},{bereich:'Privat Lars',posten:'Handy',art:'Ausgabe',person:'Lars',mon:20},
    {bereich:'Einkommen Mio',posten:'Gehalt Mio',art:'Einnahme',person:'Mio',mon:2000},{bereich:'Privat Mio',posten:'Kita',art:'Ausgabe',person:'Mio',mon:300},
    {bereich:'Haushalt gemeinsam',posten:'Lebensmittel',art:'Ausgabe',person:'Mio',mon:800},{bereich:'Haushalt gemeinsam',posten:'Strom',art:'Ausgabe',person:'Lars',mon:100},
    {bereich:'Haushalt gemeinsam',posten:'Diesel',art:'Ausgabe',person:'gemeinsam',mon:250},{bereich:'Sonstiges',posten:'Abo',art:'Ausgabe',person:'gemeinsam',mon:10}];
-  const L=UL.budgetMonth(rows,M,{scen:'lars'}), Mi=UL.budgetMonth(rows,M,{scen:'mio'}), H=UL.budgetMonth(rows,M,{scen:'haushalt'}), A=UL.budgetMonth(rows,M,{scen:'gemeinsam'});
-  eq([L.ein,L.aus,Mi.ein,Mi.aus,H.ein,H.aus],[4000,20,2000,300,0,1160]); eq(L.aus+Mi.aus+H.aus,A.aus); eq(L.ein+Mi.ein+H.ein,A.ein); // überschneidungsfrei, nichts fehlt
-  eq(UL.budgetMonth(rows,M,{scen:'allein'}).aus,20+100+250+10); // Alt-Szenario unverändert (Geld-Überblick)
-  eq([UL.sceneOf('allein'),UL.sceneOf('gemeinsam'),UL.sceneOf(undefined),UL.sceneOf('mio')],['lars','haushalt','lars','mio']); eq(UL.SCENES.map(s=>s[1]),['Lars','Mio','Gemeinsam']);
-  eq(UL.dueInMonth([{r:1,bereich:'Haushalt gemeinsam',posten:'Kfz',art:'Ausgabe',person:'gemeinsam',turnus:'jährlich',betrag:396,mon:33,faellig:'16.11.'}],UL.fromYMD(2027,10,1),{scen:'lars'}).length,0);
-  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Ich trage alles|Gemeinsam mit Mio'\]/.test(h)) throw new Error('alte Umschalter'); if((h.match(/U\.SCENES\.map/g)||[]).length<2) throw new Error('Umschalter Monat/Jahr'); });
-t('Geld-Überblick: vier Sichten und Kontostand je Sicht (1.18.0)',()=>{ eq(UL.GSIGHTS.map(x=>x[0]),['alles','lars','mio','haushalt']); eq([UL.gsightOf('beide'),UL.gsightOf('gemeinsam'),UL.gsightOf('mio')],['alles','alles','mio']); eq(UL.budgetScen('alles'),'allein'); eq(UL.budgetScen('mio'),'mio');
+  const L=UL.budgetMonth(rows,M,{scen:'lars'}), Mi=UL.budgetMonth(rows,M,{scen:'mio'}), G=UL.budgetMonth(rows,M,{scen:'gemeinsam'});
+  eq([L.ein,L.aus,Mi.ein,Mi.aus,G.ein,G.aus],[4000,20+100+130,2000,300+800+130,6000,1480]); eq(L.aus+Mi.aus,G.aus); eq(L.rest+Mi.rest,G.rest); // Lars + Mio = Gemeinsam
+  eq(L.groups.find(g=>g.bereich==='Haushalt gemeinsam').items.map(i=>[i.posten,i.share,i.val]),[['Strom',1,-100],['Diesel',0.5,-125]]); // Person bestimmt, nicht der Bereich
+  eq(UL.budgetMonth(rows,M,{scen:'allein'}).aus,20+100+250+10); // Alt-Szenario (Kalender) unverändert
+  eq([UL.sceneOf('allein'),UL.sceneOf('alles'),UL.sceneOf('haushalt'),UL.sceneOf(undefined),UL.sceneOf('mio'),UL.sceneOf('gemeinsam')],['lars','lars','gemeinsam','lars','mio','gemeinsam']); eq(UL.SCENES.map(s=>s[1]),['Lars','Mio','Gemeinsam']);
+  const kfz=[{r:1,bereich:'Haushalt gemeinsam',posten:'Kfz',art:'Ausgabe',person:'gemeinsam',turnus:'jährlich',betrag:396,mon:33,faellig:'16.11.'}];
+  eq(UL.dueInMonth(kfz,UL.fromYMD(2027,10,1),{scen:'lars'}).map(z=>[z.val,z.share]),[[-198,0.5]]); eq(UL.dueInMonth(kfz,UL.fromYMD(2027,10,1),{scen:'gemeinsam'})[0].val,-396);
+  eq(UL.budgetMonth(kfz,UL.fromYMD(2027,10,1),{scen:'mio'}).periodic,16.5);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(/Ich trage alles|Gemeinsam mit Mio'\]|Lars trägt alles/.test(h)) throw new Error('alte Umschalter'); if((h.match(/U\.SCENES\.map/g)||[]).length<2) throw new Error('Umschalter Monat/Jahr'); });
+t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.GSIGHTS.map(x=>x[0]),['lars','mio','gemeinsam']); eq([UL.gsightOf('beide'),UL.gsightOf('alles'),UL.gsightOf('haushalt')],['lars','lars','gemeinsam']);
   const F=UL.fromYMD, ms=[F(2027,0,1),F(2027,1,1),F(2027,2,1)];
   const ez=[{m:F(2027,0,15),val:-1000,person:'Lars'},{m:F(2027,1,1),val:5000,person:'Mio'},{m:F(2027,1,20),val:-300,person:'gemeinsam'},{m:F(2027,2,1),val:-700,person:'Lars',schalter:'gestreckt'},{m:F(2027,2,1),val:-50,person:'Lars',schalter:'alles'},{m:F(2027,3,1),val:-9,person:'Lars'}];
-  eq(UL.kontoSeries(ms,[100,100,100],ez,'alles',1000).map(x=>[x.einm,x.konto]),[[-1000,100],[-300,-100],[-50,-50]]);
-  eq(UL.kontoSeries(ms,[10,10,10],ez,'mio',0).map(x=>x.konto),[10,5020,5030]); eq(UL.kontoSeries(ms,[0,0,0],ez,'haushalt').map(x=>x.einm),[0,-300,0]); eq(UL.kontoSeries(ms,[0,0,0],ez,'lars').map(x=>x.einm),[-1000,0,-50]);
+  eq(UL.kontoSeries(ms,[100,100,100],ez,'lars',1000).map(x=>[x.einm,x.konto]),[[-1000,100],[-150,50],[-50,100]]);
+  eq(UL.kontoSeries(ms,[10,10,10],ez,'mio',0).map(x=>x.konto),[10,4870,4880]); eq(UL.kontoSeries(ms,[0,0,0],ez,'gemeinsam').map(x=>x.einm),[-1000,4700,-50]);
   if(UL.ezForSight({person:'Mio',schalter:'Unterhalt',val:1},'mio')) throw new Error('Unterhalt darf nicht zählen');
-  eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars trägt alles',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars trägt alles unter Notgroschen: tiefster Stand 5000 (M3)');
-  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"','U.ezForSight(x,sight)']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); });
+  eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars unter Notgroschen: tiefster Stand 5000 (M3)');
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','function geldHead(','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
   for(const o of ops) if(!doc.includes('`'+o+'`')) throw new Error('Operation '+o+' fehlt im README'); });

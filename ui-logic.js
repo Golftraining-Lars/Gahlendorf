@@ -70,20 +70,18 @@
   function monthVal(x,m,o){ if(x.turnus===JE_MONAT){ const a=x.mv||[]; const v=a[toDate(m).getUTCMonth()]; return typeof v==='number'?v:0; }
     if(o&&o.due&&isPeriodic(x)){ const D=parseDue(x.faellig); if(D.length){ const mo=toDate(m).getUTCMonth()+1; return D.some(y=>y.m===mo)&&typeof x.betrag==='number'?x.betrag:0; } }
     return typeof x.mon==='number'?x.mon:0; }
-  /* Kostenübersichten (seit 1.17.0): 'lars' | 'mio' | 'haushalt' teilen das Budget überschneidungsfrei auf –
-     Haushalt = Bereich „Haushalt gemeinsam“ oder Person „gemeinsam“ (egal wer zahlt); Lars/Mio = eigene Posten ohne Haushalt.
-     Alt: 'allein' (alles außer Mio) und 'gemeinsam' (alles) für Geld-Überblick und Kalender. */
-  const SCENES=[['lars','Lars'],['mio','Mio'],['haushalt','Gemeinsam']];
-  const isHaushalt=x=>/^Haushalt gemeinsam/.test(String(x&&x.bereich||''))||(x&&x.person)==='gemeinsam';
-  function scopeOk(x,scen){ if(scen==='gemeinsam') return true; if(scen==='haushalt') return isHaushalt(x);
-    if(scen==='lars') return !isHaushalt(x)&&(x.person==='Lars'||!x.person); if(scen==='mio') return !isHaushalt(x)&&x.person==='Mio';
-    return x.person!=='Mio'; }
-  const sceneOf=v=>v==='allein'?'lars':v==='gemeinsam'?'haushalt':SCENES.some(s=>s[0]===v)?v:'lars';
+  /* Kostenübersichten (seit 1.19.0): 'lars' | 'mio' = eigene Posten 100 % + Posten mit Person „gemeinsam“ zu 50 %;
+     'gemeinsam' = alles von Lars und Mio, gemeinsame Posten 100 %. Lars + Mio = Gemeinsam. Alt: 'allein' = alles außer Mio. */
+  const SCENES=[['lars','Lars'],['mio','Mio'],['gemeinsam','Gemeinsam']];
+  function shareOf(x,scen){ const p=(x&&x.person)||''; if(scen==='gemeinsam') return 1; if(scen==='allein'||scen==null) return p==='Mio'?0:1;
+    if(p==='gemeinsam') return 0.5; if(scen==='lars') return p==='Mio'?0:1; if(scen==='mio') return p==='Mio'?1:0; return 0; }
+  const scopeOk=(x,scen)=>shareOf(x,scen)>0;
+  const sceneOf=v=>v==='allein'||v==='alles'||v==='beide'?'lars':v==='haushalt'?'gemeinsam':SCENES.some(s=>s[0]===v)?v:'lars';
   /* zählt der Posten im Szenario? (gleiche Regeln wie budgetMonth) */
   const inScope=(x,m,o)=>!x.detail&&!(x.verm&&!o.verm)&&scopeOk(x,o.scen)&&budgetActive(x,m)&&!x.ruecklage;
   /* Fällige Zahlungen im Monat m: [{x,d,date,val}] nach Tag sortiert */
   function dueInMonth(rows,m,o){ o=o||{}; const t=toDate(m), mo=t.getUTCMonth()+1, y=t.getUTCFullYear(); const out=[];
-    for(const x of rows){ if(!isPeriodic(x)||!inScope(x,m,o)||typeof x.betrag!=='number') continue; for(const D of parseDue(x.faellig)) if(D.m===mo){ const d=Math.min(D.d,new Date(Date.UTC(y,mo,0)).getUTCDate()); out.push({x,d,date:fromYMD(y,mo-1,d),val:x.art==='Einnahme'?x.betrag:-x.betrag}); } }
+    for(const x of rows){ if(!isPeriodic(x)||!inScope(x,m,o)||typeof x.betrag!=='number') continue; for(const D of parseDue(x.faellig)) if(D.m===mo){ const d=Math.min(D.d,new Date(Date.UTC(y,mo,0)).getUTCDate()); const sh=shareOf(x,o.scen); out.push({x,d,date:fromYMD(y,mo-1,d),share:sh,val:(x.art==='Einnahme'?x.betrag:-x.betrag)*sh}); } }
     return out.sort((a,b)=>a.d-b.d); }
   /* Fälligkeiten in den nächsten `days` Tagen ab heute (Seriennummer) */
   function dueSoon(rows,today,days,o){ o=Object.assign({scen:'gemeinsam',verm:true},o||{}); const t=toDate(today); const m0=fromYMD(t.getUTCFullYear(),t.getUTCMonth(),1); const out=[];
@@ -108,13 +106,13 @@
     for(const p of duePlan(rows,m0,13,o)) for(const z of p.items) if(z.date>=today) out.push(z); return n?out.slice(0,n):out; }
   function budgetMonth(rows,m,o){ o=o||{}; const out={ein:0,aus:0,gahl:0,ruecklage:0,sonder:0,periodic:0,groups:[]}; const G=new Map();
     for(const x of rows){ if(x.detail) continue; if(x.verm&&!o.verm) continue; if(!scopeOk(x,o.scen)) continue; if(!budgetActive(x,m)) continue;
-      if(isPeriodic(x)&&x.art!=='Einnahme'&&!x.ruecklage&&typeof x.mon==='number') out.periodic+=x.mon; // Rücklage für Jahreszahlungen (geglättet)
+      const share=shareOf(x,o.scen); if(isPeriodic(x)&&x.art!=='Einnahme'&&!x.ruecklage&&typeof x.mon==='number') out.periodic+=x.mon*share; // Rücklage für Jahreszahlungen (geglättet)
       let v=monthVal(x,m,o); if(o.credit&&x.credit&&typeof o.credit[x.credit]==='number') v=o.credit[x.credit]; if(!v) continue;
       const std=isSalary(x)&&o.std&&o.std!==STD_FULL; if(std) v=(o.std===35&&typeof x.b35==='number')?x.b35:v*o.std/STD_FULL; // Arbeitszeit-Schalter: Wert aus Budget Spalte N (laut Abrechnung), sonst linear
-      const val=x.art==='Einnahme'?v:-v;
+      v*=share; const val=x.art==='Einnahme'?v:-v;
       if(isSonder(x)&&!x.ruecklage) out.sonder+=val;
       if(x.ruecklage) out.ruecklage+=v; else if(val>0) out.ein+=val; else { out.aus-=val; if(/^Gahlendorf/.test(x.bereich||'')) out.gahl-=val; }
-      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,std:std?o.std:undefined,stdSrc:std?(o.std===35&&typeof x.b35==='number'?'Abrechnung':'linear'):undefined})); if(!x.ruecklage) g.sum+=val; }
+      if(!G.has(x.bereich)) G.set(x.bereich,{bereich:x.bereich,sum:0,items:[]}); const g=G.get(x.bereich); g.items.push(Object.assign({},x,{val,share,std:std?o.std:undefined,stdSrc:std?(o.std===35&&typeof x.b35==='number'?'Abrechnung':'linear'):undefined})); if(!x.ruecklage) g.sum+=val; }
     out.groups=[...G.values()]; out.rest=out.ein-out.aus; return out; }
   /* Kreditraten eines Monats aus der Monatstabelle {Jahr*12+Monat:{fb,kfw}}; nach dem Tabellenende gilt der letzte Wert */
   function creditFor(map,m){ const d=toDate(m); const k=d.getUTCFullYear()*12+d.getUTCMonth(); if(map[k]) return map[k]; const all=Object.keys(map||{}).map(Number); const ks=all.filter(x=>x<k); if(ks.length) return map[Math.max(...ks)];
@@ -142,7 +140,7 @@
     return G.sort((a,b)=>(a.key===lab)-(b.key===lab)||a.key.localeCompare(b.key,'de',{numeric:true})); }
   /* Monatliche Budget-Zahlungen im Monat m (seit 1.15.0, Kalender): mit Tag (Spalte „fällig am“ = „15.“) einzeln, ohne Tag gesammelt */
   function monthlyDue(rows,m,o){ o=Object.assign({scen:'gemeinsam',verm:true},o||{}); const t=toDate(m), y=t.getUTCFullYear(), mo=t.getUTCMonth()+1, last=new Date(Date.UTC(y,mo,0)).getUTCDate(); const dated=[],undated=[];
-    for(const x of rows||[]){ if(isPeriodic(x)||!inScope(x,m,o)) continue; const v=monthVal(x,m,o); if(!v) continue; const val=x.art==='Einnahme'?v:-v;
+    for(const x of rows||[]){ if(isPeriodic(x)||!inScope(x,m,o)) continue; const v=monthVal(x,m,o); if(!v) continue; const val=(x.art==='Einnahme'?v:-v)*shareOf(x,o.scen);
       const md=String(x.faellig==null?'':x.faellig).trim().match(/^(\d{1,2})\.?$/); if(md){ const d=Math.min(Math.max(1,+md[1]),last); dated.push({x,date:fromYMD(y,mo-1,d),val}); } else undated.push({x,val}); }
     return {dated:dated.sort((a,b)=>a.date-b.date),undated,sum:undated.reduce((a,z)=>a+z.val,0)}; }
   /* Agenda: Einträge {date,kind,title,…} → überfällig (date<T, außer noOver), Tage bis `to`, Monatsposten ohne Tag (monthOnly, date = Monatserster) */
@@ -367,26 +365,25 @@
   /* Monatsreste (Budget) auswerten: Minusmonate, erster Minusmonat, Summe der ersten 12 Monate */
   function restStats(list){ const neg=(list||[]).filter(x=>x.rest<0); const s12=(list||[]).slice(0,12).reduce((a,x)=>a+x.rest,0);
     return {neg:neg.map(x=>x.m),count:neg.length,first:neg.length?neg[0].m:null,min:neg.length?Math.min(...neg.map(x=>x.rest)):null,sum12:s12}; }
-  /* Geld-Überblick (seit 1.18.0): vier Sichten. 'alles' = Lars trägt alles (Budget-Szenario 'allein'), sonst wie Monatlich. */
-  const GSIGHTS=[['alles','Lars trägt alles'],['lars','Lars'],['mio','Mio'],['haushalt','Gemeinsam']];
-  const gsightOf=v=>GSIGHTS.some(s=>s[0]===v)?v:'alles'; const budgetScen=s=>s==='alles'?'allein':s;
+  /* Geld-Überblick (seit 1.19.0): dieselben drei Sichten wie Monatlich */
+  const GSIGHTS=SCENES; const gsightOf=sceneOf; const budgetScen=s=>s;
   /* Einmalzahlung zählt in der Sicht? Nur Schalter leer/„alles“ (nicht „gestreckt“, „Unterhalt“ …); Person wie im Budget */
-  function ezForSight(x,s){ if(x.schalter!=null&&x.schalter!==''&&x.schalter!=='alles') return false; const p=x.person||'';
-    if(s==='alles') return p!=='Mio'; if(s==='lars') return p==='Lars'||!p; if(s==='mio') return p==='Mio'; if(s==='haushalt') return p==='gemeinsam'; return false; }
+  function ezShare(x,s){ if(x.schalter!=null&&x.schalter!==''&&x.schalter!=='alles') return 0; return shareOf({person:x.person||'Lars'},s); }
+  const ezForSight=(x,s)=>ezShare(x,s)>0;
   /* Kontostand je Monat: Startstand + Monatsrest (Budget) + Einmalzahlungen der Sicht, kumuliert */
   function kontoSeries(months,rests,ez,sight,start){ let k=typeof start==='number'?start:0;
-    return months.map((m,i)=>{ const nx=addMonths(m,1); const e=(ez||[]).filter(x=>typeof x.m==='number'&&x.m>=m&&x.m<nx&&typeof x.val==='number'&&ezForSight(x,sight)).reduce((a,x)=>a+x.val,0); const r=rests[i]||0; k+=r+e; return {m,rest:r,einm:e,konto:k}; }); }
+    return months.map((m,i)=>{ const nx=addMonths(m,1); const e=(ez||[]).filter(x=>typeof x.m==='number'&&x.m>=m&&x.m<nx&&typeof x.val==='number').reduce((a,x)=>a+x.val*ezShare(x,sight),0); const r=rests[i]||0; k+=r+e; return {m,rest:r,einm:e,konto:k}; }); }
   /* Kopfsatz mit Gesamtampel. o = {minG,minGm,minA,minAm,negA,negG,puffer,ng} – Monatswerte als Datums-Seriennummer, fmt/mon = Formatierer */
   function geldHeadline(o,fmt,mon){ const ng=o.ng==null?NOTGROSCHEN:o.ng; const P=[]; let lvl='ok'; const up=l=>{ if(l==='bad'||(l==='warn'&&lvl==='ok')) lvl=l; };
     for(const [k,m,lab] of [['minG','minGm',o.labG||'gemeinsam'],['minA','minAm',o.labA||'Lars (eigenes Konto)']]){ const v=o[k]; if(typeof v!=='number') continue;
       if(v<0){ up('bad'); P.push(`Kontostand ${lab} fällt ins Minus: ${fmt(v)} (${mon(o[m])})`); } else if(v<ng){ up('warn'); P.push(`Kontostand ${lab} unter Notgroschen: tiefster Stand ${fmt(v)} (${mon(o[m])})`); } }
-    if(o.negA&&o.negA.count){ up('warn'); P.push(`Monatsrest, wenn Lars alles trägt, in ${o.negA.count} von 24 Monaten im Minus, erstmals ${mon(o.negA.first)} (bis ${fmt(o.negA.min)})`); }
-    if(o.negG&&o.negG.count){ up('warn'); P.push(`Monatsrest gemeinsam in ${o.negG.count} Monaten im Minus, erstmals ${mon(o.negG.first)}`); }
+    if(o.negA&&o.negA.count){ up('warn'); P.push(`Monatsrest ${o.labA||'Lars'} in ${o.negA.count} von 24 Monaten im Minus, erstmals ${mon(o.negA.first)} (bis ${fmt(o.negA.min)})`); }
+    if(o.negG&&o.negG.count){ up('warn'); P.push(`Monatsrest ${o.labG||'gemeinsam'} in ${o.negG.count} Monaten im Minus, erstmals ${mon(o.negG.first)}`); }
     if(typeof o.puffer==='number'){ if(o.puffer<0){ up('bad'); P.push(`Renovierung: Lücke ${fmt(o.puffer)}`); } else if(o.puffer<ng){ up('warn'); P.push(`Renovierung: Puffer nur ${fmt(o.puffer)} (unter Notgroschen)`); } }
     const title=lvl==='ok'?'Das Geld reicht: kein Minusmonat, Kontostand und Renovierungspuffer über dem Notgroschen.':lvl==='bad'?'Achtung: Es reicht nicht überall.':'Es reicht – aber knapp.';
     return {level:lvl,title,points:P}; }
   /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
   function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
-  const VERSION='1.18.0'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,GSIGHTS,gsightOf,budgetScen,ezForSight,kontoSeries,SCENES,isHaushalt,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.19.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
