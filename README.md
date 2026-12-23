@@ -44,6 +44,7 @@ Jede Änderung ist eine Operation. Sie wird lokal ausgeführt, im Journal gespei
 | `ws` | `fields:{inhalt, nr, thema, typ, quelle, status, aufgabe}` | neuer Wissensspeicher-Eintrag mit nächster W-Nummer und heutigem Datum |
 | `row` | `sheet, col, fields:{Spalte:Wert}, copyFormulas` | neue Zeile am Blattende (z. B. Kontakte) |
 | `foto` | `nr, path, date` | Foto zu einer Aufgabe (Datei `bilder/aufgaben/<nr>-<zeit>.jpg`, Liste in `meta.json` → `fotos`) |
+| `bild` | `sheet, path` oder `paths[]` | Bilder einem Blatt zuordnen (`meta.json` → `images`), z. B. Blatt **Bildarchiv** mit Dateien unter `bilder/archiv/<kategorie>/`; ein Protokolleintrag (seit 1.22.0) |
 | `bulk` | `sheet, rows:[{key\|r, match, cells}], what` | Sammelaktion: viele Zeilen in einem Rechengang, ein Protokolleintrag (z. B. überfällige Aufgaben verschieben) |
 | `version` | `to, date, by` | Versionspflege wie bisher: Übersicht B3/C3, Legende A1, Arbeitsweise B12, Stand der Dinge A1 |
 
@@ -86,6 +87,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.22.0
+- 24.12.2026: **Bildarchiv.** Neue Op `bild` (core.js): ordnet Bilder einem Blatt zu (`meta.images`), auch viele auf einmal (`paths`), Abweisung bei fehlendem Blatt, keine Doppelten. Blatt **Bildarchiv** (Spalten u. a. Kategorie, Datum, Beschreibung, Datei) im Daten-Repo; die Dateien liegen unter `bilder/archiv/<kategorie>/`. **Fotos & Bilder:** neuer Abschnitt „Bildarchiv (Fotos aus dem Chat)“, nach Kategorie gruppiert und einklappbar; Bilder laden erst beim Aufklappen (`loadGallery` überspringt geschlossene Kategorien). Die Tabellenansicht des Blatts Bildarchiv zeigt keinen Bilderstreifen (zu viele Bilder).
+
 ## 1.21.0
 - Geld → Monatlich und Jahreszahlungen: vierter Reiter **„Gemeinsam ohne Neue Bergstraße“** – wie „Gemeinsam“ (alle Posten von Lars und Mio, gemeinsame zu 100 %), aber ohne alle Budget-Posten, deren Bereich mit „Neue Bergstraße“ beginnt (Postenname zählt nicht). Geld-Überblick bleibt bei drei Sichten (`U.BSCENES` neben `U.SCENES`, `U.NB_SCEN`, `U.isNB`, `U.isAllScen`; `gsightOf` macht aus der neuen Sicht „gemeinsam“).
 

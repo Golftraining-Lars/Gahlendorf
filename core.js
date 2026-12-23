@@ -4,7 +4,7 @@
    ausgeführt, im Journal gespeichert und bei einem Sync-Konflikt auf die frische
    Fassung erneut angewandt. */
 (function(root,f){ if(typeof module==='object'&&module.exports) module.exports=f(require('./engine.js'),require('./wbcodec.js')); else root.GCore=f(root.GEngine,root.WBCodec); })(typeof self!=='undefined'?self:this,function(E,C){
-  const VERSION='1.21.0';
+  const VERSION='1.22.0';
   // Schlüsselspalten: Zeilen werden über ihre ID gefunden, nicht über die Position
   const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Regelmäßige Wartung':0,'Kosten':null};
   const toHF=v=>{ if(typeof v==='string'){ if(v[0]==='=') return v; return "'"+(v[0]==="'"?v.slice(1):v); } return v===undefined?null:v; };
@@ -71,6 +71,10 @@
         case 'foto': { // Foto zu einer Aufgabe (Datei liegt im Daten-Repo unter bilder/aufgaben/)
           const L=this.wb.fotos[op.nr]||(this.wb.fotos[op.nr]=[]); if(!L.some(f=>f.path===op.path)) L.push({path:op.path,date:op.date||today(),who:op.who||'',text:op.text||''});
           this.logRow(); this._logR--; this.batch(()=>this.log('Foto zu Nr. '+op.nr+': '+op.path,op.nr,op.who)); return {n:L.length}; }
+        case 'bild': { // Bilder einem Blatt zuordnen (seit 1.22.0, z. B. Bildarchiv): op.sheet, op.path oder op.paths[] – Dateien liegen im Daten-Repo (bilder/…); ein Protokolleintrag
+          if(this.idx[op.sheet]==null) throw new Error('Blatt fehlt: '+op.sheet); const P=op.paths||(op.path?[op.path]:[]); if(!P.length) throw new Error('Pfad fehlt');
+          const im=this.wb.images||(this.wb.images={}); const L=im[op.sheet]||(im[op.sheet]=[]); let neu=0; for(const p of P) if(!L.includes(p)){ L.push(p); neu++; }
+          if(op.log!==false){ this.logRow(); this._logR--; this.batch(()=>this.log('Bilder zu '+op.sheet+': '+neu+' neu'+(P.length===1?' ('+P[0]+')':''),null,op.who)); } return {n:L.length,neu}; }
         case 'addsheet': { // neues einfaches Blatt (seit 1.16.0): op.name, op.rows (Eingaben, Formeln mit „=“), op.cols (Spaltenbreiten)
           if(this.idx[op.name]!=null) throw new Error('Blatt existiert schon: '+op.name); const rows=op.rows||[[op.name]]; const W=Math.max(1,...rows.map(r=>r.length));
           const inp=rows.map(r=>{ const a=new Array(W).fill(null); r.forEach((x,i)=>{ a[i]=x===undefined?null:x; }); return a; });

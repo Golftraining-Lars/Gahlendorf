@@ -211,11 +211,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.21.0"></script>
-<script src="ui-logic.js?v=1.21.0"></script>
+<script src="wbcodec.js?v=1.22.0"></script>
+<script src="ui-logic.js?v=1.22.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.21.0';
+const APP_VERSION='1.22.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1412,18 +1412,28 @@ VIEWS.log=()=>{ LS.set('logNew',0); const all=LS.get('log',[]); const f=S.filter
    <h2>Gerät</h2><div class="card"><div class="kv small">${Object.keys(di).map(k=>`<div class="k">${esc(k)}</div><div class="v" style="overflow-wrap:anywhere">${esc(di[k])}</div>`).join('')}</div></div>`; };
 /* ============================== Galerie ============================== */
 VIEWS.galerie=()=>{ const L=[]; const fo=S.wb.fotos||{}; Object.keys(fo).sort((a,b)=>b-a).forEach(nr=>fo[nr].forEach(f=>L.push({p:f.path,lab:'Nr. '+nr,nr:Number(nr),date:f.date||''})));
-  L.sort((a,b)=>b.p.localeCompare(a.p)); const im=S.wb.images||{}; const L2=[]; Object.keys(im).forEach(n=>im[n].forEach(p=>L2.push({p,lab:n,sheet:n})));
-  setTimeout(loadGallery,0);
+  L.sort((a,b)=>b.p.localeCompare(a.p)); const im=S.wb.images||{}; const L2=[]; Object.keys(im).filter(n=>n!==BA).forEach(n=>im[n].forEach(p=>L2.push({p,lab:n,sheet:n})));
+  const A=baList(); setTimeout(loadGallery,0);
   const tile=(x,i)=>`<button data-act="gal" data-i="${i}" aria-label="${esc(x.lab)}"><img alt="${esc(x.lab)}" data-src="${esc(x.p)}"><span>${esc(x.lab)}</span></button>`;
-  S.gal=L.concat(L2);
+  S.gal=L.concat(L2,A.list); let off=L.length+L2.length;
+  const cats=A.cats.map(c=>{ const h=`<details class="galcat box"><summary><b>${esc(c.k)}</b> <span class="cnt">${c.items.length}</span></summary><div class="gal">${c.items.map(x=>tile(x,off+A.list.indexOf(x))).join('')}</div></details>`; return h; }).join('');
   return `${canSync()?'':banner()}<h2>Fotos an Aufgaben <span class="cnt">${L.length}</span></h2>${L.length?`<div class="gal">${L.map(tile).join('')}</div>`:'<div class="empty">Noch keine Fotos. Im Aufgabendialog: „📷 Foto hinzufügen“.</div>'}
+   ${A.list.length?`<h2>Bildarchiv (Fotos aus dem Chat) <span class="cnt">${A.list.length}</span></h2><div class="small muted" style="margin:-4px 2px 8px">Nach Thema sortiert – Kategorie antippen zum Aufklappen. Liste mit Beschreibungen im Blatt „${BA}“.</div>${cats}`:''}
    <h2>Bilder aus der Arbeitsmappe <span class="cnt">${L2.length}</span></h2><div class="gal">${L2.map((x,i)=>tile(x,i+L.length)).join('')}</div>`; };
-async function loadGallery(){ for(const img of document.querySelectorAll('.gal img[data-src]')){ if(S.tab!=='galerie') return; const u=await imgURL(img.dataset.src); if(u) img.src=u; img.removeAttribute('data-src'); } }
+/* Bildarchiv (seit 1.22.0): Blatt „Bildarchiv“ mit Kopfzeile (Kategorie, Datum, Beschreibung, Datei …), Bilder über meta.images → Galerie nach Kategorie */
+const BA='Bildarchiv';
+function baList(){ const paths=(S.wb.images&&S.wb.images[BA])||[]; const out={list:[],cats:[]}; if(!paths.length) return out;
+  const n=rowsOf(BA); const hd={}; if(sh(BA)) for(let c=0;c<20;c++){ const h=String(V(BA,0,c)||'').trim(); if(h) hd[h]=c; }
+  const meta={}; for(let r=1;r<n;r++){ const p=V(BA,r,hd['Datei']); if(p) meta[p]={k:String(V(BA,r,hd['Kategorie'])||'Sonstiges'),d:String(V(BA,r,hd['Beschreibung'])||''),dt:V(BA,r,hd['Datum'])}; }
+  const by={}; paths.forEach(p=>{ const m=meta[p]||{k:'Sonstiges',d:''}; const x={p,lab:m.k+(m.d?' · '+m.d:''),sheet:BA,date:typeof m.dt==='string'?m.dt:''}; out.list.push(x); (by[m.k]||(by[m.k]=[])).push(x); });
+  out.cats=Object.keys(by).sort((a,b)=>a.localeCompare(b,'de')).map(k=>({k,items:by[k]})); return out; }
+async function loadGallery(){ for(const img of document.querySelectorAll('.gal img[data-src]')){ if(S.tab!=='galerie') return; if(img.closest('details:not([open])')) continue; const u=await imgURL(img.dataset.src); if(u) img.src=u; img.removeAttribute('data-src'); } }
+document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
 /* ============================== Tabellenansicht (alle Blätter) ============================== */
 VIEWS.blatt=()=>{ const n=S.sheetView; const s=sh(n); if(!s) return '<div class="empty">Blatt nicht gefunden.</div>';
-  const imgs=(S.wb.images&&S.wb.images[n])||[];
+  const imgs=n===BA?[]:((S.wb.images&&S.wb.images[n])||[]);
   return `<div class="toolbar"><button class="btn" data-act="mehr" data-k="${esc(U.AREAS[U.areaOf('blatt:'+n)].home)}">‹ ${esc(U.AREAS[U.areaOf('blatt:'+n)].label)}</button><b style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:16px">${esc(n)}</b></div><div class="toolbar"><input type="search" id="gq" placeholder="in diesem Blatt suchen" aria-label="in diesem Blatt suchen" value="${esc(S.gridQ||'')}" style="flex:1;width:auto"><button class="btn" data-act="cols">Spalten${LS.get('cols:'+n,[]).length?' ('+LS.get('cols:'+n,[]).length+' aus)':''}</button></div>
    <div class="small muted" style="margin:-4px 2px 8px">Tipp auf eine Zeilennummer${matchMedia('(max-width:700px)').matches?' oder Zelle':''} zeigt die ganze Zeile als Karte.</div>
    ${imgs.length?`<div class="imgs" id="imgs" data-s="${esc(n)}"></div>`:''}<div class="tablewrap" id="tw"><table class="g" id="gt"></table></div>`; };
