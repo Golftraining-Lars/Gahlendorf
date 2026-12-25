@@ -80,9 +80,9 @@ function lint(w,heute){ const out=[]; const add=(art,text)=>out.push({art,text})
   // 5) Fristen abgelaufen, Aufgabe noch offen
   const f=sheet(w,'Fristen'); if(f&&heute) for(let r=1;r<f.inp.length;r++){ const d=Number(cellText(f,r,0)), n=Number(cellText(f,r,3)); if(d>0&&d<heute&&T.has(n)&&!/erledigt|entf/i.test(T.get(n).status)) add('Frist abgelaufen','Fristen Z'+(r+1)+': '+cellText(f,r,1).slice(0,90)+' (Nr. '+n+' noch '+T.get(n).status+')'); }
   // 6) Themenstand veraltet: neuere W-Einträge zu den Suchbegriffen als „Aktualisiert“
-  const ts=sheet(w,TS); const SG=synGroups(w); if(ts) for(let r=1;r<ts.inp.length;r++){ const a=rowText(ts,r); if(!a[0]) continue; const m=String(a[8]||'').match(/(\d{2})\.(\d{2})\.(\d{4})/); if(!m) { add('Themenstand','„'+a[0]+'“ ohne Datum „Aktualisiert“'); continue; }
+  const ts=sheet(w,TS); const SG=synGroups(w); const hd=heute?new Date(Date.UTC(1899,11,30)+heute*864e5):null; const hn=hd?hd.getUTCFullYear()*10000+(hd.getUTCMonth()+1)*100+hd.getUTCDate():99999999; if(ts) for(let r=1;r<ts.inp.length;r++){ const a=rowText(ts,r); if(!a[0]) continue; const m=String(a[8]||'').match(/(\d{2})\.(\d{2})\.(\d{4})/); if(!m) { add('Themenstand','„'+a[0]+'“ ohne Datum „Aktualisiert“'); continue; }
     const akt=Number(m[3]+m[2]+m[1]); const begr=String(a[1]||a[0]).split(/[,;]/).map(x=>x.trim()).filter(Boolean); const known=new Set(refsIn(a[7]).W);
-    const neu=[]; for(const e of W.values()){ const dm=String(e.datum||'').match(/(\d{2})\.(\d{2})\.(\d{4})/); if(!dm||Number(dm[3]+dm[2]+dm[1])<=akt||known.has(e.id)) continue; const tx=norm(e.thema+' '+e.inhalt); if(begr.some(b=>expand(b,SG).some(x=>tx.includes(x)))) neu.push(e.id); }
+    const neu=[]; for(const e of W.values()){ const dm=String(e.datum||'').match(/(\d{2})\.(\d{2})\.(\d{4})/); const dn=dm?Number(dm[3]+dm[2]+dm[1]):0; if(!dm||dn<=akt||dn>hn||known.has(e.id)) continue; const tx=norm(e.thema+' '+e.inhalt); if(begr.some(b=>expand(b,SG).some(x=>tx.includes(x)))) neu.push(e.id); }
     if(neu.length) add('Themenstand veraltet','„'+a[0]+'“ (Stand '+m[0]+'): neuere Einträge '+neu.slice(0,12).join(', ')+(neu.length>12?' …':'')); }
   return out; }
 module.exports={recall,fmtRecall,lint,expand,norm,refsIn,SYN};

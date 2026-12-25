@@ -89,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.23.1
+- 25.12.2026: `lint` – Themenstand-Prüfung zählt nur Einträge bis heute (Wissensspeicher-Daten in der Zukunft, z. B. Fristen, nicht mehr als „neuer“ gewertet).
+
 ## 1.23.0
 - 25.12.2026: **Gedächtnis-Werkzeuge für die Chats** (`tools/recall.js`, Regel 27 der Arbeitsweise). `wbcli recall`: Volltextsuche über alle Blätter (ohne Änderungsprotokoll, mit `--alle` auch dieses) direkt auf den gespeicherten Werten, ohne Rechenkern (< 1 s); Begriffe UND-verknüpft (`--oder`), Synonymgruppen für Baubegriffe plus eigene aus dem Blatt **Suchbegriffe** (je Zeile eine Komma-Liste), Umlaute egal; `W1234` sucht einen Eintrag, eine Zahl die Aufgabe samt aller Verweise „Nr. …“; Reihenfolge Themenstand → Wissensspeicher → Aufgaben → übrige Blätter; genannte W-/Aufgaben-Nummern werden als Verweise mit aufgelistet, überholte Einträge mit ⚠ markiert, Verweise auf fehlende Einträge gemeldet. `wbcli lint`: Dubletten, Verweise auf fehlende W-Einträge/Aufgaben, offene Aufgaben mit überholter Grundlage, „überholt“ ohne Nachfolger, abgelaufene Fristen offener Aufgaben, Blatt **Themenstand** veraltet (neuere Einträge zu den Suchbegriffen als „Aktualisiert“). Op `ws`: Rückgabe `frueher`, Feld `ersetzt` setzt alte Einträge auf „überholt durch W…“.
 
