@@ -11,6 +11,8 @@
    node tools/wbcli.js verify  <daten>                                   (neu rechnen, mit gespeicherten Werten vergleichen)
    node tools/wbcli.js xlsx    <daten> <ziel.xlsx>                       (Export für LibreOffice/Excel)
    node tools/wbcli.js log     <daten> [alle|N]                         (Fehlerlogs der App-Geräte: sheets/app-log-*.json; Standard: Fehler+Warnungen, letzte 40)
+   node tools/wbcli.js recall  <daten> <Begriff …> [--voll] [--oder] [--alle] [--max N]   (Gedächtnis-Suche über alle Blätter, Synonyme, Verweise, „überholt“ – Regel 27)
+   node tools/wbcli.js lint    <daten> [TT.MM.JJJJ] [--voll]                   (Konsistenzprüfung: Verweise, überholte Grundlagen, Fristen, Themenstand veraltet)
    node tools/wbcli.js serial  24.11.2026                                        (Datum → Zahl für Datumszellen)          */
 const fs=require('fs'), path=require('path');
 const G=require('../core.js'), C=require('../wbcodec.js');
@@ -35,6 +37,13 @@ const fmt=v=>v==null?'':(typeof v==='object'&&v.e?v.e:String(v));
     return; }
   if(cmd==='split'){ const t=C.splitTexts(C.encodeSplit(load())); for(const p in t){ const fp=path.join(rest[0],p); fs.mkdirSync(path.dirname(fp),{recursive:true}); fs.writeFileSync(fp,t[p]); } console.log(Object.keys(t).length,'Dateien'); return; }
   if(cmd==='info'){ const w=C.decodeAny(load()); console.log('Version',w.sheets.find(s=>s.name==='Übersicht').inp[2][1],'· exportiert',w.exported); for(const s of w.sheets) console.log((s.hidden?'  (ausgeblendet) ':'  ')+s.name+' · '+s.inp.length+' Zeilen'); return; }
+  if(cmd==='recall'||cmd==='lint'){ const R=require('./recall.js'); const w=C.decodeAny(load());
+    if(cmd==='recall'){ const o={voll:rest.includes('--voll'),oder:rest.includes('--oder'),alle:rest.includes('--alle')}; const mi=rest.indexOf('--max'); if(mi>=0) o.max=Number(rest[mi+1]);
+      const terms=rest.filter((x,i)=>!x.startsWith('--')&&!(mi>=0&&i===mi+1)); if(!terms.length) throw new Error('Suchbegriff fehlt');
+      console.log(R.fmtRecall(R.recall(w,terms,o),o)); return; }
+    const d=rest[0]&&/^\d/.test(rest[0])?rest[0].split('.').map(Number):null; const heute=d?Math.round((Date.UTC(d[2],d[1]-1,d[0])-Date.UTC(1899,11,30))/864e5):Math.floor((Date.now()-Date.UTC(1899,11,30))/864e5);
+    const f=R.lint(w,heute); const by={}; f.forEach(x=>(by[x.art]=by[x.art]||[]).push(x.text));
+    console.log('Konsistenzprüfung: '+f.length+' Befund(e)'); const voll=rest.includes('--voll'); for(const a in by){ console.log('--- '+a+' ('+by[a].length+')'); by[a].slice(0,voll?1e9:15).forEach(t=>console.log('  '+t)); if(!voll&&by[a].length>15) console.log('  … '+(by[a].length-15)+' weitere (--voll)'); } return; }
   if(cmd==='read'||cmd==='find'){ const w=C.decodeAny(load()); const s=w.sheets.find(x=>x.name===rest[0]); if(!s) throw new Error('Blatt fehlt');
     const show=(r)=>console.log((r+1)+'\t'+s.inp[r].map((x,c)=>typeof x==='string'&&x[0]==='='?'ƒ'+fmt(s.val[r][c]):fmt(x)).join('\t'));
     if(cmd==='read'){ const a=Number(rest[1]||1)-1, b=Number(rest[2]||s.inp.length)-1; for(let r=a;r<=b&&r<s.inp.length;r++) show(r); }

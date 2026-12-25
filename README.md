@@ -41,7 +41,7 @@ Jede Änderung ist eine Operation. Sie wird lokal ausgeführt, im Journal gespei
 | `addsheet` | `{op:'addsheet',name,rows,cols?,sty?}` – neues einfaches Blatt (seit 1.16.0) |
 | `style` | `{op:'style',sheet,r0,r1?,c0,c1?,style}` – Zellformat aus meta.styles setzen, z. B. gelb = Eingabe (seit 1.16.0) |
 | `task` | `fields:{B:…, D:…, F:…, Z:Datum …}` | neue Aufgabe im Renovierungsplan: letzte Aufgabenzeile mit Formeln kopieren, H N P AD Z Y W leeren, C=offen, T=beide, O=Lars, nächste freie Nr. |
-| `ws` | `fields:{inhalt, nr, thema, typ, quelle, status, aufgabe}` | neuer Wissensspeicher-Eintrag mit nächster W-Nummer und heutigem Datum |
+| `ws` | `fields:{inhalt, nr, thema, typ, quelle, status, aufgabe}`, `ersetzt` | neuer Wissensspeicher-Eintrag mit nächster W-Nummer und heutigem Datum; Rückgabe `frueher` = bisherige Einträge zur selben Aufgabe (Nr./aufgabe); `ersetzt:'W0123, W0456'` setzt deren Status auf „überholt durch W…“ (seit 1.23.0) |
 | `row` | `sheet, col, fields:{Spalte:Wert}, copyFormulas` | neue Zeile am Blattende (z. B. Kontakte) |
 | `foto` | `nr, path, date` | Foto zu einer Aufgabe (Datei `bilder/aufgaben/<nr>-<zeit>.jpg`, Liste in `meta.json` → `fotos`) |
 | `bild` | `sheet, path` oder `paths[]` | Bilder einem Blatt zuordnen (`meta.json` → `images`), z. B. Blatt **Bildarchiv** mit Dateien unter `bilder/archiv/<kategorie>/`; ein Protokolleintrag (seit 1.22.0) |
@@ -76,6 +76,8 @@ node tools/wbcli.js script ../gahlendorf-daten/workbook.json skript.js    # frei
 node tools/wbcli.js xlsx   ../gahlendorf-daten/workbook.json Fehmarn.xlsx # Export für LibreOffice
 node tools/wbcli.js serial 24.11.2026                                     # Datum → Zahl (Datumszellen)
 node tools/wbcli.js log    ../gahlendorf-daten [alle|N]                   # Fehlerlogs + Systemprüfung der App-Geräte (sheets/app-log-*.json)
+node tools/wbcli.js recall ../gahlendorf-daten Schornstein Hansen [--voll] [--oder] [--alle] [--max N]  # Gedächtnis-Suche (Regel 27)
+node tools/wbcli.js lint   ../gahlendorf-daten [TT.MM.JJJJ] [--voll]      # Konsistenzprüfung
 python3 tools/tagesliste.py ../gahlendorf-daten/workbook.json tagesliste.html 2026-11-24  # Tagesliste-Seite
 ```
 **Fehlerlog der App:** Jedes Gerät legt sein Log samt Systemprüfung als `sheets/app-log-<geräte-id>.json` im Daten-Repo ab (mit jedem Senden, 30 s nach Fehler/Warnung, beim Verlassen der App, per Knopf „Log an Claude senden“). Die Datei steht **nicht** in `meta.json` – App und `wbcli` übergehen sie beim Laden. Lesen: `node tools/wbcli.js log ../gahlendorf-daten`.
@@ -87,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.23.0
+- 25.12.2026: **Gedächtnis-Werkzeuge für die Chats** (`tools/recall.js`, Regel 27 der Arbeitsweise). `wbcli recall`: Volltextsuche über alle Blätter (ohne Änderungsprotokoll, mit `--alle` auch dieses) direkt auf den gespeicherten Werten, ohne Rechenkern (< 1 s); Begriffe UND-verknüpft (`--oder`), Synonymgruppen für Baubegriffe plus eigene aus dem Blatt **Suchbegriffe** (je Zeile eine Komma-Liste), Umlaute egal; `W1234` sucht einen Eintrag, eine Zahl die Aufgabe samt aller Verweise „Nr. …“; Reihenfolge Themenstand → Wissensspeicher → Aufgaben → übrige Blätter; genannte W-/Aufgaben-Nummern werden als Verweise mit aufgelistet, überholte Einträge mit ⚠ markiert, Verweise auf fehlende Einträge gemeldet. `wbcli lint`: Dubletten, Verweise auf fehlende W-Einträge/Aufgaben, offene Aufgaben mit überholter Grundlage, „überholt“ ohne Nachfolger, abgelaufene Fristen offener Aufgaben, Blatt **Themenstand** veraltet (neuere Einträge zu den Suchbegriffen als „Aktualisiert“). Op `ws`: Rückgabe `frueher`, Feld `ersetzt` setzt alte Einträge auf „überholt durch W…“.
+
 ## 1.22.0
 - 24.12.2026: **Bildarchiv.** Neue Op `bild` (core.js): ordnet Bilder einem Blatt zu (`meta.images`), auch viele auf einmal (`paths`), Abweisung bei fehlendem Blatt, keine Doppelten. Blatt **Bildarchiv** (Spalten u. a. Kategorie, Datum, Beschreibung, Datei) im Daten-Repo; die Dateien liegen unter `bilder/archiv/<kategorie>/`. **Fotos & Bilder:** neuer Abschnitt „Bildarchiv (Fotos aus dem Chat)“, nach Kategorie gruppiert und einklappbar; Bilder laden erst beim Aufklappen (`loadGallery` überspringt geschlossene Kategorien). Die Tabellenansicht des Blatts Bildarchiv zeigt keinen Bilderstreifen (zu viele Bilder).
 

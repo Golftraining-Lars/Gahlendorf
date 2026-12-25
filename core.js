@@ -4,7 +4,7 @@
    ausgeführt, im Journal gespeichert und bei einem Sync-Konflikt auf die frische
    Fassung erneut angewandt. */
 (function(root,f){ if(typeof module==='object'&&module.exports) module.exports=f(require('./engine.js'),require('./wbcodec.js')); else root.GCore=f(root.GEngine,root.WBCodec); })(typeof self!=='undefined'?self:this,function(E,C){
-  const VERSION='1.22.0';
+  const VERSION='1.23.0';
   // Schlüsselspalten: Zeilen werden über ihre ID gefunden, nicht über die Position
   const KEYS={'Renovierungsplan':0,'Kostenplan':0,'Wissensspeicher':0,'Kontakte':0,'Regelmäßige Wartung':0,'Kosten':null};
   const toHF=v=>{ if(typeof v==='string'){ if(v[0]==='=') return v; return "'"+(v[0]==="'"?v.slice(1):v); } return v===undefined?null:v; };
@@ -126,7 +126,15 @@
     newWS(op){ const S='Wissensspeicher'; const lr=this.lastRow(S,0); const r=lr+1; this.logRow(); this._logR--;
       const prev=String(this.input(S,lr,0)||'W0000'); const n=(parseInt(prev.replace(/\D/g,''),10)||0)+1; const wid=op.id||('W'+String(n).padStart(4,'0'));
       const F=op.fields||{}; const row=[wid,F.datum||today(),F.nr||null,F.thema||'',F.typ||'Hinweis',F.inhalt||'',F.quelle||'',F.status||'aktuell',F.aufgabe||''];
-      this.batch(()=>{ row.forEach((v,c)=>this.setRaw(S,r,c,v)); this.log('Wissensspeicher '+wid+': '+short(F.inhalt||''),F.nr,op.who); }); return {r,id:wid}; }
+      // seit 1.23.0: frühere Einträge zur selben Aufgabe melden (frueher) und überholte Einträge kennzeichnen (op.ersetzt / fields.ersetzt: W-Nummern)
+      const nrs=new Set(String((F.nr!=null?F.nr:'')+' '+(F.aufgabe||'')).split(/[^\d]+/).filter(x=>x&&x.length<=4).map(Number)); const frueher=[];
+      const ers=String(op.ersetzt||F.ersetzt||'').match(/W\d{4}/g)||[]; const ersR=[];
+      for(let i=1;i<=lr;i++){ const id=String(this.input(S,i,0)||''); if(!/^W\d{4}$/.test(id)) continue;
+        if(nrs.size){ const n=Number(this.input(S,i,2)); const a=String(this.input(S,i,8)||''); if(nrs.has(n)||a.split(/[^\d]+/).some(x=>x&&nrs.has(Number(x)))) frueher.push(id); }
+        if(ers.includes(id)) ersR.push(i); }
+      this.batch(()=>{ row.forEach((v,c)=>this.setRaw(S,r,c,v)); for(const i of ersR) this.setRaw(S,i,7,'überholt durch '+wid);
+        this.log('Wissensspeicher '+wid+': '+short(F.inhalt||'')+(ersR.length?' – ersetzt '+ers.join(', '):''),F.nr,op.who); });
+      return {r,id:wid,frueher:frueher.slice(-30),ersetzt:ersR.map(i=>String(this.input(S,i,0)))}; }
     logRow(){ const S='Aenderungsprotokoll'; if(this.hf.getSheetId(S)===undefined) return -1; if(this._logR===undefined) this._logR=this.lastRow(S,0); return ++this._logR; }
     log(text,nr,who){ const S='Aenderungsprotokoll'; const r=this.logRow(); if(r<0) return;
       [ '['+(who||'PWA')+'] '+text,'-','-',nr==null?'-':String(nr),today() ].forEach((v,c)=>this.setRaw(S,r,c,v)); }

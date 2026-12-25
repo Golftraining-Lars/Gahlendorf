@@ -62,6 +62,23 @@ t('Bild-Operation (Bildarchiv)',()=>{ const b=new G.Book(mini()).build(); b.appl
   r=b.apply({op:'bild',sheet:'Bildarchiv',path:'bilder/archiv/dach/001.jpg'}); eq(r.neu,0); eq(b.wb.images.Bildarchiv.length,2);
   const m=b.split({}).meta; eq(m.images.Bildarchiv[1],'bilder/archiv/dach/002.jpg');
   let err=''; try{ b.apply({op:'bild',sheet:'Gibtsnicht',path:'x.jpg'}); }catch(e){ err=e.message; } eq(err.includes('Blatt fehlt'),true); });
+t('Wissensspeicher: frueher + ersetzt (Status überholt)',()=>{ const b=new G.Book(mini()).build(); const a=b.apply({op:'ws',fields:{nr:2,thema:'Test',inhalt:'alt'}}); eq(a.id,'W0002');
+  const n=b.apply({op:'ws',fields:{thema:'Test',inhalt:'neu',aufgabe:'2'},ersetzt:'W0002'}); eq(n.id,'W0003'); eq(n.frueher,['W0002']); eq(n.ersetzt,['W0002']);
+  eq(b.input('Wissensspeicher',2,7),'überholt durch W0003'); eq(b.input('Wissensspeicher',3,7),'aktuell'); });
+const RC=require('./tools/recall.js');
+const memWb=()=>{ const w=mini(); const ws=w.sheets.find(s=>s.name==='Wissensspeicher');
+  ws.inp=[['ID','Datum','Nr.','Thema','Typ','Inhalt','Quelle','Status','Aufgabe'],['W0001','01.12.2026',2,'Kamin','Hinweis','Kamin im Wohnzimmer prüfen','x','aktuell',''],
+    ['W0002','02.12.2026','', 'Rähm','Hinweis','Streichbalken sichtbar, siehe W0001 und Nr. 1','x','überholt durch W0003',''],['W0003','03.12.2026','', 'Rähm','Hinweis','Balken neu bewertet, Kamin bleibt, siehe W0999','x','aktuell','']];
+  ws.val=ws.inp.map(r=>r.map(()=>null));
+  const rp=w.sheets.find(s=>s.name==='Renovierungsplan'); rp.inp[1][12]='Grundlage W0002'; rp.inp[2][12]='';
+  w.sheets.push({name:'Themenstand',hidden:false,cols:[],hiddenCols:[],hiddenRows:[],merges:[],fmt:{},dv:{},sty:{},inp:[['Thema','Suchbegriffe','Stand','Entsch.','Zahlen','Offen','Aufgaben','W-Bezug','Aktualisiert'],['Schornstein','Schornstein','alt','','','','','W0001','01.12.2026']],val:[[],[]]});
+  return w; };
+t('recall: Synonyme, Nr.-Suche, Verweise, überholt',()=>{ const w=memWb(); let R=RC.recall(w,['Schornstein']); eq(R.hits.filter(h=>h.id).map(h=>h.id),['W0001','W0003']); eq(R.hits.some(h=>h.sheet==='Themenstand'),true);
+  R=RC.recall(w,['Randbalken']); eq(R.hits.filter(h=>h.id).map(h=>h.id),['W0002','W0003']); eq(R.hits.find(h=>h.id==='W0002').old,true); eq(R.refW.map(e=>e.id),['W0001']); eq(R.refN.map(t=>t.nr),[1]); eq(R.missingW,['W0999']);
+  R=RC.recall(w,['2']); eq(R.hits.filter(h=>h.id).map(h=>h.id),['W0001']); R=RC.recall(w,['schacht','rähm']); eq(R.hits.filter(h=>h.id).map(h=>h.id),['W0003']); R=RC.recall(w,['kamin','streichbalken'],{oder:true}); eq(R.hits.filter(h=>h.id).length,3);
+  if(!RC.fmtRecall(RC.recall(w,['Rähm'])).includes('⚠')) throw new Error('überholt nicht markiert'); });
+t('lint: fehlender Verweis, überholte Grundlage, Themenstand veraltet',()=>{ const f=RC.lint(memWb(),46380); const a=f.map(x=>x.art);
+  for(const k of ['Verweis fehlt','überholte Grundlage','Themenstand veraltet']) if(!a.includes(k)) throw new Error('fehlt: '+k+' in '+JSON.stringify(f)); });
 t('Foto-Operation',()=>{ const b=new G.Book(mini()).build(); b.apply({op:'foto',nr:2,path:'bilder/aufgaben/2-x.jpg',date:'24.11.2026'}); eq(b.wb.fotos[2].length,1); const m=b.split({}).meta; eq(m.fotos[2][0].path,'bilder/aufgaben/2-x.jpg'); });
 t('Protokoll zeigt Datum als TT.MM.JJJJ',()=>{ const b=new G.Book(mini()).build(); b.apply({op:'sets',sheet:'Renovierungsplan',key:1,cells:{15:46350}}); if(!String(b.input('Aenderungsprotokoll',2,0)).includes('24.11.2026')) throw new Error(b.input('Aenderungsprotokoll',2,0)); });
 t('Worker: nur erlaubte Pfade schreibbar',()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8'); for(const s of ['force: false','same(','X-Read-Key','stale base']) if(!src.includes(s)) throw new Error('fehlt: '+s); });
