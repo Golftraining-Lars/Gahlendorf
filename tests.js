@@ -84,6 +84,20 @@ t('Protokoll zeigt Datum als TT.MM.JJJJ',()=>{ const b=new G.Book(mini()).build(
 t('Worker: nur erlaubte Pfade schreibbar',()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8'); for(const s of ['force: false','same(','X-Read-Key','stale base']) if(!src.includes(s)) throw new Error('fehlt: '+s); });
 /* ---------- Oberfläche (ui-logic.js, ohne DOM) ---------- */
 const UL=require('./ui-logic.js'); const T0=46350; const mk=(nr,o)=>Object.assign({nr,t:'A'+nr,st:'offen',prio:3,due:null,own:null,amp:'',ausf:'',gew:'',etappe:'',bem:'',eig:''},o);
+t('Elektroplan: Richtwerte, Assistent, IDs, Prüfung, Stückliste, Zonen (1.24.0)',()=>{ const U=UL;
+  eq(U.elTypGuess('Kinderzimmer 2'),'schlaf'); eq(U.elTypGuess('Gäste-WC'),'wc'); eq(U.elTypGuess('Diele'),'flur'); eq(U.elTypGuess('Küche'),'kueche'); eq(U.elTypGuess('Party'),'wohn');
+  eq(U.elSoll({name:'Wohnen',flaeche:18,stufe:1}).sd,4); eq(U.elSoll({name:'Wohnen',flaeche:26,stufe:2}).sd,11); eq(U.elSoll({name:'Bad',stufe:3}).sd,5);
+  eq(U.elSoll({name:'Küche',stufe:1,afl:2.4}).sd,3+2*2); eq(U.elSoll({name:'Schlafen',flaeche:12,stufe:1,betten:2}).sd,6); eq(U.elSoll({name:'Schlafen',flaeche:12,stufe:1,betten:2,tueren:1}).schalt,3);
+  const room={code:'WOH',name:'Wohnen',flaeche:26.6,stufe:2,tueren:2,tv:'ja',lan:'ja'}; const L=U.elSuggest(room);
+  const sd=L.filter(x=>U.EL_ART[x.art].sd).reduce((a,x)=>a+x.fach,0); eq(sd,11); eq(L.filter(x=>x.art==='W').length,2); eq(L.some(x=>x.art==='LAN'),true); eq(L.every(x=>U.EL_ART[x.art]),true);
+  const K=U.elSuggest({code:'KUE',name:'Küche',stufe:2,afl:2.4,geraete:'Kühlschrank, Herd, Geschirrspüler'}); eq(K.some(x=>x.art==='H4'),true); eq(K.filter(x=>x.art==='SDA').length,2);
+  eq(U.elSuggest({code:'BAD',name:'Bad',stufe:2}).some(x=>x.art==='AP'&&/Lüfter/.test(x.zweck)),true);
+  eq(U.elNextId('WOH',['WOH-01','WOH-03','KUE-07']),'WOH-04'); eq(U.elNextId('kue',[]),'KUE-01');
+  const pts=L.map((x,i)=>({...x,raum:'WOH',id:'WOH-'+(i+1),status:'geplant'})); eq(U.elCheck(room,pts).ok,true); pts.forEach(p=>{ if(U.EL_ART[p.art].sd) p.status='entfällt'; }); const c=U.elCheck(room,pts); eq(c.ok,false); eq(c.miss[0],'11 Steckdose(n)');
+  const Su=U.elSummary([{art:'SD',fach:3,status:'geplant',kreis:'F1'},{art:'S',fach:1,status:'geprüft',kreis:'F1'},{art:'L',status:'geplant'},{art:'SD',fach:2,status:'entfällt'}]);
+  eq(Su.total,3); eq(Su.dosen,5); eq(Su.rahmen,{1:1,3:1}); eq(Su.byKreis,{F1:2,'ohne Kreis':1}); eq(Su.offen,2); eq(U.elArtOf('Steckdose').k,'SD'); eq(U.elArtOf('Lichtauslass Decke').k,'L'); eq(U.elArtOf(''),null);
+  const Z=U.elZones(400,250,[{from:100,to:200}],true); eq(Z.length,7); eq(U.elInZone(Z,50,30),true); eq(U.elInZone(Z,250,70),false); eq(U.elInZone(Z,350,215),true);
+  eq(UL.AREAS.bauen.items.some(x=>x[0]==='elektro'&&x[2]===true),true); eq(UL.VIEW_SHEETS['Elektroplan'],'elektro'); eq(U.EL_HDR.length,18); eq(U.ER_HDR.length,19); });
 t('Start: „Heute dran“ höchstens 5, fester Termin zuerst, nur Prio 1–2',()=>{ const ts=[mk(1,{prio:1,due:T0-30}),mk(2,{prio:2,due:T0}),mk(3,{prio:5,due:T0-90}),mk(4,{prio:4,own:T0,due:T0}),mk(5,{prio:1,due:T0+3}),mk(6,{prio:1,due:T0-1,st:'erledigt'}),
   ...[7,8,9,10,11].map(n=>mk(n,{prio:2,due:T0-5}))]; const f=UL.focusTasks(ts,T0,5); eq(f.length,5); eq(f[0].nr,4); eq(f.map(x=>x.nr).includes(3),false); eq(f.map(x=>x.nr).includes(5),false); eq(f[1].nr,1); });
 t('Aufräumen: nur überfällig, ohne erledigte/übersprungene, wichtigste zuerst',()=>{ const ts=[mk(1,{prio:3,due:T0-2}),mk(2,{prio:1,due:T0-1}),mk(3,{due:T0}),mk(4,{due:T0-9,st:'entfällt'}),mk(5,{prio:1,due:T0-20})];

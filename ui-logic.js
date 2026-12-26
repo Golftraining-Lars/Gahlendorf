@@ -124,7 +124,7 @@
   /* Bereiche (seit 1.13.0, Konzept B aus dem Usability-Audit): je Bereich wenige Hauptpunkte; Tabellen-Blätter stehen nur noch unter Wissen → „Alle Blätter“ */
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['kal','Kalender'],['card:Fristen','Fristen',true],['suche','Suche',true]]},
-    bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true]]},
+    bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true],['elektro','Elektroplan',true]]},
     geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['kontakte','Kontakte'],['card:Sicherheit & Notfall','Notfall'],['card:Behörden & Versorgung','Behörden & Versorger'],['bericht:Heizung Einstellung','Heizung'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['archiv','Alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}
@@ -163,7 +163,7 @@
       return {key:k,total:L.length,done:d,open:open.length,pct:L.length?Math.round(d/L.length*100):0,over:open.filter(x=>{ const e=effDue(x); return typeof e==='number'&&e<T; }).length,blocked:open.filter(x=>x.wartet).length,next:open.filter(x=>!x.wartet).slice(0,n)}; })
       .sort((a,b)=>(a.key==='ohne Etappe')-(b.key==='ohne Etappe')||a.key.localeCompare(b.key,'de',{numeric:true})); }
   /* Blätter hinter eigenen Ansichten – zählen nicht als „weitere Blätter“ */
-  const VIEW_SHEETS={'Balkenprüfung':'baustelle','Fristen':'kal','Regelmäßige Wartung':'haus','Werkzeug':'material','Mängel':'baustelle','Renovierungsplan':'aufgaben','Wissensspeicher':'wissen','Kontakte':'kontakte','Entscheidungen':'entsch','Einkaufsliste':'einkauf','Eigenleistung':'eigen','Kosten':'kosten','Förderung':'kosten','Kostenübersicht':'kosten','Nachweis Bank':'kosten'};
+  const VIEW_SHEETS={'Elektroplan':'elektro','Elektro Räume':'elektro','Elektro Pläne':'elektro','Balkenprüfung':'baustelle','Fristen':'kal','Regelmäßige Wartung':'haus','Werkzeug':'material','Mängel':'baustelle','Renovierungsplan':'aufgaben','Wissensspeicher':'wissen','Kontakte':'kontakte','Entscheidungen':'entsch','Einkaufsliste':'einkauf','Eigenleistung':'eigen','Kosten':'kosten','Förderung':'kosten','Kostenübersicht':'kosten','Nachweis Bank':'kosten'};
   /* Ampel einer Aufgabe nach dem gültigen Fälligkeitsdatum (seit 1.13.0: das Tagesdatum bestimmt) – überfällig nur, wenn das Datum erreicht ist */
   /* gültiges Datum einer Aufgabe: Tagesdatum (Spalte Z, „Tagesliste“) vor „fällig“ */
   function effDue(x){ return typeof x.own==='number'?x.own:(typeof x.due==='number'?x.due:null); }
@@ -387,6 +387,95 @@
     return {level:lvl,title,points:P}; }
   /* Nächste Zahlungen/Fristen zusammenführen: nur innerhalb [from, to], nach Datum sortiert */
   function geldNext(items,from,to){ return (items||[]).filter(x=>typeof x.date==='number'&&x.date>=from&&x.date<=to).sort((a,b)=>a.date-b.date||String(a.title).localeCompare(String(b.title))); }
-  const VERSION='1.23.1'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,BSCENES,NB_SCEN,isNB,isAllScen,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+
+  /* ============================== Elektroplanung (seit 1.24.0) ==============================
+     Blätter im Daten-Repo: „Elektroplan“ (eine Zeile je Elektropunkt), „Elektro Räume“ (Raum-Assistent + Lage im Grundriss), „Elektro Pläne“ (Grundrissbild je Geschoss).
+     Steckdosen-Richtwerte: RAL-RG 678 / DIN 18015-2 (Ausstattungswert 1 = Mindestausstattung, 2 = Standard, 3 = Komfort);
+     Licht- und Kommunikationsanschlüsse sind Orientierungswerte (SCHÄTZUNG), keine Normtabelle. */
+  const EL_SHEET='Elektroplan', EL_ROOMS='Elektro Räume', EL_PLANS='Elektro Pläne';
+  const EL_COL={id:0,gesch:1,raum:2,wand:3,abst:4,hoehe:5,art:6,fach:7,zweck:8,kreis:9,leitung:10,bestand:11,ausf:12,status:13,x:14,y:15,quelle:16,bem:17};
+  const EL_HDR=['ID','Geschoss','Raum','Wand','Abstand ab Ecke (m)','Höhe (cm)','Art','Fach/Anzahl','Zweck / Gerät','Stromkreis','Leitung','Bestand/neu','Ausführung','Status','X (Plan)','Y (Plan)','Quelle','Bemerkung'];
+  const ER_COL={code:0,name:1,gesch:2,flaeche:3,typ:4,stufe:5,tueren:6,betten:7,afl:8,geraete:9,tv:10,tisch:11,lan:12,uebernommen:13,bem:14,x:15,y:16,w:17,h:18};
+  const ER_HDR=['Code','Raum','Geschoss','Fläche (m²)','Raumtyp','Ausstattung (1–3)','Türen','Betten','Arbeitsfläche Küche (m)','Geräte (Komma-Liste)','TV (ja/nein)','Schreibtisch (ja/nein)','LAN (ja/nein)','Assistent übernommen','Bemerkung','X (Plan)','Y (Plan)','Breite (Plan)','Höhe (Plan)'];
+  /* Arten: k = Kürzel (Symbol), dose = zählt als Unterputzdose, licht/sd/iuk = zählt für die Raumprüfung, h = Standardhöhe (cm) */
+  const EL_ARTEN=[
+    {k:'SD',name:'Steckdose',sd:1,dose:1,h:30},{k:'SDA',name:'Steckdose über Arbeitsplatte',sd:1,dose:1,h:115},{k:'SDG',name:'Geräteanschluss (Steckdose, eigener Kreis)',dose:1,h:30},
+    {k:'H4',name:'Herd/Kochfeld 400 V (Anschlussdose)',dose:1,h:30},{k:'AP',name:'Auslass Gerät fest (Lüfter, Boiler, Heizung)',dose:1,h:220},
+    {k:'L',name:'Lichtauslass Decke',licht:1,dose:1,h:'Decke'},{k:'LW',name:'Lichtauslass Wand',licht:1,dose:1,h:200},
+    {k:'S',name:'Schalter (Aus)',dose:1,h:105},{k:'W',name:'Wechselschalter',dose:1,h:105},{k:'K',name:'Kreuzschalter',dose:1,h:105},{k:'T',name:'Taster',dose:1,h:105},{k:'BM',name:'Bewegungsmelder',dose:1,h:220},
+    {k:'LAN',name:'Netzwerkdose (LAN)',iuk:1,dose:1,h:30},{k:'TV',name:'TV/SAT-Dose',iuk:1,dose:1,h:30},{k:'LR',name:'Leerrohr (Reserve)',iuk:1,dose:1,h:30},
+    {k:'RM',name:'Rauchwarnmelder',h:'Decke'},{k:'CO',name:'CO-Melder',h:150},{k:'AS',name:'Außensteckdose IP44',sd:1,dose:1,h:40},{k:'AL',name:'Außenleuchte',licht:1,dose:1,h:200},
+    {k:'V',name:'Verteiler / Unterverteilung',h:150},{k:'NW',name:'Netzwerkschrank/Router',iuk:1,h:150},{k:'X',name:'Sonstiges',dose:1,h:30}];
+  const EL_ART=Object.fromEntries(EL_ARTEN.map(a=>[a.k,a]));
+  const elArtOf=v=>{ const t=String(v==null?'':v).trim(); if(EL_ART[t]) return EL_ART[t]; const m=EL_ARTEN.find(a=>a.name===t||a.name.toLowerCase().startsWith(t.toLowerCase())&&t.length>=4); return m||null; };
+  const EL_STATUS=['geplant','geschlitzt','Dose gesetzt','Leitung gezogen','angeschlossen','geprüft','entfällt'];
+  const EL_WAND=['N','O','S','W','Decke','Boden'];
+  const EL_TYPEN=[['wohn','Wohn-/Esszimmer'],['schlaf','Schlaf-/Kinder-/Gästezimmer'],['arbeit','Arbeitszimmer'],['kueche','Küche'],['bad','Bad'],['wc','WC'],['flur','Flur/Diele'],['hwr','Hauswirtschaft/Waschen'],['technik','Heizung/Technik'],['abstell','Abstellraum/Ankleide'],['garage','Garage'],['werkstatt','Werkstatt/Hobby'],['aussen','Außen/Terrasse'],['dach','Spitzboden/Dachboden']];
+  /* Richtwerte je Stufe [1,2,3]: sd = Steckdosen allgemein (RAL-RG 678), licht/iuk = Orientierung (SCHÄTZUNG) */
+  const EL_NORM={
+    wohn_s:{sd:[4,8,10],licht:[2,3,3],iuk:[3,4,8]}, wohn_l:{sd:[5,11,13],licht:[3,4,4],iuk:[5,8,12]},
+    schlaf_s:{sd:[6,8,10],licht:[1,2,3],iuk:[2,3,4]}, schlaf_l:{sd:[7,9,11],licht:[2,2,3],iuk:[2,3,4]},
+    arbeit:{sd:[4,8,12],licht:[1,2,3],iuk:[4,6,8]}, kueche:{sd:[3,3,5],proAfl:[2,3,3],licht:[2,3,3],iuk:[1,1,2]},
+    bad:{sd:[2,4,5],licht:[2,2,3],iuk:[0,0,1]}, wc:{sd:[1,1,2],licht:[1,1,1],iuk:[0,0,0]}, flur:{sd:[1,2,3],licht:[1,2,3],iuk:[0,1,1]},
+    hwr:{sd:[3,4,5],licht:[1,1,2],iuk:[0,0,1]}, technik:{sd:[1,2,3],licht:[1,1,2],iuk:[0,1,1]}, abstell:{sd:[1,1,1],licht:[1,1,1],iuk:[0,0,0]},
+    garage:{sd:[1,2,3],licht:[1,2,2],iuk:[0,0,1]}, werkstatt:{sd:[4,6,8],licht:[1,2,3],iuk:[0,1,1]}, aussen:{sd:[1,2,3],licht:[1,2,3],iuk:[0,0,0]}, dach:{sd:[1,1,1],licht:[1,1,1],iuk:[0,0,0]}};
+  /* Raumtyp aus dem Raumnamen erraten (Aufmaß) */
+  function elTypGuess(name){ const n=String(name||'').toLowerCase();
+    const R=[[/gäste-?wc|^wc|\bwc\b/,'wc'],[/wohn|party|ess/, 'wohn'],[/schlaf|kinder|gäste|gast/,'schlaf'],[/arbeit|büro|buero/,'arbeit'],[/küche|kueche/,'kueche'],[/gäste-?wc|^wc|\bwc\b/,'wc'],[/bad|dusch/,'bad'],[/diele|flur/,'flur'],[/wasch|hwr|hauswirt/,'hwr'],[/heiz|technik/,'technik'],[/abstell|kleider|ankleide|kammer|lager/,'abstell'],[/garage/,'garage'],[/werkstatt|hobby|schuppen/,'werkstatt'],[/außen|aussen|terrass|garten/,'aussen'],[/spitzboden|dachboden/,'dach']];
+    for(const [re,t] of R) if(re.test(n)) return t; return 'abstell'; }
+  const elJa=v=>/^(ja|j|x|1|true)$/i.test(String(v==null?'':v).trim());
+  const elStufe=v=>{ const n=Math.round(Number(v)); return n>=1&&n<=3?n:2; };
+  /* Soll-Werte eines Raums: {sd, licht, iuk, schalt, notes[]} */
+  function elSoll(room){ const t=room.typ||elTypGuess(room.name); const st=elStufe(room.stufe)-1; const A=Number(room.flaeche)||0; let key=t;
+    if(t==='wohn') key=A>20?'wohn_l':'wohn_s'; if(t==='schlaf') key=A>16?'schlaf_l':'schlaf_s'; const N=EL_NORM[key]||EL_NORM.abstell; const notes=[];
+    let sd=N.sd[st]; if(t==='kueche'){ const afl=Number(room.afl)||0; const k=Math.max(1,Math.round(afl/1.2)); sd+=N.proAfl[st]*(afl?k:1); if(!afl) notes.push('Arbeitsfläche nicht angegeben – mit 1,20 m gerechnet'); }
+    const betten=Math.max(0,Math.round(Number(room.betten)||0)); if(t==='schlaf'&&betten) { sd=Math.max(sd,2*betten+2); notes.push('je Bettplatz 2 Steckdosen und eine Schaltstelle (DIN 18015-2)'); }
+    const tueren=Math.max(1,Math.round(Number(room.tueren)||1)); const schalt=tueren+(t==='schlaf'?betten:0);
+    if(['wohn','schlaf','arbeit','kueche','flur'].includes(t)) notes.push('Licht/Kommunikation: Orientierungswerte (SCHÄTZUNG)');
+    return {typ:t,sd,licht:N.licht[st],iuk:N.iuk[st],schalt,notes}; }
+  /* Vorschläge des Raum-Assistenten → Liste von Punkten (ohne ID). Lage (Wand/Abstand) bleibt offen und wird im Grundriss gesetzt. */
+  function elSuggest(room){ const S0=elSoll(room); const t=S0.typ; const P=[]; const add=(art,zweck,fach,extra)=>P.push(Object.assign({art,zweck,fach:fach||1,hoehe:EL_ART[art].h},extra||{}));
+    const ger=String(room.geraete||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean); const tueren=Math.max(1,Math.round(Number(room.tueren)||1)); const betten=Math.max(0,Math.round(Number(room.betten)||0));
+    // Licht + Schalter
+    for(let i=0;i<S0.licht;i++) add(t==='aussen'?'AL':'L',i===0?'Hauptlicht':'Zusatzlicht '+(i+1));
+    if(tueren>=2){ for(let i=0;i<tueren;i++) add(i<2?'W':'K','Schalter an Tür '+(i+1)+(tueren===2?' (Wechselschaltung)':' (Kreuzschaltung)')); } else add('S','Schalter neben der Tür (Schloss-Seite)');
+    if(t==='schlaf') for(let b=0;b<betten;b++){ add('W','Schalter am Bett '+(b+1)); add('SD','Bett '+(b+1)+' Nachttisch',2,{hoehe:70}); }
+    // Steckdosen allgemein: in Gruppen (2-/3-fach) verteilen
+    let rest=S0.sd-(t==='schlaf'?2*betten:0); const tv=elJa(room.tv), tisch=elJa(room.tisch);
+    if(tv&&rest>0){ const f=Math.min(3,rest); add('SD','TV/Medien',f); rest-=f; }
+    if(tisch&&rest>0){ const f=Math.min(3,rest); add('SD','Schreibtisch',f); rest-=f; }
+    if(t==='kueche'){ const afl=Number(room.afl)||1.2; const k=Math.max(1,Math.round(afl/1.2)); for(let i=0;i<k&&rest>0;i++){ const f=Math.min(3,rest); add('SDA','Arbeitsplatte Abschnitt '+(i+1),f); rest-=f; } }
+    if(t==='bad'&&rest>0){ const f=Math.min(2,rest); add('SD','Waschtisch/Spiegel',f,{hoehe:115}); rest-=f; }
+    let n=1; while(rest>0){ const f=Math.min(2,rest); add('SD',(t==='flur'?'Flur':'Wand')+' '+(n++),f); rest-=f; }
+    // Kommunikation
+    if(elJa(room.lan)){ if(tv) add('LAN','TV/Medien',2); if(tisch) add('LAN','Schreibtisch',2); if(!tv&&!tisch) add('LAN','Netzwerk',2); } else if(S0.iuk>0&&['wohn','arbeit'].includes(t)) add('LR','Leerrohr für spätere Netzwerk-/TV-Dose');
+    // Geräte
+    const G={'kühlschrank':['SDG','Kühlschrank'],'herd':['H4','Herd/Kochfeld 400 V'],'backofen':['SDG','Backofen'],'geschirrspüler':['SDG','Geschirrspüler'],'spülmaschine':['SDG','Geschirrspüler'],'dunstabzug':['SDG','Dunstabzug'],'mikrowelle':['SDG','Mikrowelle'],'waschmaschine':['SDG','Waschmaschine'],'trockner':['SDG','Wäschetrockner'],'lüfter':['AP','Lüfter'],'boiler':['AP','Boiler/Durchlauferhitzer'],'heizung':['AP','Heizung/Kessel'],'kaminofen':['X','Kaminofen (Ventilator/Steuerung, optional)'],'gefrier':['SDG','Gefriertruhe'],'wallbox':['AP','Wallbox (eigener Kreis, 400 V)'],'router':['NW','Router/Netzwerk']};
+    for(const g of ger){ const m=Object.keys(G).find(k=>g.toLowerCase().includes(k)); if(m) add(G[m][0],G[m][1]); else add('SDG',g); }
+    if(t==='bad'&&!ger.some(g=>/lüfter/i.test(g))) add('AP','Lüfter (Bad ohne Fenster Pflicht, mit Fenster empfohlen)');
+    return P; }
+  /* nächste ID im Raum: WOH-01, WOH-02 … */
+  function elNextId(code,ids){ const c=String(code||'X').toUpperCase(); let mx=0; for(const id of ids||[]){ const m=String(id).match(new RegExp('^'+c.replace(/[^A-Z0-9-]/g,'')+'-(\\d+)$')); if(m) mx=Math.max(mx,+m[1]); } return c+'-'+String(mx+1).padStart(2,'0'); }
+  /* Ist-Zählung je Raum (ohne „entfällt“): Steckdosen zählen nach Fach */
+  function elIst(points,code){ const o={sd:0,licht:0,iuk:0,schalt:0,punkte:0}; for(const p of points||[]){ if(String(p.raum)!==String(code)||p.status==='entfällt') continue; const a=elArtOf(p.art); if(!a) continue; o.punkte++; const f=Math.max(1,Number(p.fach)||1);
+      if(a.sd) o.sd+=f; if(a.licht) o.licht++; if(a.iuk) o.iuk+=1; if(['S','W','K','T','BM'].includes(a.k)) o.schalt++; } return o; }
+  function elCheck(room,points){ const s=elSoll(room), i=elIst(points,room.code); const miss=[]; if(i.sd<s.sd) miss.push((s.sd-i.sd)+' Steckdose(n)'); if(i.licht<s.licht) miss.push((s.licht-i.licht)+' Lichtauslass'); if(i.schalt<Math.min(s.schalt,1)) miss.push('Schalter');
+    return {soll:s,ist:i,ok:!miss.length,miss}; }
+  /* Material: Unterputz-/Hohlwanddosen, Rahmen je Fach, Stückzahlen je Art und je Stromkreis */
+  function elSummary(points){ const byArt={}, byKreis={}, byStatus={}, rahmen={}; let dosen=0, offen=0;
+    for(const p of points||[]){ if(p.status==='entfällt') continue; const a=elArtOf(p.art); const k=a?a.k:'?'; const f=Math.max(1,Number(p.fach)||1);
+      byArt[k]=(byArt[k]||0)+1; const kr=String(p.kreis||'').trim()||'ohne Kreis'; byKreis[kr]=(byKreis[kr]||0)+1; const st=p.status||'geplant'; byStatus[st]=(byStatus[st]||0)+1; if(st!=='geprüft') offen++;
+      if(a&&a.dose){ dosen+=f>1&&['SD','SDA','LAN','TV'].includes(k)?f:1; if(['SD','SDA','AS','SDG'].includes(k)||['S','W','K','T','LAN','TV'].includes(k)) rahmen[f]=(rahmen[f]||0)+1; } }
+    return {byArt,byKreis,byStatus,rahmen,dosen,offen,total:Object.values(byArt).reduce((x,y)=>x+y,0)}; }
+  /* Installationszonen DIN 18015-3 für eine Wand (Maße in cm): waagerecht 15–45 cm unter Decke/über Boden, Mitte 100–130 cm (nur mit Arbeitsflächen),
+     senkrecht 10–30 cm neben Rohbauecken und Öffnungen */
+  function elZones(len,hgt,openings,kitchen){ const Z=[]; const L=Math.max(50,Number(len)||300), H=Math.max(150,Number(hgt)||240);
+    Z.push({x:0,y:H-45,w:L,h:30,kind:'oben'}); Z.push({x:0,y:15,w:L,h:30,kind:'unten'}); if(kitchen) Z.push({x:0,y:100,w:L,h:30,kind:'mitte'});
+    Z.push({x:10,y:0,w:20,h:H,kind:'senk'}); Z.push({x:L-30,y:0,w:20,h:H,kind:'senk'});
+    for(const o of openings||[]){ const a=Number(o.from), b=Number(o.to); if(!(b>a)) continue; Z.push({x:Math.max(0,a-30),y:0,w:20,h:H,kind:'senk'}); Z.push({x:b+10,y:0,w:20,h:H,kind:'senk'}); }
+    return Z; }
+  /* liegt ein Punkt (Abstand cm, Höhe cm) in einer Zone? Steckdosen/Schalter dürfen außerhalb liegen, die LEITUNG läuft in der Zone – Hinweis, keine Fehlermeldung */
+  function elInZone(zs,x,y){ return (zs||[]).some(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h); }
+  const VERSION='1.24.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,EL_SHEET,EL_ROOMS,EL_PLANS,EL_COL,EL_HDR,ER_COL,ER_HDR,EL_ARTEN,EL_ART,elArtOf,EL_STATUS,EL_WAND,EL_TYPEN,EL_NORM,elTypGuess,elJa,elStufe,elSoll,elSuggest,elNextId,elIst,elCheck,elSummary,elZones,elInZone,BSCENES,NB_SCEN,isNB,isAllScen,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });

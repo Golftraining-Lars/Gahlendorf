@@ -193,6 +193,17 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .vl{display:flex;flex-direction:column;gap:6px} .vli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font:inherit;color:inherit;cursor:pointer} .vli.cur{border-color:var(--accent);background:var(--accent-soft)} .vli .vm{font-weight:600} .vli .vr{font-weight:650;font-variant-numeric:tabular-nums;text-align:right} .vli .vs{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .pdet{margin-top:12px} .pdet summary{cursor:pointer;font-weight:650;padding:4px 0} .pdet[open] summary{margin-bottom:8px}
 .seg.wrap{flex-wrap:wrap} .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
+/* Elektroplan (1.24.0) */
+.elsym{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;border-radius:11px;font-size:11px;font-weight:700;border:2px solid currentColor;background:var(--surface);line-height:1;flex:none}
+.elsym sub{font-size:8px;margin-left:1px}.elsym.c-sd{color:#1f5fbf}.elsym.c-licht{color:#c98a00}.elsym.c-sch{color:#2e7d32}.elsym.c-net{color:#7b3fa0}.elsym.c-ger{color:#c0392b}.elsym.c-x{color:var(--muted)}
+.elsym.st-geprüft{background:currentColor}.elsym.st-geprüft{color:#2e7d32}.elsym.st-entfällt{opacity:.4;text-decoration:line-through}
+.elscroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:75vh}
+.elwrap{position:relative;min-width:100%}.elwrap img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+#ellayer{position:absolute;inset:0}.elroom{position:absolute;border:1px dashed rgba(31,95,103,.35);pointer-events:none}.elroom span{position:absolute;right:2px;bottom:1px;font-size:9px;color:rgba(31,95,103,.7)}
+.elmk{position:absolute;transform:translate(-50%,-50%);cursor:pointer}.elmk .elsym{min-width:20px;height:18px;font-size:9px;border-width:1.5px;box-shadow:0 1px 2px rgba(0,0,0,.25)}.elmk.tmp .elsym{border-style:dashed;opacity:.75}.elmk.drag{z-index:5;transform:translate(-50%,-50%) scale(1.4)}
+.kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.kpis>div{flex:1;min-width:70px;display:flex;flex-direction:column}.kpis b{font-size:20px}.kpis span{font-size:12px;color:var(--muted)}
+	.elwarn{color:var(--warn)}.elok{color:var(--ok)}
+label.f.row{flex-direction:row;align-items:center;gap:8px}.tbl{width:100%;border-collapse:collapse;margin-bottom:10px}.tbl td{border-bottom:1px solid var(--line);padding:4px 6px}.tbl .num{text-align:right}
 </style>
 </head>
 <body>
@@ -211,11 +222,11 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.23.1"></script>
-<script src="ui-logic.js?v=1.23.1"></script>
+<script src="wbcodec.js?v=1.24.0"></script>
+<script src="ui-logic.js?v=1.24.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.23.1';
+const APP_VERSION='1.24.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -454,6 +465,7 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   if(st){ const k=document.querySelector('.tablewrap'); if(k){ k.scrollTop=st[0]; k.scrollLeft=st[1]; } }
   { const sn=document.querySelector('.subnav'), on=sn&&sn.querySelector('.on'); if(on) sn.scrollLeft=Math.max(0,on.offsetLeft-sn.clientWidth/2+on.offsetWidth/2); }
   if(t==='blatt') gridAfter();
+  if(t==='elektro') elAfter();
   const f0=FABS[t==='card'?'card:'+S.card:t]; const f=typeof f0==='function'?f0():f0; if(f){ const b=document.createElement('button'); b.className='fab'; b.textContent=f[0]; b.onclick=f[1]; document.body.appendChild(b); } }
 /* ============================== Aufgaben (Renovierungsplan) ============================== */
 const RP='Renovierungsplan';
@@ -633,7 +645,7 @@ VIEWS.aufgaben=()=>{ const f=S.filter; const all=tasks(); const T=todaySerial();
   <div class="small muted" style="margin:0 2px 8px">${esc(AL[f.a]||'Offen')} · ${ts.length} Aufgaben${ts.length>lim.length?' · '+lim.length+' angezeigt':''}</div>
   <div class="list">${lim.map(x=>taskItem(x,true)).join('')||'<div class="empty">Nichts gefunden.</div>'}</div>
   ${ts.length>lim.length&&!gb?`<div class="toolbar" style="margin-top:10px"><button class="btn" data-act="more" data-k="lim">${Math.min(50,ts.length-lim.length)} weitere laden</button></div>`:''}`}`; };
-const FABS={'card:Balkenprüfung':['+ Balken',()=>newRowDlg('Balkenprüfung',{preset:{14:'offen'}})],kal:['+ Eintrag',()=>kalNewDlg()],baustelle:['+ Aufgabe',()=>newTaskDlg()],material:()=>S.filter.mat==='werkzeug'?['+ Werkzeug',()=>newRowDlg('Werkzeug')]:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],'card:Fristen':['+ Frist',()=>newRowDlg('Fristen')],'card:Regelmäßige Wartung':['+ Wartung',()=>newRowDlg(WA)],'card:Notizen':['+ Notiz',()=>newRowDlg('Notizen')],'card:Mängel':['+ Mangel',()=>newRowDlg('Mängel')],'card:Werkzeug':['+ Werkzeug',()=>newRowDlg('Werkzeug')],einkauf:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],entsch:['+ Entscheidung',()=>newRowDlg('Entscheidungen')],
+const FABS={elektro:()=>S.filter.elt==='raeume'?null:['+ Punkt',()=>elNewDlg()],'card:Balkenprüfung':['+ Balken',()=>newRowDlg('Balkenprüfung',{preset:{14:'offen'}})],kal:['+ Eintrag',()=>kalNewDlg()],baustelle:['+ Aufgabe',()=>newTaskDlg()],material:()=>S.filter.mat==='werkzeug'?['+ Werkzeug',()=>newRowDlg('Werkzeug')]:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],'card:Fristen':['+ Frist',()=>newRowDlg('Fristen')],'card:Regelmäßige Wartung':['+ Wartung',()=>newRowDlg(WA)],'card:Notizen':['+ Notiz',()=>newRowDlg('Notizen')],'card:Mängel':['+ Mangel',()=>newRowDlg('Mängel')],'card:Werkzeug':['+ Werkzeug',()=>newRowDlg('Werkzeug')],einkauf:['+ Position',()=>newRowDlg('Einkaufsliste',{key:2,cols:[1,2,3,4,5,6,7],title:'Neue Position'})],entsch:['+ Entscheidung',()=>newRowDlg('Entscheidungen')],
   kosten:()=>S.filter.kt==='belege'?['+ Beleg',()=>newRowDlg('Kosten',{cols:KOSTEN_NEU,title:'Neuer Beleg'})]:S.filter.kt==='block'?['+ Posten',()=>blockDlg(null)]:null,monat:['+ Posten',()=>newBudDlg()],jahr:['+ Posten',()=>newBudDlg()],kredite:['+ Zahlung',()=>newPayDlg()],aufgaben:['+ Aufgabe',()=>newTaskDlg()],wissen:['+ Eintrag',()=>newWSDlg()],kontakte:['+ Kontakt',()=>newContactDlg()]};
 /* Dialog: Kopf oben, Knöpfe unten immer sichtbar. Wer ungespeicherte Eingaben hat, wird vor dem Schließen gefragt. */
 function formState(d){ return [...d.querySelectorAll('.bd input:not([type=file]),.bd select,.bd textarea')].map(e=>e.type==='checkbox'?e.checked:e.value).join('\u0001'); }
@@ -1431,6 +1443,136 @@ async function loadGallery(){ for(const img of document.querySelectorAll('.gal i
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
+/* ============================== Elektroplanung (seit 1.24.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
+const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
+const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
+function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);
+  out.push({r,id:String(id),gesch:g(EC.gesch)||'',raum:g(EC.raum)||'',wand:g(EC.wand)||'',abst:g(EC.abst),hoehe:g(EC.hoehe),art:g(EC.art)||'',fach:g(EC.fach),zweck:g(EC.zweck)||'',kreis:g(EC.kreis)||'',leitung:g(EC.leitung)||'',bestand:g(EC.bestand)||'',ausf:g(EC.ausf)||'',status:g(EC.status)||'geplant',x:g(EC.x),y:g(EC.y),quelle:g(EC.quelle)||'',bem:g(EC.bem)||''}); } return out; }
+function elRooms(){ const n=ELR; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const c=V(n,r,RC.code); if(!c) continue; const g=k=>V(n,r,k);
+  out.push({r,code:String(c),name:g(RC.name)||String(c),gesch:g(RC.gesch)||'',flaeche:g(RC.flaeche),typ:g(RC.typ)||U.elTypGuess(g(RC.name)),stufe:g(RC.stufe),tueren:g(RC.tueren),betten:g(RC.betten),afl:g(RC.afl),geraete:g(RC.geraete)||'',tv:g(RC.tv),tisch:g(RC.tisch),lan:g(RC.lan),uebernommen:g(RC.uebernommen),bem:g(RC.bem)||'',x:g(RC.x),y:g(RC.y),w:g(RC.w),h:g(RC.h)}); } return out; }
+function elPlans(){ const n=ELP; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const g=V(n,r,0); if(!g) continue; out.push({r,gesch:String(g),bild:V(n,r,1)||'',hinweis:V(n,r,2)||''}); } return out; }
+const elRoomOf=code=>elRooms().find(x=>x.code===code);
+const elPlanGeschOf=g=>{ const P=elPlans(); const s=String(g||''); return (P.find(p=>p.gesch.split(/[,+/ ]+/).includes(s))||P.find(p=>p.gesch===s)||{}).gesch||''; };
+function elSym(p,extra){ const a=U.elArtOf(p.art); const k=a?a.k:'?'; const f=Number(p.fach)>1?Number(p.fach):''; return `<span class="elsym c-${EL_CAT(a)} st-${String(p.status||'geplant').replace(/\s+/g,'')}" ${extra||''}>${esc(k)}${f?`<sub>${f}</sub>`:''}</span>`; }
+VIEWS.elektro=()=>{ const t=['liste','raeume','plan'].includes(S.filter.elt)?S.filter.elt:'liste';
+  const seg=`<div class="seg toolbar" role="group" aria-label="Elektroplan">${[['liste','Liste'],['raeume','Räume & Assistent'],['plan','Grundriss']].map(([k,l])=>`<button data-act="elt" data-k="${k}" class="${t===k?'on':''}" aria-pressed="${t===k}">${l}</button>`).join('')}</div>`;
+  if(!sh(ELS)||!sh(ELR)) return seg+'<div class="empty">Die Blätter „Elektroplan“ und „Elektro Räume“ fehlen noch im Daten-Repo.</div>';
+  return seg+(t==='liste'?elListe():t==='raeume'?elRaeume():elPlanView()); };
+function elListe(){ const P=elPoints(), R=elRooms(); const f=S.filter; const g=f.elg||'', rm=f.elr||'', st=f.els||'', q=String(f.elq||'').toLowerCase();
+  const sel=P.filter(p=>(!g||p.gesch===g)&&(!rm||p.raum===rm)&&(!st||p.status===st)&&(!q||[p.id,p.art,p.zweck,p.kreis,p.bem,(U.elArtOf(p.art)||{}).name].join(' ').toLowerCase().includes(q)));
+  const Su=U.elSummary(P.filter(p=>!g||p.gesch===g)); const G=[...new Set(R.map(x=>x.gesch).filter(Boolean))];
+  const name=c=>{ const x=R.find(y=>y.code===c); return x?x.name:c||'ohne Raum'; };
+  const groups=U.groupBy(sel,p=>p.raum||'');
+  return `<div class="card"><div class="kpis"><div><b>${Su.total}</b><span>Punkte</span></div><div><b>${Su.dosen}</b><span>UP-Dosen</span></div><div><b>${Object.keys(Su.byKreis).filter(k=>k!=='ohne Kreis').length}</b><span>Stromkreise</span></div><div><b>${Su.total-Su.offen}</b><span>geprüft</span></div></div>
+    <div class="small muted">Rahmen: ${Object.entries(Su.rahmen).sort().map(([k,v])=>v+'× '+k+'-fach').join(' · ')||'–'} · Status: ${U.EL_STATUS.filter(s=>Su.byStatus[s]).map(s=>Su.byStatus[s]+' '+s).join(' · ')||'–'}</div>
+    <div class="toolbar" style="margin-top:8px"><button class="btn" data-act="elsum">Stückliste & Stromkreise</button><button class="btn" data-act="mehr" data-k="blatt:${ELS}">Als Tabelle</button></div></div>
+   <div class="toolbar"><select data-act="elf" data-k="elg" aria-label="Geschoss"><option value="">alle Geschosse</option>${G.map(x=>`<option ${x===g?'selected':''}>${esc(x)}</option>`).join('')}</select>
+    <select data-act="elf" data-k="elr" aria-label="Raum"><option value="">alle Räume</option>${R.filter(x=>!g||x.gesch===g).map(x=>`<option value="${esc(x.code)}" ${x.code===rm?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <select data-act="elf" data-k="els" aria-label="Status"><option value="">jeder Status</option>${U.EL_STATUS.map(x=>`<option ${x===st?'selected':''}>${x}</option>`).join('')}</select>
+    <input type="search" id="elq" placeholder="suchen" value="${esc(f.elq||'')}" aria-label="Elektropunkte suchen" style="flex:1;min-width:120px"></div>
+   ${groups.map(([c,L])=>`<h2>${esc(name(c))} <span class="cnt">${L.length}</span></h2><div class="list">${L.map(p=>{ const a=U.elArtOf(p.art); return `<div class="item ${p.status==='entfällt'?'gone':''}">${elSym(p)}
+     <div class="main" data-act="elpt" data-r="${p.r}" role="button" tabindex="0"><div class="t">${esc(a?a.name:p.art)}${Number(p.fach)>1?' · '+p.fach+'-fach':''}${p.zweck?' – '+esc(p.zweck):''}</div>
+     <div class="meta"><span>${esc(p.id)}</span>${p.wand?`<span>Wand ${esc(p.wand)}${p.abst!=null&&p.abst!==''?' · '+esc(p.abst)+' m':''}</span>`:'<span class="elwarn">Lage offen</span>'}${p.hoehe!=null&&p.hoehe!==''?`<span>${esc(p.hoehe)}${typeof p.hoehe==='number'?' cm':''}</span>`:''}${p.kreis?`<span>${esc(p.kreis)}</span>`:''}${p.x==null||p.x===''?'<span class="muted">nicht im Grundriss</span>':''}</div></div>
+     <button class="pill" data-act="elst" data-r="${p.r}" aria-label="Status weiterschalten">${esc(p.status)}</button></div>`; }).join('')}</div>`).join('')||'<div class="empty">Noch keine Elektropunkte. Unter „Räume & Assistent“ Vorschläge übernehmen oder mit + anlegen.</div>'}`; }
+function elRaeume(){ const R=elRooms(), P=elPoints(); const g=S.filter.elg||''; const G=[...new Set(R.map(x=>x.gesch).filter(Boolean))];
+  const TY=Object.fromEntries(U.EL_TYPEN);
+  return `<div class="small muted" style="margin:0 2px 8px">Je Raum den Fragebogen ausfüllen (Ausstattung 1 = Mindestausstattung DIN 18015-2, 2 = Standard, 3 = Komfort nach RAL-RG 678). „Vorschläge“ legt die fehlenden Punkte an – die Lage setzt du danach im Grundriss.</div>
+   <div class="toolbar"><select data-act="elf" data-k="elg" aria-label="Geschoss"><option value="">alle Geschosse</option>${G.map(x=>`<option ${x===g?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+   <div class="list">${R.filter(x=>!g||x.gesch===g).map(x=>{ const C=U.elCheck(x,P.map(p=>({...p}))); return `<div class="item"><div class="main" data-act="elroom" data-r="${x.r}" role="button" tabindex="0"><div class="t">${esc(x.name)} <span class="muted small">${esc(x.code)} · ${esc(x.gesch)}${typeof x.flaeche==='number'?' · '+String(x.flaeche).replace('.',',')+' m²':''}</span></div>
+     <div class="meta"><span>${esc(TY[C.soll.typ]||C.soll.typ)}</span><span>${'★'.repeat(U.elStufe(x.stufe))}</span><span>Steckdosen ${C.ist.sd}/${C.soll.sd}</span><span>Licht ${C.ist.licht}/${C.soll.licht}</span><span>Schalter ${C.ist.schalt}/${C.soll.schalt}</span>${U.elJa(x.lan)?'<span>LAN</span>':''}</div>
+     ${C.ok?'<div class="small elok">✓ Richtwert erreicht</div>':`<div class="small elwarn">fehlt: ${esc(C.miss.join(', '))}</div>`}</div>
+     <button class="btn" data-act="elsug" data-r="${x.r}">Vorschläge</button></div>`; }).join('')||'<div class="empty">Keine Räume.</div>'}</div>
+   <div class="toolbar" style="margin-top:12px"><button class="btn" data-act="mehr" data-k="blatt:${ELR}">Räume als Tabelle</button></div>`; }
+/* ---------- Grundriss ---------- */
+function elPlanView(){ const PL=elPlans(); if(!PL.length) return '<div class="empty">Kein Grundriss hinterlegt (Blatt „Elektro Pläne“).</div>'; let g=S.filter.elpg; if(!PL.some(p=>p.gesch===g)) g=PL[0].gesch; S.filter.elpg=g;
+  const mode=S.elMode||'view', zoom=S.elZoom||1, cat=S.filter.elcat||'';
+  return `<div class="toolbar"><div class="seg" role="group" aria-label="Geschoss">${PL.map(p=>`<button data-act="elpg" data-k="${esc(p.gesch)}" class="${p.gesch===g?'on':''}">${esc(p.gesch)}</button>`).join('')}</div>
+     <div class="seg" role="group" aria-label="Modus">${[['view','Ansehen'],['set','+ Setzen'],['move','Verschieben']].map(([k,l])=>`<button data-act="elmode" data-k="${k}" class="${mode===k?'on':''}">${l}</button>`).join('')}</div></div>
+   <div class="toolbar">${mode==='set'?`<select id="elart" aria-label="Art zum Setzen">${U.EL_ARTEN.map(a=>`<option value="${a.k}" ${a.k===(S.elArt||'SD')?'selected':''}>${a.k} – ${esc(a.name)}</option>`).join('')}</select><input id="elfach" type="text" inputmode="numeric" value="${esc(S.elFach||1)}" aria-label="Fach" style="width:56px">`:''}
+     <select data-act="elf" data-k="elcat" aria-label="Filter"><option value="">alle Arten</option>${[['sd','Steckdosen & Geräte'],['licht','Licht'],['sch','Schalter'],['net','Netzwerk/TV'],['ger','feste Anschlüsse'],['x','Sonstiges']].map(([k,l])=>`<option value="${k}" ${k===cat?'selected':''}>${l}</option>`).join('')}</select>
+     <button class="btn" data-act="elzoom" data-k="-">−</button><button class="btn" data-act="elzoom" data-k="+">+</button><button class="btn" data-act="elexport">Als Bild</button><button class="btn" data-act="elwall">Wandansicht</button></div>
+   <div class="small muted" style="margin:0 2px 6px">${mode==='set'?'Tippe auf die Stelle im Grundriss – der Punkt wird dem Raum darunter zugeordnet.':mode==='move'?'Symbol ziehen und loslassen – die Lage wird gespeichert. Gestrichelte Symbole sind noch nicht platziert (vorläufig im Raum aufgereiht).':'Tippe auf ein Symbol zum Bearbeiten.'}</div>
+   <div class="elscroll"><div class="elwrap" id="elwrap" data-g="${esc(g)}" style="width:${Math.round(zoom*100)}%"><img id="elimg" alt="Grundriss ${esc(g)}"><div id="ellayer"></div></div></div>
+   <div class="small muted" style="margin-top:6px">Farben: <span class="elsym c-sd">SD</span> Steckdosen · <span class="elsym c-licht">L</span> Licht · <span class="elsym c-sch">S</span> Schalter · <span class="elsym c-net">LAN</span> Netz · <span class="elsym c-ger">AP</span> feste Anschlüsse. Gefüllt = geprüft.</div>`; }
+function elLayout(g){ const R=elRooms().filter(x=>elPlanGeschOf(x.gesch)===g); const P=elPoints().filter(p=>elPlanGeschOf(p.gesch)===g); const cat=S.filter.elcat||''; const out=[];
+  const pending={}; for(const p of P){ if(cat&&EL_CAT(U.elArtOf(p.art))!==cat) continue; let x=Number(p.x), y=Number(p.y), tmp=false;
+    if(!(p.x!==''&&p.x!=null&&isFinite(x)&&isFinite(y))){ const rm=R.find(r=>r.code===p.raum); if(!rm||typeof rm.x!=='number') continue; const i=pending[p.raum]=(pending[p.raum]||0)+1; const cols=Math.max(2,Math.floor(rm.w/0.03)); x=rm.x+0.015+((i-1)%cols)*0.03; y=rm.y+0.02+Math.floor((i-1)/cols)*0.03; tmp=true; }
+    out.push({p,x,y,tmp}); } return {R,out}; }
+async function elAfter(){ const w=$('#elwrap'); if(!w) return; const g=w.dataset.g; const pl=elPlans().find(p=>p.gesch===g); const img=$('#elimg'); if(pl&&pl.bild){ const u=await imgURL(pl.bild); if(u) img.src=u; else img.alt='Grundriss nicht geladen ('+pl.bild+')'; }
+  const L=$('#ellayer'); const {R,out}=elLayout(g); L.innerHTML=R.filter(r=>typeof r.x==='number').map(r=>`<div class="elroom" style="left:${r.x*100}%;top:${r.y*100}%;width:${r.w*100}%;height:${r.h*100}%"><span>${esc(r.code)}</span></div>`).join('')+
+    out.map(o=>`<div class="elmk ${o.tmp?'tmp':''}" data-r="${o.p.r}" style="left:${o.x*100}%;top:${o.y*100}%" title="${esc(o.p.id+' '+((U.elArtOf(o.p.art)||{}).name||o.p.art)+' '+o.p.zweck)}">${elSym(o.p)}</div>`).join('');
+  const mode=S.elMode||'view'; const pos=ev=>{ const b=w.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(ev.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(ev.clientY-b.top)/b.height))}; };
+  L.onclick=async ev=>{ const mk=ev.target.closest('.elmk'); if(mode==='view'&&mk){ elPointDlg(Number(mk.dataset.r)); return; } if(mode!=='set') return; const q=pos(ev); const rm=R.find(r=>typeof r.x==='number'&&q.x>=r.x&&q.x<=r.x+r.w&&q.y>=r.y&&q.y<=r.y+r.h);
+    const art=($('#elart')||{}).value||'SD'; const fach=Number(($('#elfach')||{}).value)||1; S.elArt=art; S.elFach=fach; const a=U.EL_ART[art]; const code=rm?rm.code:'X'; const id=U.elNextId(code,elPoints().map(p=>p.id));
+    const fields={[EC.id]:id,[EC.gesch]:rm?rm.gesch:g,[EC.raum]:rm?rm.code:'',[EC.art]:art,[EC.fach]:fach,[EC.hoehe]:a?a.h:'',[EC.status]:'geplant',[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000,[EC.quelle]:'Grundriss',[EC.bestand]:'neu'};
+    await doOp({op:'row',sheet:ELS,col:EC.id,fields}); toast(id+' gesetzt'+(rm?' ('+rm.name+')':' – kein Raum erkannt'),5000,['Bearbeiten',()=>{ const p=elPoints().find(x=>x.id===id); if(p) elPointDlg(p.r); }]); };
+  if(mode==='move') L.querySelectorAll('.elmk').forEach(mk=>{ mk.style.touchAction='none'; mk.onpointerdown=ev=>{ ev.preventDefault(); mk.setPointerCapture(ev.pointerId); mk.classList.add('drag');
+    mk.onpointermove=e2=>{ const q=pos(e2); mk.style.left=q.x*100+'%'; mk.style.top=q.y*100+'%'; };
+    mk.onpointerup=async e3=>{ mk.onpointermove=null; mk.onpointerup=null; mk.classList.remove('drag'); const q=pos(e3); const r=Number(mk.dataset.r); const id=V(ELS,r,EC.id);
+      const rm=R.find(z=>typeof z.x==='number'&&q.x>=z.x&&q.x<=z.x+z.w&&q.y>=z.y&&q.y<=z.y+z.h); const cells={[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000}; if(rm&&!V(ELS,r,EC.raum)) cells[EC.raum]=rm.code;
+      await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:id},cells}); }; }; }); }
+/* ---------- Dialoge ---------- */
+function elFieldsHTML(p){ const R=elRooms(); const sel=(c,opts,v)=>`<select data-c="${c}"><option value=""></option>${opts.map(o=>{ const [val,lab]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(val)}" ${String(v??'')===String(val)?'selected':''}>${esc(lab)}</option>`; }).join('')}</select>`;
+  const inp=(c,v,kind)=>`<input type="text" data-c="${c}" ${kind==='num'?'inputmode="decimal" data-kind="num"':''} value="${esc(v??'')}">`; const L=(t,h)=>`<label class="f"><span>${t}</span>${h}</label>`;
+  return L('Raum',sel(EC.raum,R.map(r=>[r.code,r.name+' ('+r.code+')']),p.raum))+L('Art',sel(EC.art,U.EL_ARTEN.map(a=>[a.k,a.k+' – '+a.name]),U.elArtOf(p.art)?U.elArtOf(p.art).k:p.art))+L('Fach / Anzahl',inp(EC.fach,p.fach,'num'))+L('Zweck / Gerät',inp(EC.zweck,p.zweck))
+   +L('Wand',sel(EC.wand,U.EL_WAND,p.wand))+L('Abstand ab linker Raumecke (m)',inp(EC.abst,p.abst,'num'))+L('Höhe (cm oder „Decke“)',inp(EC.hoehe,p.hoehe))+L('Stromkreis (z. B. F3)',inp(EC.kreis,p.kreis))+L('Leitung (z. B. NYM-J 3×1,5)',inp(EC.leitung,p.leitung))
+   +L('Bestand/neu',sel(EC.bestand,['neu','Bestand','Bestand ersetzen'],p.bestand))+L('Ausführung',sel(EC.ausf,['Eigenleistung','Elektriker','Eigenleistung, Anschluss Elektriker'],p.ausf))+L('Status',sel(EC.status,U.EL_STATUS,p.status||'geplant'))+`<label class="f"><span>Bemerkung</span><textarea data-c="${EC.bem}">${esc(p.bem||'')}</textarea></label>`; }
+function elCollect(d){ const cells={}; d.querySelectorAll('[data-c]').forEach(el=>{ const c=Number(el.dataset.c); let v=el.value.trim(); if(el.dataset.kind==='num'&&v!==''){ const x=Number(v.replace(',','.')); if(!isNaN(x)) v=x; } else if(c===EC.hoehe&&/^\d+([.,]\d+)?$/.test(v)) v=Number(v.replace(',','.')); cells[c]=v===''?null:v; }); return cells; }
+function elPointDlg(r){ const p=elPoints().find(x=>x.r===r); if(!p) return; const d=openDlg(esc(p.id),`<div style="margin-bottom:8px">${elSym(p)} <b>${esc((U.elArtOf(p.art)||{}).name||p.art)}</b>${p.quelle?` <span class="small muted">· ${esc(p.quelle)}</span>`:''}</div>`+elFieldsHTML(p),
+   `<button class="btn" id="elwv">Wandansicht</button><button class="btn" id="elgone">Entfällt</button><button class="btn primary" id="sv">Speichern</button>`); d._guard=true; d._init=formState(d);
+  d.querySelector('#sv').onclick=async()=>{ const cells=elCollect(d); const old=elPoints().find(x=>x.r===r)||{}; const ch={}; for(const k in cells){ const key=Object.keys(EC).find(z=>EC[z]===Number(k)); if(String(cells[k]??'')!==String(old[key]??'')) ch[k]=cells[k]; }
+    d.close(); if(Object.keys(ch).length){ await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:ch}); toast('Gespeichert'); } };
+  d.querySelector('#elgone').onclick=async()=>{ d.close(); await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:'entfällt'}}); toast(p.id+' entfällt',5000,['Rückgängig',()=>doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:p.status||'geplant'}})]); };
+  d.querySelector('#elwv').onclick=()=>{ d.close(); elWallDlg(p.raum,p.wand||'N'); }; }
+function elNewDlg(preset){ preset=preset||{}; const p=Object.assign({status:'geplant',bestand:'neu',fach:1,raum:S.filter.elr||''},preset); const d=openDlg('Neuer Elektropunkt',elFieldsHTML(p),`<button class="btn primary" id="ok">Anlegen</button>`);
+  d.querySelector('#ok').onclick=async()=>{ const cells=elCollect(d); if(!cells[EC.art]){ toast('Bitte die Art wählen'); return; } const rm=elRoomOf(cells[EC.raum]); const id=U.elNextId(cells[EC.raum]||'X',elPoints().map(x=>x.id));
+    const a=U.EL_ART[cells[EC.art]]; if(cells[EC.hoehe]==null&&a) cells[EC.hoehe]=a.h; const fields=Object.assign({},cells,{[EC.id]:id,[EC.gesch]:rm?rm.gesch:'',[EC.quelle]:'manuell'}); for(const k in fields) if(fields[k]==null) delete fields[k];
+    d.close(); await doOp({op:'row',sheet:ELS,col:EC.id,fields}); toast(id+' angelegt'); }; }
+function elRoomDlg(r){ const x=elRooms().find(z=>z.r===r); if(!x) return; const L=(t,h)=>`<label class="f"><span>${t}</span>${h}</label>`; const yn=(c,v)=>`<select data-c="${c}"><option value=""></option>${['ja','nein'].map(o=>`<option ${String(v||'')===o?'selected':''}>${o}</option>`).join('')}</select>`;
+  const body=L('Raumtyp',`<select data-c="${RC.typ}">${U.EL_TYPEN.map(([k,l])=>`<option value="${k}" ${x.typ===k?'selected':''}>${l}</option>`).join('')}</select>`)+L('Ausstattung',`<select data-c="${RC.stufe}">${[[1,'1 – Mindestausstattung (DIN 18015-2)'],[2,'2 – Standard'],[3,'3 – Komfort']].map(([k,l])=>`<option value="${k}" ${U.elStufe(x.stufe)===k?'selected':''}>${l}</option>`).join('')}</select>`)
+   +L('Fläche (m²)',`<input type="text" inputmode="decimal" data-kind="num" data-c="${RC.flaeche}" value="${esc(x.flaeche??'')}">`)+L('Türen',`<input type="text" inputmode="numeric" data-kind="num" data-c="${RC.tueren}" value="${esc(x.tueren??1)}">`)+L('Betten (Schlafräume)',`<input type="text" inputmode="numeric" data-kind="num" data-c="${RC.betten}" value="${esc(x.betten??'')}">`)
+   +L('Arbeitsfläche Küche (m)',`<input type="text" inputmode="decimal" data-kind="num" data-c="${RC.afl}" value="${esc(x.afl??'')}">`)+L('TV / Medien',yn(RC.tv,x.tv))+L('Schreibtisch',yn(RC.tisch,x.tisch))+L('Netzwerkdose (LAN)',yn(RC.lan,x.lan))
+   +L('Geräte (Komma-Liste: Kühlschrank, Herd, Geschirrspüler, Dunstabzug, Waschmaschine, Trockner, Lüfter, Boiler, Heizung, Router …)',`<textarea data-c="${RC.geraete}">${esc(x.geraete)}</textarea>`)+L('Bemerkung',`<textarea data-c="${RC.bem}">${esc(x.bem)}</textarea>`);
+  const d=openDlg(esc(x.name)+' – Fragebogen',body,`<button class="btn primary" id="sv">Speichern</button>`); d._guard=true; d._init=formState(d);
+  d.querySelector('#sv').onclick=async()=>{ const cells={}; d.querySelectorAll('[data-c]').forEach(el=>{ let v=el.value.trim(); if(el.dataset.kind==='num'&&v!==''){ const n=Number(v.replace(',','.')); if(!isNaN(n)) v=n; } if(Number(el.dataset.c)===RC.stufe) v=Number(v); cells[el.dataset.c]=v===''?null:v; });
+    d.close(); await doOp({op:'sets',sheet:ELR,r,match:{c:RC.code,v:x.code},cells}); toast('Fragebogen gespeichert'); }; }
+function elSugDlg(r){ const x=elRooms().find(z=>z.r===r); if(!x) return; const P=elPoints().filter(p=>p.raum===x.code&&p.status!=='entfällt'); const S0=U.elSoll(x); const L=U.elSuggest(x);
+  const have=P.map(p=>(U.elArtOf(p.art)||{}).k+'|'+String(p.zweck).toLowerCase()); const rows=L.map((s,i)=>{ const dup=have.includes(s.art+'|'+String(s.zweck).toLowerCase()); return `<label class="f row"><input type="checkbox" data-i="${i}" ${dup?'':'checked'}> ${elSym({art:s.art,fach:s.fach,status:'geplant'})} ${esc(U.EL_ART[s.art].name)}${s.fach>1?' · '+s.fach+'-fach':''} – ${esc(s.zweck)}${dup?' <span class="small muted">(schon vorhanden)</span>':''}</label>`; });
+  const d=openDlg('Vorschläge: '+esc(x.name),`<div class="small muted" style="margin-bottom:8px">Richtwert ${'★'.repeat(U.elStufe(x.stufe))}: ${S0.sd} Steckdosen · ${S0.licht} Lichtauslässe · ${S0.schalt} Schaltstelle(n). ${esc(S0.notes.join(' · '))}. Vorhanden: ${P.length} Punkte.</div>${rows.join('')}<div class="small muted">Lage (Wand, Abstand) danach im Grundriss oder in der Liste setzen. Stromkreise legt der Elektriker fest.</div>`,
+   `<button class="btn" data-act="elroom" data-r="${r}">Fragebogen</button><button class="btn primary" id="ok">Ausgewählte anlegen</button>`);
+  d.querySelector('#ok').onclick=async()=>{ const pick=[...d.querySelectorAll('input[type=checkbox]:checked')].map(c=>L[Number(c.dataset.i)]); if(!pick.length){ toast('Nichts ausgewählt'); return; } d.close();
+    const ids=elPoints().map(p=>p.id); for(const s of pick){ const id=U.elNextId(x.code,ids); ids.push(id); await doOp({op:'row',sheet:ELS,col:EC.id,fields:{[EC.id]:id,[EC.gesch]:x.gesch,[EC.raum]:x.code,[EC.art]:s.art,[EC.fach]:s.fach,[EC.zweck]:s.zweck,[EC.hoehe]:s.hoehe,[EC.status]:'geplant',[EC.bestand]:'neu',[EC.quelle]:'Assistent'}}); }
+    await doOp({op:'sets',sheet:ELR,r,match:{c:RC.code,v:x.code},cells:{[RC.uebernommen]:todaySerial()}}); toast(pick.length+' Punkte angelegt – Lage im Grundriss setzen'); }; }
+function elSumDlg(){ const P=elPoints(); const Su=U.elSummary(P); const art=Object.entries(Su.byArt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc((U.EL_ART[k]||{}).name||k)}</td><td class="num">${v}</td></tr>`).join('');
+  const kr=Object.entries(Su.byKreis).sort((a,b)=>a[0].localeCompare(b[0],'de',{numeric:true})).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v}</td><td class="small">${esc([...new Set(P.filter(p=>(String(p.kreis||'').trim()||'ohne Kreis')===k&&p.status!=='entfällt').map(p=>(elRoomOf(p.raum)||{}).name||p.raum))].join(', '))}</td></tr>`).join('');
+  openDlg('Stückliste & Stromkreise',`<h3>Material (SCHÄTZUNG aus der Planung)</h3><table class="tbl"><tr><td>Unterputz-/Hohlwanddosen (je Fach eine)</td><td class="num">${Su.dosen}</td></tr>${Object.entries(Su.rahmen).sort().map(([k,v])=>`<tr><td>Abdeckrahmen ${k}-fach</td><td class="num">${v}</td></tr>`).join('')}</table>
+   <h3>Punkte je Art</h3><table class="tbl">${art||'<tr><td>–</td></tr>'}</table><h3>Stromkreise</h3><table class="tbl">${kr||'<tr><td>–</td></tr>'}</table><div class="small muted">Stromkreise, Querschnitte und Absicherung legt der Elektriker fest (DIN 18015-2: Mindestanzahl Stromkreise nach Wohnfläche; Küche, Waschmaschine, Trockner, Herd jeweils eigene Kreise).</div>`); }
+function elWallDlg(code,wand){ const R=elRooms(); const rm=R.find(x=>x.code===code)||R[0]; if(!rm) return; let wd=wand||'N'; const pts=()=>elPoints().filter(p=>p.raum===rm.code&&p.wand===wd&&p.status!=='entfällt');
+  const draw=(len,hgt)=>{ const kitchen=['kueche','bad','hwr'].includes(rm.typ||U.elTypGuess(rm.name)); const Z=U.elZones(len,hgt,[],kitchen); const W=len, H=hgt; const sx=v=>v, sy=v=>H-v;
+    return `<svg viewBox="-10 -10 ${W+20} ${H+20}" style="width:100%;background:var(--surface2);border-radius:8px" role="img" aria-label="Wandansicht ${esc(rm.name)} ${wd}"><rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="currentColor" stroke-width="2"/>
+     ${Z.map(z=>`<rect x="${sx(z.x)}" y="${sy(z.y+z.h)}" width="${z.w}" height="${z.h}" fill="${z.kind==='senk'?'rgba(31,95,103,.15)':'rgba(181,101,29,.18)'}"/>`).join('')}
+     ${pts().map(p=>{ const x=Number(p.abst)*100, y=p.hoehe==='Decke'?H-8:Number(p.hoehe); if(!isFinite(x)||!isFinite(y)) return ''; const a=U.elArtOf(p.art); return `<g><circle cx="${x}" cy="${sy(y)}" r="9" fill="var(--accent)"/><text x="${x}" y="${sy(y)+4}" font-size="10" text-anchor="middle" fill="var(--accent-fg)">${esc(a?a.k:'?')}</text><text x="${x}" y="${sy(y)-13}" font-size="10" text-anchor="middle" fill="currentColor">${esc(p.id)}</text></g>`; }).join('')}</svg>`; };
+  const mx=Math.max(300,...pts().map(p=>Number(p.abst)*100+60).filter(isFinite)); const d=openDlg('Wandansicht '+esc(rm.name),`<div class="toolbar"><select id="wr">${R.map(x=>`<option value="${esc(x.code)}" ${x.code===rm.code?'selected':''}>${esc(x.name)}</option>`).join('')}</select><select id="ww">${['N','O','S','W'].map(x=>`<option ${x===wd?'selected':''}>${x}</option>`).join('')}</select>
+    <input id="wl" type="text" inputmode="numeric" value="${mx}" aria-label="Wandlänge (cm)" style="width:80px"><input id="wh" type="text" inputmode="numeric" value="240" aria-label="Raumhöhe (cm)" style="width:70px"></div><div id="wsvg">${draw(mx,240)}</div>
+    <div class="small muted">Installationszonen nach DIN 18015-3: waagerecht 15–45 cm unter der Decke und über dem Boden (orange), in Küche/Bad/Waschen zusätzlich 100–130 cm; senkrecht 10–30 cm neben Ecken, Türen und Fenstern (grün). Leitungen nur in diesen Zonen führen – außerhalb nur bei Hohlwand/Decke nach Absprache. Punkte erscheinen, wenn Wand und Abstand eingetragen sind. Türen/Fenster sind nicht eingezeichnet: senkrechte Zone auch dort einhalten.</div>`);
+  const upd=()=>{ const c=d.querySelector('#wr').value; if(c!==rm.code){ d.close(); elWallDlg(c,d.querySelector('#ww').value); return; } wd=d.querySelector('#ww').value; d.querySelector('#wsvg').innerHTML=draw(Number(d.querySelector('#wl').value)||300,Number(d.querySelector('#wh').value)||240); };
+  d.querySelectorAll('select,input').forEach(el=>el.onchange=upd); }
+async function elExport(){ const w=$('#elwrap'); const img=$('#elimg'); if(!w||!img||!img.naturalWidth){ toast('Grundriss noch nicht geladen'); return; } const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; const x=c.getContext('2d'); x.drawImage(img,0,0);
+  const col={sd:'#1f5fbf',licht:'#c98a00',sch:'#2e7d32',net:'#7b3fa0',ger:'#c0392b',x:'#555'}; const s=Math.max(14,Math.round(c.width/90)); x.font=`bold ${Math.round(s*0.8)}px sans-serif`; x.textAlign='center'; x.textBaseline='middle';
+  for(const o of elLayout(w.dataset.g).out){ if(o.tmp) continue; const a=U.elArtOf(o.p.art); const k=a?a.k:'?'; const cx=o.x*c.width, cy=o.y*c.height; x.fillStyle=col[EL_CAT(a)]; x.beginPath(); x.arc(cx,cy,s,0,7); x.fill(); x.fillStyle='#fff'; x.fillText(k+(Number(o.p.fach)>1?o.p.fach:''),cx,cy); }
+  x.fillStyle='#000'; x.font=`${Math.round(s*0.9)}px sans-serif`; x.textAlign='left'; x.fillText('Elektroplan '+w.dataset.g+' · Stand '+new Date().toLocaleDateString('de-DE'),20,c.height-20);
+  c.toBlob(async b=>{ const f=new File([b],'Elektroplan_'+w.dataset.g.replace(/\W+/g,'_')+'.png',{type:'image/png'}); try{ if(navigator.share&&U.shareAllowed(f.name,f.type)) await navigator.share({files:[f],title:'Elektroplan '+w.dataset.g}); else { const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),3000); } }catch(e){} },'image/png'); }
+const ELACT={
+  elt:a=>{ S.filter.elt=a.dataset.k; LS.set('filter',S.filter); render(); },
+  elpg:a=>{ S.filter.elpg=a.dataset.k; LS.set('filter',S.filter); render(); },
+  elmode:a=>{ S.elMode=a.dataset.k; render(); },
+  elzoom:a=>{ S.elZoom=Math.min(4,Math.max(1,(S.elZoom||1)+(a.dataset.k==='+'?0.5:-0.5))); render(); },
+  elpt:a=>elPointDlg(Number(a.dataset.r)), elroom:a=>{ const d=$('#dlg'); if(d&&d.open) d.close(); elRoomDlg(Number(a.dataset.r)); }, elsug:a=>elSugDlg(Number(a.dataset.r)), elsum:()=>elSumDlg(), elexport:()=>elExport(),
+  elwall:()=>{ const R=elRooms(); elWallDlg((R.find(x=>elPlanGeschOf(x.gesch)===S.filter.elpg)||R[0]||{}).code,'N'); },
+  elst:async a=>{ const r=Number(a.dataset.r); const p=elPoints().find(x=>x.r===r); if(!p) return; const L=U.EL_STATUS.filter(s=>s!=='entfällt'); const i=L.indexOf(p.status); const nv=L[(i+1)%L.length];
+    await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:nv}}); toast(p.id+': '+nv,5000,['Rückgängig',()=>doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:p.status}})]); } };
+document.addEventListener('change',e=>{ const a=e.target.closest('[data-act="elf"]'); if(!a) return; S.filter[a.dataset.k]=a.value; if(a.dataset.k==='elg') S.filter.elr=''; LS.set('filter',S.filter); render(); });
+document.addEventListener('input',e=>{ if(e.target.id!=='elq') return; S.filter.elq=e.target.value; clearTimeout(S._elq); S._elq=setTimeout(()=>{ render(); const q=$('#elq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },350); });
 /* ============================== Tabellenansicht (alle Blätter) ============================== */
 VIEWS.blatt=()=>{ const n=S.sheetView; const s=sh(n); if(!s) return '<div class="empty">Blatt nicht gefunden.</div>';
   const imgs=n===BA?[]:((S.wb.images&&S.wb.images[n])||[]);
@@ -1512,6 +1654,7 @@ function parseInput(s){ if(s==null) return null; const t=s.trim(); if(t==='') re
 /* ============================== Ereignisse ============================== */
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('tgrp')){ S.gOpen=S.gOpen||{}; S.gOpen[d.dataset.g]=d.open; } },true);
 document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act; crumb('Tipp '+k+(a.dataset.k?':'+a.dataset.k:'')+(a.dataset.r?' Z'+a.dataset.r:''));
+  if(ELACT[k]){ await ELACT[k](a,e); return; }
   if(k==='close'){ tryClose(); return; }
   if(k==='prow'){ itemDlg(a.dataset.s,Number(a.dataset.r),a.dataset.h!=null&&a.dataset.h!==''?Number(a.dataset.h):-1,(a.querySelector('.t')||{}).textContent); return; }
   if(k==='pval'){ e.stopPropagation(); const n=a.dataset.s, r=Number(a.dataset.r), c=Number(a.dataset.c); const lab=(a.closest('.pr')&&a.closest('.pr').querySelector('.pl'))?a.closest('.pr').querySelector('.pl').firstChild.textContent:''; valDlg(n,r,c,lab||String(V(n,r,0)||'Wert')); return; }

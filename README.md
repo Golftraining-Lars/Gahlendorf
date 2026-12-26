@@ -89,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.24.0
+- 26.12.2026: **Elektroplanung** (Bauen → Weitere → Elektroplan) mit drei Ansichten. **Liste**: ein Elektropunkt je Zeile im Blatt **Elektroplan** (ID Raumcode-Nr., Geschoss, Raum, Wand, Abstand, Höhe, Art, Fach, Zweck, Stromkreis, Leitung, Bestand/neu, Ausführung, Status geplant → geschlitzt → Dose gesetzt → Leitung gezogen → angeschlossen → geprüft, X/Y im Plan, Quelle, Bemerkung); Kennzahlen, Unterputzdosen und Abdeckrahmen je Fach, Stückliste und Stromkreise, Status per Tipp weiterschalten. **Räume & Assistent**: Fragebogen je Raum im Blatt **Elektro Räume** (Raumtyp, Ausstattung 1–3 nach RAL-RG 678, Türen, Betten, Arbeitsfläche, Geräte, TV, Schreibtisch, LAN), Soll/Ist-Prüfung (Steckdosen nach RAL-RG 678/DIN 18015-2, Licht/Kommunikation als Orientierung), „Vorschläge“ legt die fehlenden Punkte an. **Grundriss**: Grundrissbild je Geschoss aus dem Blatt **Elektro Pläne**, Räume als Rahmen, Symbole nach Art eingefärbt, Setzen per Tipp (Raum wird erkannt), Verschieben per Ziehen, Zoom, Export als PNG, Wandansicht mit Installationszonen nach DIN 18015-3. Logik in `ui-logic.js` (`elSoll`, `elSuggest`, `elCheck`, `elSummary`, `elZones` …), von `tests.js` geprüft.
+
 ## 1.23.1
 - 25.12.2026: `lint` – Themenstand-Prüfung zählt nur Einträge bis heute (Wissensspeicher-Daten in der Zukunft, z. B. Fristen, nicht mehr als „neuer“ gewertet).
 
