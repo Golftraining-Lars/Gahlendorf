@@ -89,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.25.1
+- 26.12.2026: **Fehler behoben – die App löschte die gespeicherte Golf-App.** Beide liegen unter `golftraining-lars.github.io`, und der Cache-Speicher gilt für die ganze Adresse. Service Worker (`activate`) und „Jetzt aktualisieren“ löschten alle Caches außer dem eigenen; die Golf-App startete danach ohne Netz gar nicht und bei schwachem Netz erst nach langer Wartezeit. Jetzt werden nur noch Caches mit dem Präfix `g10-` gelöscht (Test „fremde Caches bleiben“).
+
 ## 1.25.0
 - 26.12.2026: **Neues Design „Ostsee“** (Konzept A): heller Kopf statt Petrol-Balken, Meeresblau als Akzent, kühler hellblauer Grund, stärker gerundete Karten (16 px), Pillen-Knöpfe, aktive Navigation mit hinterlegtem Symbol, größere Kennzahlen; passender Dunkelmodus (Nachtblau). Schrift **Inter** (variable, lokal in `vendor/inter-latin-wght.woff2`, SIL OFL – `vendor/INTER-LICENSE.txt`, vom Service Worker offline vorgehalten). Alle Farben weiter nur über die Tokens in `:root`; der Block „Design Ostsee“ am Ende des Stylesheets überschreibt die alten Werte. `theme-color` und Manifest angepasst. Keine Funktionsänderung.
 

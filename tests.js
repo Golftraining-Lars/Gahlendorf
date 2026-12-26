@@ -382,6 +382,10 @@ t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.G
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
   for(const o of ops) if(!doc.includes('`'+o+'`')) throw new Error('Operation '+o+' fehlt im README'); });
+t('fremde Caches bleiben (Golf-App unter derselben Adresse)',()=>{ const sw=fs.readFileSync(__dirname+'/sw.js','utf8'), h=fs.readFileSync(__dirname+'/index.html','utf8');
+  const m=sw.match(/ks\.filter\((k=>[^)]*\)[^)]*)\)/); if(!m) throw new Error('Filter in sw.js nicht gefunden'); const cur=sw.match(/CACHE='([^']+)'/)[1];
+  const weg=['golf-shell-v5','golf-tiles-v4','g10-app-1.0.0',cur].filter(new Function('CACHE','return '+m[1])(cur)); if(weg.join()!=='g10-app-1.0.0') throw new Error('gelöscht würde: '+weg);
+  for(const z of h.split('\n')) if(z.includes('caches.delete(')&&!z.includes("startsWith('g10-')")) throw new Error('index.html löscht Caches ohne Präfix-Filter'); });
 t('App-Version überall gleich',()=>{ const v=require('./core.js').VERSION; const h=fs.readFileSync(__dirname+'/index.html','utf8'); const sw=fs.readFileSync(__dirname+'/sw.js','utf8');
   if(!h.includes("APP_VERSION='"+v+"'")) throw new Error('index.html'); if(!sw.includes('g10-app-'+v)) throw new Error('sw.js'); if(UL.VERSION!==v) throw new Error('ui-logic.js VERSION'); if(/typeof U===|[^a-zA-Z.]U\.VERSION/.test(h.slice(0,h.indexOf('const U=UILogic')))) throw new Error('U vor der Definition benutzt (TDZ)'); if(!h.includes('ui-logic.js?v='+v)||!h.includes('wbcodec.js?v='+v)) throw new Error('Skript-Versionen in index.html'); if(!fs.readFileSync(__dirname+'/README.md','utf8').includes('## '+v)) throw new Error('Changelog'); });
 /* ---------- optional: echte Daten ---------- */
