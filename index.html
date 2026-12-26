@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gahlendorf</title>
-<meta name="theme-color" content="#1f5f67">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1e30" media="(prefers-color-scheme: dark)">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.workers.dev; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -193,7 +194,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .vl{display:flex;flex-direction:column;gap:6px} .vli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font:inherit;color:inherit;cursor:pointer} .vli.cur{border-color:var(--accent);background:var(--accent-soft)} .vli .vm{font-weight:600} .vli .vr{font-weight:650;font-variant-numeric:tabular-nums;text-align:right} .vli .vs{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .pdet{margin-top:12px} .pdet summary{cursor:pointer;font-weight:650;padding:4px 0} .pdet[open] summary{margin-bottom:8px}
 .seg.wrap{flex-wrap:wrap} .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
-/* Elektroplan (1.24.0) */
+/* Elektroplan (1.25.0) */
 .elsym{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;border-radius:11px;font-size:11px;font-weight:700;border:2px solid currentColor;background:var(--surface);line-height:1;flex:none}
 .elsym sub{font-size:8px;margin-left:1px}.elsym.c-sd{color:#1f5fbf}.elsym.c-licht{color:#c98a00}.elsym.c-sch{color:#2e7d32}.elsym.c-net{color:#7b3fa0}.elsym.c-ger{color:#c0392b}.elsym.c-x{color:var(--muted)}
 .elsym.st-geprüft{background:currentColor}.elsym.st-geprüft{color:#2e7d32}.elsym.st-entfällt{opacity:.4;text-decoration:line-through}
@@ -204,6 +205,45 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.kpis>div{flex:1;min-width:70px;display:flex;flex-direction:column}.kpis b{font-size:20px}.kpis span{font-size:12px;color:var(--muted)}
 	.elwarn{color:var(--warn)}.elok{color:var(--ok)}
 label.f.row{flex-direction:row;align-items:center;gap:8px}.tbl{width:100%;border-collapse:collapse;margin-bottom:10px}.tbl td{border-bottom:1px solid var(--line);padding:4px 6px}.tbl .num{text-align:right}
+/* ===== Design „Ostsee“ (seit 1.25.0): Tokens + moderne Komponenten. Ältere Regeln oben bleiben gültig, hier wird nur überschrieben. ===== */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/inter-latin-wght.woff2) format("woff2")}
+:root{
+  --bg:#eef4f8; --surface:#ffffff; --surface2:#e6eef5; --line:#d8e3ec; --fg:#0f2740; --muted:#5b7189;
+  --accent:#1d6fb8; --accent-fg:#ffffff; --accent-soft:#dcebf8; --warn:#c96f1c; --warn-soft:#fbe9d6;
+  --bad:#c0392b; --bad-soft:#fbe0dc; --ok:#1f8a5b; --ok-soft:#d9f0e4; --info-soft:#e3edf8;
+  --shadow:0 1px 2px rgba(15,39,64,.05),0 6px 20px rgba(15,39,64,.06); --r:16px; --head-bg:#ffffff; --head-fg:#0f2740;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0b1724; --surface:#13243a; --surface2:#1a2f48; --line:#243b57; --fg:#e8f0f8; --muted:#93a8bf;
+  --accent:#5aa9ec; --accent-fg:#06192b; --accent-soft:#163452; --warn:#f0a45a; --warn-soft:#3a2a18;
+  --bad:#f08a80; --bad-soft:#3e2120; --ok:#5fcf98; --ok-soft:#153626; --info-soft:#18304a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --head-bg:#0f1e30; --head-fg:#e8f0f8; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0b1724; --surface:#13243a; --surface2:#1a2f48; --line:#243b57; --fg:#e8f0f8; --muted:#93a8bf;
+  --accent:#5aa9ec; --accent-fg:#06192b; --accent-soft:#163452; --warn:#f0a45a; --warn-soft:#3a2a18;
+  --bad:#f08a80; --bad-soft:#3e2120; --ok:#5fcf98; --ok-soft:#153626; --info-soft:#18304a;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25); --head-bg:#0f1e30; --head-fg:#e8f0f8; color-scheme:dark; }
+html,body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-feature-settings:"cv11","ss01";letter-spacing:-.005em}
+header.top{background:var(--head-bg);color:var(--head-fg);border-bottom:1px solid var(--line);backdrop-filter:saturate(1.4)}
+header.top h1{font-weight:700;letter-spacing:-.01em;font-size:18px}
+header .chip{background:var(--surface2);color:var(--muted)}
+nav.tabs{background:var(--surface);border-top:1px solid var(--line)}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs button.on svg{background:var(--accent-soft);border-radius:999px;padding:3px 12px;width:48px;height:29px;box-sizing:border-box}
+nav.tabs button svg{transition:background .2s}
+h2{text-transform:none;letter-spacing:0;font-size:14px;color:var(--muted);font-weight:600}
+.card,.item{border-radius:var(--r);border-color:var(--line)}
+.item{box-shadow:0 1px 2px rgba(15,39,64,.04);transition:transform .08s,background .15s}
+.item:active{transform:scale(.99);background:var(--surface2)}
+.kpi .v{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.seg button,.subnav button,.btn{border-radius:999px}
+.seg button.on,.subnav button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.fab{border-radius:999px;font-weight:600;box-shadow:0 6px 20px rgba(29,111,184,.35)}
+.pill{border-radius:999px}
+input,select,textarea{border-radius:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.kch button.on{color:var(--accent-fg)}
+/* Ende Design „Ostsee“ */
 </style>
 </head>
 <body>
@@ -222,11 +262,11 @@ label.f.row{flex-direction:row;align-items:center;gap:8px}.tbl{width:100%;border
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.24.0"></script>
-<script src="ui-logic.js?v=1.24.0"></script>
+<script src="wbcodec.js?v=1.25.0"></script>
+<script src="ui-logic.js?v=1.25.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.24.0';
+const APP_VERSION='1.25.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1443,7 +1483,7 @@ async function loadGallery(){ for(const img of document.querySelectorAll('.gal i
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
-/* ============================== Elektroplanung (seit 1.24.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
+/* ============================== Elektroplanung (seit 1.25.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
 const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
 const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
 function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);
