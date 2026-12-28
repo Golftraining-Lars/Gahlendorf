@@ -125,7 +125,7 @@
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['kal','Kalender'],['card:Fristen','Fristen',true],['suche','Suche',true]]},
     bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true],['elektro','Elektroplan',true]]},
-    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Vermietungskonzept','Vermietung']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Nebenkosten & Effizienz','Nebenkosten & Effizienz'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['kontakte','Kontakte'],['card:Sicherheit & Notfall','Notfall'],['card:Behörden & Versorgung','Behörden & Versorger'],['bericht:Heizung Einstellung','Heizung'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['archiv','Alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}
   };
@@ -293,7 +293,7 @@
      GELD_ROUTE = Blatt → eigene Ansicht; GELD_PAGES = Blatt → automatische Seite 'seite:<Blatt>'.
      geldRoute(key) lenkt 'blatt:'/'bericht:'/'card:' dieser Blätter um – eine Tabelle wird dafür nie geöffnet. */
   const GELD_ROUTE={'Budget':'monat','Kostenplan':'kosten','Konto Ist':'konten','Konto Ist Mio':'konten','Konto Neue Bergstraße':'konten','Liquidität':'planung','Einmalzahlungen & Kredite':'kredite'};
-  const GELD_PAGES=['Kosten','Förderung','Kostenübersicht','Nachweis Bank','Finanzen Überblick','Finanzplan','Laufende Kosten','Heizungsvergleich','Vermietungskonzept'];
+  const GELD_PAGES=['Kosten','Förderung','Kostenübersicht','Nachweis Bank','Finanzen Überblick','Finanzplan','Laufende Kosten','Heizungsvergleich','Nebenkosten & Effizienz','Vermietungskonzept'];
   const KONTEN=['Konto Ist','Konto Ist Mio','Konto Neue Bergstraße'];
   function geldRoute(key){ const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(!m) return key; const n=m[1]; if(GELD_ROUTE[n]) return GELD_ROUTE[n]; if(GELD_PAGES.includes(n)) return 'seite:'+n; return key; }
   const isDateSerial=x=>typeof x==='number'&&x>40000&&x<60000;

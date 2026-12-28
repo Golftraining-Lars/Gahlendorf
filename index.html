@@ -194,7 +194,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .vl{display:flex;flex-direction:column;gap:6px} .vli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font:inherit;color:inherit;cursor:pointer} .vli.cur{border-color:var(--accent);background:var(--accent-soft)} .vli .vm{font-weight:600} .vli .vr{font-weight:650;font-variant-numeric:tabular-nums;text-align:right} .vli .vs{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .pdet{margin-top:12px} .pdet summary{cursor:pointer;font-weight:650;padding:4px 0} .pdet[open] summary{margin-bottom:8px}
 .seg.wrap{flex-wrap:wrap} .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
-/* Elektroplan (1.25.0) */
+/* Elektroplan (1.25.1) */
 .elsym{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;border-radius:11px;font-size:11px;font-weight:700;border:2px solid currentColor;background:var(--surface);line-height:1;flex:none}
 .elsym sub{font-size:8px;margin-left:1px}.elsym.c-sd{color:#1f5fbf}.elsym.c-licht{color:#c98a00}.elsym.c-sch{color:#2e7d32}.elsym.c-net{color:#7b3fa0}.elsym.c-ger{color:#c0392b}.elsym.c-x{color:var(--muted)}
 .elsym.st-geprüft{background:currentColor}.elsym.st-geprüft{color:#2e7d32}.elsym.st-entfällt{opacity:.4;text-decoration:line-through}
@@ -1483,7 +1483,7 @@ async function loadGallery(){ for(const img of document.querySelectorAll('.gal i
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
-/* ============================== Elektroplanung (seit 1.25.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
+/* ============================== Elektroplanung (seit 1.25.1): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
 const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
 const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
 function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);

@@ -197,6 +197,7 @@ t('Bereiche: Liste ohne „frei“, Umbenennen mit Überblick und Hinweisen',()=
 t('Geld: Konten erreichbar (Lars, Mio, Neue Bergstraße)',()=>{ if(!UL.AREAS.geld.items.some(([k])=>k==='konten')) throw new Error('Unterleiste'); eq(UL.KONTEN,['Konto Ist','Konto Ist Mio','Konto Neue Bergstraße']); for(const n of UL.KONTEN) eq(UL.geldRoute('blatt:'+n),'konten'); });
 t('Geld ohne Tabellen: kein blatt:/bericht: im Bereich Geld, alle Geld-Blätter umgelenkt',()=>{ for(const [k] of UL.AREAS.geld.items) if(/^(blatt|bericht|card):/.test(k)) throw new Error('Tabelle im Bereich Geld: '+k);
   eq(UL.geldRoute('blatt:Budget'),'monat'); eq(UL.geldRoute('bericht:Finanzen Überblick'),'seite:Finanzen Überblick'); eq(UL.geldRoute('blatt:Liquidität'),'planung'); eq(UL.geldRoute('blatt:Einmalzahlungen & Kredite'),'kredite'); eq(UL.geldRoute('blatt:Kosten'),'seite:Kosten'); eq(UL.geldRoute('blatt:Material'),'blatt:Material'); eq(UL.geldRoute('aufgaben'),'aufgaben');
+  eq(UL.GELD_PAGES.includes('Nebenkosten & Effizienz'),true); eq(UL.AREAS.geld.items.some(x=>x[0]==='seite:Nebenkosten & Effizienz'),true); eq(UL.areaOf('seite:Nebenkosten & Effizienz'),'geld');
   for(const n of UL.GELD_PAGES.concat(Object.keys(UL.GELD_ROUTE))) eq(UL.areaOf('blatt:'+n),'geld',n);
   eq(UL.archiveSheets(['Konto Ist','Liquidität','Legende']),['Legende']);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); if(!h.includes('v=U.geldRoute(v)')) throw new Error('openKey lenkt nicht um');

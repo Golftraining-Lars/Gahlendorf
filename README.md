@@ -90,6 +90,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 
 ## Changelog
 ## 1.25.1
+- 28.12.2026: Blatt **Nebenkosten & Effizienz** (Nebenkosten je Ausbaustufe, Effizienzklasse, Amortisation) als Seite unter **Geld → Weitere** (GELD_PAGES); erscheint damit nicht mehr unter „Alle Blätter“.
+
+## 1.25.1
 - 26.12.2026: **Fehler behoben – die App löschte die gespeicherte Golf-App.** Beide liegen unter `golftraining-lars.github.io`, und der Cache-Speicher gilt für die ganze Adresse. Service Worker (`activate`) und „Jetzt aktualisieren“ löschten alle Caches außer dem eigenen; die Golf-App startete danach ohne Netz gar nicht und bei schwachem Netz erst nach langer Wartezeit. Jetzt werden nur noch Caches mit dem Präfix `g10-` gelöscht (Test „fremde Caches bleiben“).
 
 ## 1.25.0
