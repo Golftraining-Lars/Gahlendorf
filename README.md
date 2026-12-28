@@ -89,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.26.0
+- 28.12.2026: **Nebenkosten & Effizienz** als eigene Ansicht statt Tabellen-Karten (Wunsch Lars: „super schlecht lesbar“): Stufenwahl oben, große Monatssumme mit Effizienzklasse und Differenz zu heute, Balkenvergleich aller Stufen (gestapelt nach Heizen/Haushaltsstrom/Versicherungen/Gebühren & Wartung), Aufschlüsselung je Gruppe mit aufklappbarem Hinweis und Werten aller Stufen, Energielabel-Skala A+–H mit Markierung der Stufen, Amortisation als Karten mit Zeitachse 0–30 J. und Haltedauer-Markierung. Logik `nkModel` (liest das Blatt, Bereiche wie „10–25“ → Mittelwert) in `ui-logic.js`, getestet; Bearbeiten weiter über „Als Tabelle bearbeiten“.
+
 ## 1.25.1
 - 28.12.2026: Blatt **Nebenkosten & Effizienz** (Nebenkosten je Ausbaustufe, Effizienzklasse, Amortisation) als Seite unter **Geld → Weitere** (GELD_PAGES); erscheint damit nicht mehr unter „Alle Blätter“.
 

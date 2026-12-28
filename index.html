@@ -194,7 +194,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .vl{display:flex;flex-direction:column;gap:6px} .vli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font:inherit;color:inherit;cursor:pointer} .vli.cur{border-color:var(--accent);background:var(--accent-soft)} .vli .vm{font-weight:600} .vli .vr{font-weight:650;font-variant-numeric:tabular-nums;text-align:right} .vli .vs{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .pdet{margin-top:12px} .pdet summary{cursor:pointer;font-weight:650;padding:4px 0} .pdet[open] summary{margin-bottom:8px}
 .seg.wrap{flex-wrap:wrap} .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
-/* Elektroplan (1.25.1) */
+/* Elektroplan (1.26.0) */
 .elsym{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;border-radius:11px;font-size:11px;font-weight:700;border:2px solid currentColor;background:var(--surface);line-height:1;flex:none}
 .elsym sub{font-size:8px;margin-left:1px}.elsym.c-sd{color:#1f5fbf}.elsym.c-licht{color:#c98a00}.elsym.c-sch{color:#2e7d32}.elsym.c-net{color:#7b3fa0}.elsym.c-ger{color:#c0392b}.elsym.c-x{color:var(--muted)}
 .elsym.st-geprüft{background:currentColor}.elsym.st-geprüft{color:#2e7d32}.elsym.st-entfällt{opacity:.4;text-decoration:line-through}
@@ -243,6 +243,26 @@ h2{text-transform:none;letter-spacing:0;font-size:14px;color:var(--muted);font-w
 input,select,textarea{border-radius:12px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .kch button.on{color:var(--accent-fg)}
+/* Nebenkosten & Effizienz (1.26.0) */
+.nkseg{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.nkseg::-webkit-scrollbar{display:none}
+.nkseg button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;white-space:nowrap}
+.nkseg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+.nkhero .nkh-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.nkbig{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0}.nkbig span{font-size:14px;font-weight:500;color:var(--muted)}
+.nkh-k{text-align:center}.nkbadge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:6px;font-weight:700;font-size:12px}.nkbadge.big{min-width:52px;height:44px;font-size:24px;border-radius:10px;margin-top:4px}
+.nkdelta{margin-top:10px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600}.nkdelta.good{background:var(--ok-soft);color:var(--ok)}.nkdelta.bad{background:var(--warn-soft);color:var(--warn)}
+.nkcmp{display:flex;flex-direction:column;gap:4px}.nkrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto auto;gap:8px;align-items:center;border:0;background:none;color:var(--fg);font:inherit;padding:6px 4px;border-radius:10px;text-align:left}
+.nkrow.on{background:var(--accent-soft)}.nkl{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nkrow.on .nkl{color:var(--fg);font-weight:600}
+.nkbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--surface2)}.nkbar i{display:block;height:100%}.nkv{font-size:13px;font-weight:600;min-width:4.5em;text-align:right}
+.nkleg{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;font-size:11px;color:var(--muted)}.nkleg i,.nkg-h i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.nkgrp{padding:10px 12px;margin-bottom:10px}.nkg-h{display:flex;justify-content:space-between;font-weight:600;margin-bottom:4px}.nkp{border-top:1px solid var(--line)}.nkp summary{display:flex;justify-content:space-between;gap:10px;padding:8px 0;cursor:pointer;list-style:none}.nkp summary::-webkit-details-marker{display:none}
+.nkp summary span{min-width:0}.nkp summary b{font-weight:600;white-space:nowrap}.nkmini{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 10px}.nkmini span{font-size:11px;color:var(--muted);background:var(--surface2);border-radius:8px;padding:4px 7px;display:flex;flex-direction:column}.nkmini span b{color:var(--fg);font-size:12px}.nkmini span.on{background:var(--accent-soft)}
+.nkscale{display:flex;flex-direction:column;gap:3px}.nkcl{display:flex;justify-content:space-between;align-items:center;height:24px;border-radius:0 12px 12px 0;padding:0 10px;font-size:12px}.nkcl:nth-child(1){width:46%}.nkcl:nth-child(2){width:52%}.nkcl:nth-child(3){width:58%}.nkcl:nth-child(4){width:64%}.nkcl:nth-child(5){width:70%}.nkcl:nth-child(6){width:76%}.nkcl:nth-child(7){width:82%}.nkcl:nth-child(8){width:88%}.nkcl:nth-child(9){width:94%}
+.nkcl span{font-weight:600;font-size:11px;background:rgba(255,255,255,.85);color:#0f2740;border-radius:999px;padding:1px 8px;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nkam .nka-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.nka-j{font-size:18px;font-weight:700;white-space:nowrap}.nka-j.good{color:var(--ok)}.nka-j.mid{color:var(--warn)}.nka-j.bad{color:var(--bad)}
+.nkline{position:relative;height:10px;background:var(--surface2);border-radius:5px;margin:12px 0 2px}.nkline .rng{position:absolute;top:0;bottom:0;border-radius:5px}.rng.good{background:var(--ok)}.rng.mid{background:var(--warn)}.rng.bad{background:var(--bad)}.nkline .hold{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+.nkaxis{position:relative;height:16px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}.nkaxis span:nth-child(2){position:absolute;transform:translateX(-50%)}
+.nkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0 6px}.nkfacts span{background:var(--surface2);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600}.nkfacts small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.nkfazit{background:var(--accent-soft);border-color:transparent}.nkfazit div{margin-top:4px;font-size:14px}
 /* Ende Design „Ostsee“ */
 </style>
 </head>
@@ -262,11 +282,11 @@ input,select,textarea{border-radius:12px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.25.1"></script>
-<script src="ui-logic.js?v=1.25.1"></script>
+<script src="wbcodec.js?v=1.26.0"></script>
+<script src="ui-logic.js?v=1.26.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.25.1';
+const APP_VERSION='1.26.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1483,7 +1503,7 @@ async function loadGallery(){ for(const img of document.querySelectorAll('.gal i
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
-/* ============================== Elektroplanung (seit 1.25.1): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
+/* ============================== Elektroplanung (seit 1.26.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
 const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
 const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
 function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);
@@ -1613,6 +1633,36 @@ const ELACT={
     await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:nv}}); toast(p.id+': '+nv,5000,['Rückgängig',()=>doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.status]:p.status}})]); } };
 document.addEventListener('change',e=>{ const a=e.target.closest('[data-act="elf"]'); if(!a) return; S.filter[a.dataset.k]=a.value; if(a.dataset.k==='elg') S.filter.elr=''; LS.set('filter',S.filter); render(); });
 document.addEventListener('input',e=>{ if(e.target.id!=='elq') return; S.filter.elq=e.target.value; clearTimeout(S._elq); S._elq=setTimeout(()=>{ render(); const q=$('#elq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },350); });
+/* ============================== Nebenkosten & Effizienz (seit 1.26.0): Stufen-Vergleich, Aufschlüsselung, Effizienzklasse, Amortisation ============================== */
+const NK_COL={'A+':'#00a651','A':'#4cb848','B':'#bed630','C':'#fff200','D':'#fdb913','E':'#f37021','F':'#ed1c24','G':'#c1272d','H':'#8b1a1a'};
+const NK_FG={'B':'#26330a','C':'#3d3a00','D':'#3d2a00'};
+const NK_GCOL={'Heizen':'var(--warn)','Haushaltsstrom':'var(--accent)','Versicherungen':'#7b6fd0','Gebühren & Wartung':'var(--muted)'};
+const NK_SHORT=n=>String(n).replace(/^Heute Winter.*/,'Heute · Winter').replace(/^Heute Jahresschnitt.*/,'Heute · Jahresschnitt').replace(/^Öl bei normalem.*/,'Öl · normal bewohnt').replace(/^Ab 2027\/28.*/,'2027/28 · Wärmepumpe').replace(/^Ab 2029.*/,'2029 · neues Dach').replace(/^2029: \+ PV.*/,'2029 · + PV');
+const nkEur=v=>{ if(typeof v==='number') return Math.round(v).toLocaleString('de-DE')+' €'; const t=String(v||'').trim(); return !t||t==='0'?'–':/€/.test(t)?t:t+' €'; };
+function nkRows(){ const n=U.NK_SHEET; const R=[]; for(let r=0;r<rowsOf(n);r++){ const a=[]; for(let c=0;c<8;c++) a.push(V(n,r,c)); R.push(a); } return R; }
+function nkBadge(k,big){ if(!k) return ''; return `<span class="nkbadge${big?' big':''}" style="background:${NK_COL[k]||'var(--surface2)'};color:${NK_FG[k]||'#fff'}">${esc(k)}</span>`; }
+VIEWS.nebenkosten=()=>{ if(!sh(U.NK_SHEET)) return '<div class="empty">Blatt „Nebenkosten & Effizienz“ fehlt.</div>'; const M=U.nkModel(nkRows()); if(!M) return '<div class="empty">Tabelle nicht erkannt.</div>';
+  const N=M.stages.length; let i=Number(S.filter.nks); if(!(i>=0&&i<N)) i=Math.min(3,N-1);
+  const tot=k=>M.summe[k]?M.summe[k].v:0, max=Math.max(...M.stages.map((_,k)=>tot(k)),1);
+  const grp=k=>U.NK_GROUPS.map(g=>({g,v:M.posten.filter(p=>p.group===g).reduce((a,p)=>a+p.vals[k].v,0)}));
+  const kl=k=>(M.klasse[k]||{}).k, sumT=k=>M.summe[k]&&M.summe[k].t!==''?M.summe[k].t:tot(k), gesT=k=>M.gesamt[k]&&M.gesamt[k].t!==''?M.gesamt[k].t:'';
+  const seg=`<div class="nkseg" role="tablist" aria-label="Ausbaustufe">${M.stages.map((s,k)=>`<button role="tab" aria-selected="${k===i}" class="${k===i?'on':''}" data-act="nks" data-k="${k}">${esc(NK_SHORT(s.name))}</button>`).join('')}</div>`;
+  const hero=`<div class="card nkhero"><div class="nkh-top"><div><div class="small muted">${esc(M.stages[i].name)}</div><div class="nkbig">≈ ${esc(nkEur(sumT(i)))}<span> / Monat</span></div><div class="small muted">Haus ohne Kredite${M.extra?` · inkl. ${esc((M.extra.name.match(/\((.*)\)/)||[,M.extra.name])[1].replace(/\s*\d+/g,''))}: ${esc(nkEur(gesT(i)))}`:''}</div></div><div class="nkh-k"><div class="small muted">Effizienz</div>${nkBadge(kl(i),true)}</div></div>
+    ${(()=>{ const ri=M.stages.findIndex(x=>/normal/i.test(x.name)), r0=ri>=0&&i>ri?ri:0; if(i===r0) return ''; const d=tot(i)-tot(r0), y=Math.abs(Math.round(d*12)).toLocaleString('de-DE'); return `<div class="nkdelta ${d<0?'good':'bad'}">${d<0?'▼':'▲'} ${Math.abs(Math.round(d)).toLocaleString('de-DE')} € ${d<0?'weniger':'mehr'} als „${esc(NK_SHORT(M.stages[r0].name))}“ · ${y} € im Jahr</div>`; })()}</div>`;
+  const cmp=`<h2>Vergleich der Stufen</h2><div class="card nkcmp">${M.stages.map((s,k)=>`<button class="nkrow ${k===i?'on':''}" data-act="nks" data-k="${k}" aria-label="${esc(s.name)}: ${esc(String(sumT(k)))} €"><span class="nkl">${esc(NK_SHORT(s.name))}</span><span class="nkbar">${grp(k).map(x=>x.v>0?`<i style="width:${x.v/max*100}%;background:${NK_GCOL[x.g]}"></i>`:'').join('')}</span><span class="nkv">${esc(nkEur(sumT(k)))}</span>${nkBadge(kl(k))}</button>`).join('')}
+    <div class="nkleg">${U.NK_GROUPS.map(g=>`<span><i style="background:${NK_GCOL[g]}"></i>${g}</span>`).join('')}</div></div>`;
+  const det=`<h2>Aufschlüsselung · ${esc(NK_SHORT(M.stages[i].name))}</h2>${grp(i).filter(x=>x.v>0||M.posten.some(p=>p.group===x.g&&p.vals[i].t!==''&&p.vals[i].v>0)).map(x=>{ const L=M.posten.filter(p=>p.group===x.g&&p.vals[i].v>0).sort((a,b)=>b.vals[i].v-a.vals[i].v); if(!L.length) return '';
+    return `<div class="card nkgrp"><div class="nkg-h"><span><i style="background:${NK_GCOL[x.g]}"></i>${x.g}</span><b>${Math.round(x.v).toLocaleString('de-DE')} €</b></div>${L.map(p=>`<details class="nkp"><summary><span>${esc(p.name)}</span><b>${esc(nkEur(p.vals[i].t))}</b></summary>${p.hint?`<div class="small muted">${esc(p.hint)}</div>`:''}<div class="nkmini">${M.stages.map((s,k)=>`<span class="${k===i?'on':''}">${esc(NK_SHORT(s.name).split(' · ')[0]==='Heute'?NK_SHORT(s.name).split(' · ')[1]:NK_SHORT(s.name).split(' · ')[0])}<b>${esc(nkEur(p.vals[k].t))}</b></span>`).join('')}</div></details>`).join('')}</div>`; }).join('')}
+    ${M.posten.some(p=>p.vals[i].v===0)?`<div class="small muted" style="margin:-4px 4px 12px">In dieser Stufe ohne Kosten: ${esc(M.posten.filter(p=>p.vals[i].v===0).map(p=>p.name).join(', '))}</div>`:''}`;
+  const scale=`<h2>Energieeffizienzklasse</h2><div class="card"><div class="nkscale">${U.NK_CLASSES.map(([k])=>{ const at=M.stages.map((s,j)=>j).filter(j=>kl(j)===k); return `<div class="nkcl" style="background:${NK_COL[k]};color:${NK_FG[k]||'#fff'}"><b>${k}</b>${at.length?`<span>${at.map(j=>esc(NK_SHORT(M.stages[j].name).replace(/^Heute · .*|^Öl · .*/,'heute').replace(' · Wärmepumpe','').replace(' · neues Dach',' Dach').replace(' · + PV',' + PV'))).filter((v,q,a)=>a.indexOf(v)===q).join(', ')}</span>`:''}</div>`; }).join('')}</div>
+    <div class="small muted" style="margin-top:8px">${esc(M.klasseHint)}</div><div class="small muted">Grenzen (Endenergie kWh/m²a): A+ &lt; 30 · A &lt; 50 · B &lt; 75 · C &lt; 100 · D &lt; 130 · E &lt; 160 · F &lt; 200 · G &lt; 250 · H ≥ 250</div></div>`;
+  const hold=8, YM=30;
+  const am=M.amort.length?`<h2>Amortisation (nur Energiekosten)</h2>${M.amort.map(a=>{ const lo=a.jmin, hi=Math.min(a.jmax,YM); const ok=hi!=null&&hi<=hold+2, mid=lo!=null&&lo<=hold+4;
+    return `<div class="card nkam"><div class="nka-h"><div><b>${esc(a.name)}</b><div class="small muted">${esc(a.wann)}</div></div><div class="nka-j ${ok?'good':mid?'mid':'bad'}">${esc(a.jahre)}</div></div>
+    ${lo!=null?`<div class="nkline" aria-hidden="true"><span class="rng ${ok?'good':mid?'mid':'bad'}" style="left:${lo/YM*100}%;width:${Math.max(2,(hi-lo)/YM*100)}%"></span><span class="hold" style="left:${hold/YM*100}%"></span></div><div class="nkaxis"><span>0</span><span style="left:${hold/YM*100}%">Haltedauer ${hold} J.</span><span>${YM}+ J.</span></div>`:''}
+    <div class="nkfacts"><span><small>Eigenanteil</small>${esc(a.eig)}</span><span><small>Ersparnis / Jahr</small>${esc(a.ers)}</span>${a.einsp&&a.einsp!=='–'?`<span><small>Einsparung Wärme</small>${esc(a.einsp)}</span>`:''}</div>${a.hint?`<div class="small muted">${esc(a.hint)}</div>`:''}</div>`; }).join('')}${M.fazit?`<div class="card nkfazit"><b>Gesamtbild</b><div>${esc(M.fazit)}</div></div>`:''}`:'';
+  return seg+hero+cmp+det+scale+am+`<div class="small muted" style="margin:10px 4px">${esc(M.title)}</div><div class="toolbar"><button class="btn" data-act="mehr" data-k="blatt:${esc(U.NK_SHEET)}">Als Tabelle bearbeiten</button></div>`; };
+ELACT.nks=a=>{ S.filter.nks=Number(a.dataset.k); LS.set('filter',S.filter); render(); };
 /* ============================== Tabellenansicht (alle Blätter) ============================== */
 VIEWS.blatt=()=>{ const n=S.sheetView; const s=sh(n); if(!s) return '<div class="empty">Blatt nicht gefunden.</div>';
   const imgs=n===BA?[]:((S.wb.images&&S.wb.images[n])||[]);

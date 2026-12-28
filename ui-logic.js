@@ -125,7 +125,7 @@
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['kal','Kalender'],['card:Fristen','Fristen',true],['suche','Suche',true]]},
     bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true],['elektro','Elektroplan',true]]},
-    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['seite:Nebenkosten & Effizienz','Nebenkosten & Effizienz'],['seite:Vermietungskonzept','Vermietung']]},
+    geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['nebenkosten','Nebenkosten & Effizienz'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['kontakte','Kontakte'],['card:Sicherheit & Notfall','Notfall'],['card:Behörden & Versorgung','Behörden & Versorger'],['bericht:Heizung Einstellung','Heizung'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['archiv','Alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}
   };
@@ -292,8 +292,35 @@
   /* Geld ohne Tabellen (seit 1.9.0): jedes Blatt des Bereichs Geld hat eine Seite im Weblayout.
      GELD_ROUTE = Blatt → eigene Ansicht; GELD_PAGES = Blatt → automatische Seite 'seite:<Blatt>'.
      geldRoute(key) lenkt 'blatt:'/'bericht:'/'card:' dieser Blätter um – eine Tabelle wird dafür nie geöffnet. */
-  const GELD_ROUTE={'Budget':'monat','Kostenplan':'kosten','Konto Ist':'konten','Konto Ist Mio':'konten','Konto Neue Bergstraße':'konten','Liquidität':'planung','Einmalzahlungen & Kredite':'kredite'};
-  const GELD_PAGES=['Kosten','Förderung','Kostenübersicht','Nachweis Bank','Finanzen Überblick','Finanzplan','Laufende Kosten','Heizungsvergleich','Nebenkosten & Effizienz','Vermietungskonzept'];
+
+  /* Nebenkosten & Effizienz (seit 1.26.0): Blatt → Modell für die eigene Ansicht (Stufen-Vergleich, Aufschlüsselung, Effizienzklasse, Amortisation) */
+  const NK_SHEET='Nebenkosten & Effizienz';
+  const NK_CLASSES=[['A+',30],['A',50],['B',75],['C',100],['D',130],['E',160],['F',200],['G',250],['H',Infinity]];
+  function nkNum(v){ if(typeof v==='number') return v; const t=String(v==null?'':v).replace(/[≈ca.\s€]/g,'').replace(/\./g,''); if(!t||/^[–-]$/.test(t)) return 0; const m=t.match(/^(\d+(?:,\d+)?)(?:[–-](\d+(?:,\d+)?))?/); if(!m) return 0; const a=Number(m[1].replace(',','.')), b=m[2]?Number(m[2].replace(',','.')):a; return (a+b)/2; }
+  function nkGroup(name){ const n=String(name).toLowerCase(); if(/heizöl|wärmepumpe$|strom wärmepumpe|brennholz|umwälzpumpe/.test(n)) return 'Heizen'; if(/haushaltsstrom/.test(n)) return 'Haushaltsstrom'; if(/versicherung|haftpflicht/.test(n)) return 'Versicherungen'; return 'Gebühren & Wartung'; }
+  const NK_GROUPS=['Heizen','Haushaltsstrom','Versicherungen','Gebühren & Wartung'];
+  function nkClass(t){ const m=String(t||'').match(/A\+|[A-H]/); return m?m[0]:''; }
+  function nkModel(rows){ rows=rows||[]; const cell=(r,c)=>{ const v=(rows[r]||[])[c]; return v==null?'':v; };
+    const hi=rows.findIndex(r=>String((r||[])[0]).trim()==='Posten'); if(hi<0) return null;
+    const head=rows[hi]; const stages=[]; for(let c=1;c<head.length;c++){ const h=String(head[c]||'').trim(); if(!h||/^hinweis$/i.test(h)) continue; stages.push({c,name:h}); }
+    const hc=head.findIndex(h=>/^hinweis$/i.test(String(h||'').trim()));
+    const out={title:String(cell(0,0)),stages,klasse:[],posten:[],summe:[],extra:null,gesamt:[],amort:[],fazit:'',klasseHint:''};
+    let r=hi+1; for(;r<rows.length;r++){ const n=String(cell(r,0)).trim(); if(!n) break; const vals=stages.map(s=>({t:cell(r,s.c),v:nkNum(cell(r,s.c))})); const hint=hc>=0?String(cell(r,hc)):'';
+      if(/^effizienzklasse/i.test(n)){ out.klasse=stages.map(s=>({t:String(cell(r,s.c)),k:nkClass(cell(r,s.c))})); out.klasseHint=hint; continue; }
+      if(/^summe/i.test(n)){ out.summe=vals; continue; } if(/^gesamt/i.test(n)){ out.gesamt=vals; continue; }
+      if(/^\+/.test(n)){ out.extra={name:n.replace(/^\+\s*/,''),vals}; continue; }
+      out.posten.push({name:n,group:nkGroup(n),vals,hint}); }
+    if(!out.summe.length) out.summe=stages.map((s,i)=>({t:'',v:out.posten.reduce((a,p)=>a+p.vals[i].v,0)}));
+    const ai=rows.findIndex((x,i)=>i>r&&String((x||[])[0]).trim()==='Maßnahme');
+    if(ai>=0){ const H=rows[ai].map(x=>String(x||'').trim()); const col=re=>H.findIndex(h=>re.test(h));
+      const C={eig:col(/eigenanteil/i),ers:col(/ersparnis/i),am:col(/amortisation/i),ein:col(/einsparung/i),wann:col(/wann/i),hint:col(/hinweis/i)};
+      for(let k=ai+1;k<rows.length;k++){ const n=String(cell(k,0)).trim(); if(!n) continue; const g=c=>c>=0?String(cell(k,c)):'';
+        if(/^gesamtbild/i.test(n)){ out.fazit=g(C.hint); continue; }
+        const am=g(C.am); const m=am.match(/(\d+)\s*(?:[–-]\s*(\d+))?\s*(\+)?/); const jmin=m?Number(m[1]):null, jmax=m?(m[2]?Number(m[2]):(m[3]?40:Number(m[1]))):null;
+        out.amort.push({name:n,eig:g(C.eig),ers:g(C.ers),jahre:am,jmin,jmax,einsp:g(C.ein),wann:g(C.wann),hint:g(C.hint)}); } }
+    return out; }
+  const GELD_ROUTE={'Budget':'monat','Kostenplan':'kosten','Konto Ist':'konten','Konto Ist Mio':'konten','Konto Neue Bergstraße':'konten','Liquidität':'planung','Einmalzahlungen & Kredite':'kredite','Nebenkosten & Effizienz':'nebenkosten'};
+  const GELD_PAGES=['Kosten','Förderung','Kostenübersicht','Nachweis Bank','Finanzen Überblick','Finanzplan','Laufende Kosten','Heizungsvergleich','Vermietungskonzept'];
   const KONTEN=['Konto Ist','Konto Ist Mio','Konto Neue Bergstraße'];
   function geldRoute(key){ const m=String(key).match(/^(?:blatt|bericht|card|seite):(.+)$/); if(!m) return key; const n=m[1]; if(GELD_ROUTE[n]) return GELD_ROUTE[n]; if(GELD_PAGES.includes(n)) return 'seite:'+n; return key; }
   const isDateSerial=x=>typeof x==='number'&&x>40000&&x<60000;
@@ -476,6 +503,6 @@
     return Z; }
   /* liegt ein Punkt (Abstand cm, Höhe cm) in einer Zone? Steckdosen/Schalter dürfen außerhalb liegen, die LEITUNG läuft in der Zone – Hinweis, keine Fehlermeldung */
   function elInZone(zs,x,y){ return (zs||[]).some(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h); }
-  const VERSION='1.25.1'; // muss zu APP_VERSION (index.html) und core.js passen
-  return {VERSION,EL_SHEET,EL_ROOMS,EL_PLANS,EL_COL,EL_HDR,ER_COL,ER_HDR,EL_ARTEN,EL_ART,elArtOf,EL_STATUS,EL_WAND,EL_TYPEN,EL_NORM,elTypGuess,elJa,elStufe,elSoll,elSuggest,elNextId,elIst,elCheck,elSummary,elZones,elInZone,BSCENES,NB_SCEN,isNB,isAllScen,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
+  const VERSION='1.26.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  return {VERSION,NK_SHEET,NK_CLASSES,NK_GROUPS,nkNum,nkGroup,nkClass,nkModel,EL_SHEET,EL_ROOMS,EL_PLANS,EL_COL,EL_HDR,ER_COL,ER_HDR,EL_ARTEN,EL_ART,elArtOf,EL_STATUS,EL_WAND,EL_TYPEN,EL_NORM,elTypGuess,elJa,elStufe,elSoll,elSuggest,elNextId,elIst,elCheck,elSummary,elZones,elInZone,BSCENES,NB_SCEN,isNB,isAllScen,GSIGHTS,gsightOf,budgetScen,ezForSight,ezShare,kontoSeries,SCENES,shareOf,scopeOk,sceneOf,areaTarget,effDue,monthlyDue,agenda,etappenStats,groupTasks,VIEW_SHEETS,ampFor,nextId,NOTGROSCHEN,niceScale,restStats,geldHeadline,geldNext,KT,ART_RANK,costSource,quarterOrder,kpModel,blockModel,blockName,BLOCK_ART,EZ_MAX_ROW,ezFreeRow,PERIODIC,BU_DUE_COL,parseDue,isPeriodic,dueInMonth,dueSoon,nextDue,duePlan,dueOpen,dueElsewhere,dueNext,GELD_ROUTE,GELD_PAGES,KONTEN,geldRoute,sheetSections,kontoModel,isDateSerial,STD_FULL,opScope,staleCheck,BU_OK_COL,budgetOwnCols,todaySerial,budgetUnlink,budgetClear,JE_MONAT,monthVal,isSonder,budgetSlot,BUDGET_MAX_ROW,bereichList,renameBereich,isSalary,depHints,propagateDue,rankTasks,bulkShift,MAIN,navSplit,errText,retryDelay,shareAllowed,SHARE_EXT,REQUIRED_SHEETS,missingSheets,formulaErrors,healthWorst,healthText,ageText,devId,logPath,isLogPath,logFile,logText,logPush,AREAS,AREA_ORDER,areaOf,archiveSheets,linkify,backupName,budgetActive,budgetMonth,creditFor,isOpen,focusTasks,triageList,addDays,addMonths,syncLabel,engineLabel,filterTasks,taskRefs,numList,groupBy,pushRecent,fromYMD,toDate};
 });
