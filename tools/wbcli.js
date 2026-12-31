@@ -11,6 +11,7 @@
    node tools/wbcli.js verify  <daten>                                   (neu rechnen, mit gespeicherten Werten vergleichen)
    node tools/wbcli.js xlsx    <daten> <ziel.xlsx>                       (Export für LibreOffice/Excel)
    node tools/wbcli.js log     <daten> [alle|N]                         (Fehlerlogs der App-Geräte: sheets/app-log-*.json; Standard: Fehler+Warnungen, letzte 40)
+   node tools/wbcli.js agenda  <daten> [--tage 21] [--html datei.html] [--datum TT.MM.JJJJ]   (Termine/Aufgaben der nächsten Wochen als Text bzw. HTML-Seite – Morgen-Übersicht)
    node tools/wbcli.js recall  <daten> <Begriff …> [--voll] [--oder] [--alle] [--max N]   (Gedächtnis-Suche über alle Blätter, Synonyme, Verweise, „überholt“ – Regel 27)
    node tools/wbcli.js lint    <daten> [TT.MM.JJJJ] [--voll]                   (Konsistenzprüfung: Verweise, überholte Grundlagen, Fristen, Themenstand veraltet)
    node tools/wbcli.js serial  24.11.2026                                        (Datum → Zahl für Datumszellen)          */
@@ -26,6 +27,7 @@ const load=()=>{ if(isDir()){ const meta=JSON.parse(fs.readFileSync(path.join(fi
 const save=(book,meta)=>{ const m=Object.assign({exported:new Date().toISOString()},meta||{});
   if(isDir()){ const t=C.splitTexts(book.split(m)); let n=0; for(const p in t){ const fp=path.join(file,p); const old=fs.existsSync(fp)?fs.readFileSync(fp,'utf8'):null; if(old!==t[p]){ fs.mkdirSync(path.dirname(fp),{recursive:true}); fs.writeFileSync(fp+'.tmp',t[p]); fs.renameSync(fp+'.tmp',fp); n++; } } console.error('geänderte Dateien:',n); return; }
   const e=book.encoded(m); fs.writeFileSync(file+'.tmp',JSON.stringify(e)); fs.renameSync(file+'.tmp',file); };
+const U_today=()=>{ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date()).split('-').map(Number); return Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(1899,11,30))/864e5); };
 const fmt=v=>v==null?'':(typeof v==='object'&&v.e?v.e:String(v));
 (async()=>{
   if(cmd==='log'){ const dir=path.join(file,'sheets'); const fl=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>/^app-log-[a-z0-9]+\.json$/.test(f)):[]; if(!fl.length){ console.log('Keine App-Logs im Repo (sheets/app-log-*.json).'); return; }
@@ -37,6 +39,9 @@ const fmt=v=>v==null?'':(typeof v==='object'&&v.e?v.e:String(v));
     return; }
   if(cmd==='split'){ const t=C.splitTexts(C.encodeSplit(load())); for(const p in t){ const fp=path.join(rest[0],p); fs.mkdirSync(path.dirname(fp),{recursive:true}); fs.writeFileSync(fp,t[p]); } console.log(Object.keys(t).length,'Dateien'); return; }
   if(cmd==='info'){ const w=C.decodeAny(load()); console.log('Version',w.sheets.find(s=>s.name==='Übersicht').inp[2][1],'· exportiert',w.exported); for(const s of w.sheets) console.log((s.hidden?'  (ausgeblendet) ':'  ')+s.name+' · '+s.inp.length+' Zeilen'); return; }
+  if(cmd==='agenda'){ const A=require('./agenda.js'); const w=C.decodeAny(load()); const gi=k=>{ const i=rest.indexOf(k); return i>=0?rest[i+1]:null; };
+    let T=U_today(); const dd=gi('--datum'); if(dd){ const [d,m,y]=dd.split('.').map(Number); T=Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5); }
+    const P=A.plan(w,T,Number(gi('--tage')||21)); const h=gi('--html'); if(h){ fs.writeFileSync(h,A.toHTML(P)); console.error('HTML geschrieben:',h); } console.log(A.toText(P)); return; }
   if(cmd==='recall'||cmd==='lint'){ const R=require('./recall.js'); const w=C.decodeAny(load());
     if(cmd==='recall'){ const o={voll:rest.includes('--voll'),oder:rest.includes('--oder'),alle:rest.includes('--alle')}; const mi=rest.indexOf('--max'); if(mi>=0) o.max=Number(rest[mi+1]);
       const terms=rest.filter((x,i)=>!x.startsWith('--')&&!(mi>=0&&i===mi+1)); if(!terms.length) throw new Error('Suchbegriff fehlt');

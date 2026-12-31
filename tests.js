@@ -84,6 +84,20 @@ t('Protokoll zeigt Datum als TT.MM.JJJJ',()=>{ const b=new G.Book(mini()).build(
 t('Worker: nur erlaubte Pfade schreibbar',()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8'); for(const s of ['force: false','same(','X-Read-Key','stale base']) if(!src.includes(s)) throw new Error('fehlt: '+s); });
 /* ---------- Oberfläche (ui-logic.js, ohne DOM) ---------- */
 const UL=require('./ui-logic.js'); const T0=46350; const mk=(nr,o)=>Object.assign({nr,t:'A'+nr,st:'offen',prio:3,due:null,own:null,amp:'',ausf:'',gew:'',etappe:'',bem:'',eig:''},o);
+t('3-Wochen-Übersicht: isoWeek, weekPlan, agenda.js (1.27.0)',()=>{ const U=UL; const S=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-Date.UTC(1899,11,30))/864e5);
+  eq(U.isoWeek(S(2026,12,31)),{kw:53,year:2026}); eq(U.isoWeek(S(2027,1,4)),{kw:1,year:2027}); eq(U.isoWeek(S(2027,6,15)).kw,24); eq(U.weekStart(S(2026,12,31)),S(2026,12,28));
+  const T=S(2026,12,31); const it=[{date:T-3,kind:'task',title:'alt',x:{prio:1}},{date:T,kind:'frist',title:'Bauamt'},{date:T+2,kind:'task',title:'A',x:{prio:2}},{date:T+5,kind:'zahlung',title:'Z',val:-10,noOver:true},{date:T+20,kind:'task',title:'Ende',x:{prio:1}},{date:T+21,kind:'task',title:'zu spät',x:{}},{date:T-5,kind:'zahlung',title:'alt Z',noOver:true}];
+  const P=U.weekPlan(it,T,21,[{date:T+3,kind:'task',title:'Anstoß',x:{prio:1}},{date:T+40,kind:'task',title:'später',x:{}}]);
+  eq(P.over.map(z=>z.title),['alt']); eq(P.weeks.length,4); eq(P.weeks[0].current,true); eq(P.weeks[0].kw,53); eq(P.weeks[0].from,T); eq(P.weeks[3].to,T+20);
+  eq(P.weeks[0].termine.map(z=>z.title),['Bauamt']); eq(P.weeks[0].tasks.map(z=>z.title),['A']); eq(P.weeks[1].zahl.length,1); eq(P.weeks[3].tasks.map(z=>z.title),['Ende']);
+  eq(P.counts,{termine:1,tasks:2,zahl:1,over:1,anstoss:1});
+  const A=require('./tools/agenda.js'); const sheet=(name,inp)=>({name,inp,val:inp.map(r=>r.map(()=>null))});
+  const rp=[['Nr.','ToDo','Status','Prio']]; const row=(nr,t,st,prio,own,anst)=>{ const r=new Array(29).fill(null); r[0]=nr;r[1]=t;r[2]=st;r[3]=prio;r[25]=own;r[27]=anst; return r; };
+  rp.push(row(1,'Erledigt','erledigt',1,T+1,null),row(2,'Termin machen','offen',1,T+2,null),row(3,'Vorlauf','offen',2,T+60,T+5),row(4,'Überfällig P2','offen',2,T-9,null));
+  const w={sheets:[sheet('Renovierungsplan',rp),sheet('Fristen',[['Datum','Was','Art','Nr','erledigt'],[T+1,'Bauamt Eutin','Behörde',418,'nein'],[T+2,'Erledigt','x',1,'ja']]),sheet('Regelmäßige Wartung',[['Nr'],['WA-01',null,'Boiler',null,null,null,null,null,T+4]])]};
+  const Q=A.plan(w,T,21); eq(Q.counts.tasks,1); eq(Q.counts.termine,2); eq(Q.counts.anstoss,1); eq(Q.counts.over,1);
+  const tx=A.toText(Q); eq(/Termin machen/.test(tx)&&/Bauamt Eutin/.test(tx)&&/spätestens/.test(tx),true); eq(/Überfällig P2/.test(tx),false);
+  const h=A.toHTML(Q,{stand:'x'}); eq(/<title>Gahlendorf – nächste 3 Wochen<\/title>/.test(h)&&/KW 53/.test(h)&&!/Erledigt/.test(h),true); });
 t('Elektroplan: Richtwerte, Assistent, IDs, Prüfung, Stückliste, Zonen (1.24.0)',()=>{ const U=UL;
   eq(U.elTypGuess('Kinderzimmer 2'),'schlaf'); eq(U.elTypGuess('Gäste-WC'),'wc'); eq(U.elTypGuess('Diele'),'flur'); eq(U.elTypGuess('Küche'),'kueche'); eq(U.elTypGuess('Party'),'wohn');
   eq(U.elSoll({name:'Wohnen',flaeche:18,stufe:1}).sd,4); eq(U.elSoll({name:'Wohnen',flaeche:26,stufe:2}).sd,11); eq(U.elSoll({name:'Bad',stufe:3}).sd,5);

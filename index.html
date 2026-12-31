@@ -194,7 +194,7 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .vl{display:flex;flex-direction:column;gap:6px} .vli{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font:inherit;color:inherit;cursor:pointer} .vli.cur{border-color:var(--accent);background:var(--accent-soft)} .vli .vm{font-weight:600} .vli .vr{font-weight:650;font-variant-numeric:tabular-nums;text-align:right} .vli .vs{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
 .pdet{margin-top:12px} .pdet summary{cursor:pointer;font-weight:650;padding:4px 0} .pdet[open] summary{margin-bottom:8px}
 .seg.wrap{flex-wrap:wrap} .chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
-/* Elektroplan (1.26.0) */
+/* Elektroplan (1.24.0) */
 .elsym{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 4px;border-radius:11px;font-size:11px;font-weight:700;border:2px solid currentColor;background:var(--surface);line-height:1;flex:none}
 .elsym sub{font-size:8px;margin-left:1px}.elsym.c-sd{color:#1f5fbf}.elsym.c-licht{color:#c98a00}.elsym.c-sch{color:#2e7d32}.elsym.c-net{color:#7b3fa0}.elsym.c-ger{color:#c0392b}.elsym.c-x{color:var(--muted)}
 .elsym.st-geprüft{background:currentColor}.elsym.st-geprüft{color:#2e7d32}.elsym.st-entfällt{opacity:.4;text-decoration:line-through}
@@ -263,6 +263,11 @@ input,select,textarea{border-radius:12px}
 .nkaxis{position:relative;height:16px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between}.nkaxis span:nth-child(2){position:absolute;transform:translateX(-50%)}
 .nkfacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0 6px}.nkfacts span{background:var(--surface2);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:600}.nkfacts small{display:block;font-size:11px;color:var(--muted);font-weight:500}
 .nkfazit{background:var(--accent-soft);border-color:transparent}.nkfazit div{margin-top:4px;font-size:14px}
+/* Nächste 3 Wochen (1.27.0) */
+.wpsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.wpsum.in{margin:6px 0 0}.wpk{background:var(--surface2);border-radius:12px;padding:8px;text-align:center}.wpk b{display:block;font-size:22px;font-weight:700;letter-spacing:-.02em}.wpk span{font-size:11px;color:var(--muted)}.wpk.warn{background:var(--warn-soft)}.wpk.warn b{color:var(--warn)}.wpk.bad{background:var(--bad-soft)}.wpk.bad b{color:var(--bad)}
+.wpw{margin:14px 0 6px}.wph{display:flex;align-items:baseline;gap:8px;font-size:16px!important;color:var(--fg)!important;margin:0 2px 8px}.wph span{font-size:13px;color:var(--muted);font-weight:500}.wph em{font-style:normal;font-size:11px;background:var(--accent);color:var(--accent-fg);border-radius:999px;padding:2px 8px}.wph .cnt{margin-left:auto}
+.wpw.cur{border-left:3px solid var(--accent);padding-left:8px;border-radius:0}.wps{margin:0 0 10px}.wpl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 6px;display:flex;gap:6px;align-items:center}.wps.t .wpl{color:var(--accent)}.wps.z summary{cursor:pointer;list-style:none}.wps.z .psum{margin-left:auto}
+.wpi{display:flex;flex-direction:column;gap:2px}.wpd{font-size:11px;color:var(--muted);font-weight:600;margin:2px 4px 0}.wpd.heute{color:var(--accent)}.wpstart{cursor:pointer;margin-bottom:12px}
 /* Ende Design „Ostsee“ */
 </style>
 </head>
@@ -282,11 +287,11 @@ input,select,textarea{border-radius:12px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.26.0"></script>
-<script src="ui-logic.js?v=1.26.0"></script>
+<script src="wbcodec.js?v=1.27.0"></script>
+<script src="ui-logic.js?v=1.27.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.26.0';
+const APP_VERSION='1.27.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -531,7 +536,7 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
 const RP='Renovierungsplan';
 const COL={nr:0,todo:1,status:2,prio:3,phase:4,gewerk:5,ausf:6,abh:7,block:8,hinw:9,kostS:10,kostR:11,bem:12,eig:13,quelle:14,erl:15,etappe:18,fz:25,fa:26,anst:27,amp:28,wis:33};
 function tasks(){ const out=[]; const n=rowsOf(RP); for(let r=1;r<n;r++){ const nr=V(RP,r,0); if(typeof nr!=='number'||!V(RP,r,1)) continue;
-  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15),dep:V(RP,r,7),etn:V(RP,r,20)}); } const T=todaySerial(); return U.propagateDue(out).map(x=>{ x.ampSheet=x.amp; x.amp=U.ampFor(x,T); return x; }); }
+  out.push({r,nr,t:V(RP,r,1),st:V(RP,r,2)||'',prio:V(RP,r,3),gew:V(RP,r,5)||'',due:V(RP,r,26),amp:V(RP,r,28)||'',bem:V(RP,r,12)||'',eig:V(RP,r,13)||'',ausf:V(RP,r,6)||'',own:V(RP,r,25),etappe:V(RP,r,18)||'',erl:V(RP,r,15),dep:V(RP,r,7),etn:V(RP,r,20),anst:V(RP,r,27)}); } const T=todaySerial(); return U.propagateDue(out).map(x=>{ x.ampSheet=x.amp; x.amp=U.ampFor(x,T); return x; }); }
 const ampCls=a=>a==='überfällig'?'überfällig':a==='jetzt anstoßen'?'jetzt':a==='bald'?'bald':a?'ok':'';
 function taskItem(x,showCheck){ const open=x.st==='offen'||x.st==='läuft';
   return `<div class="item" data-act="task" data-nr="${x.nr}" role="button" tabindex="0" aria-label="Aufgabe ${x.nr}: ${esc(String(x.t).slice(0,80))}">${showCheck&&open?`<span class="check" data-act="done" data-nr="${x.nr}" role="button" tabindex="0" title="erledigt (lange drücken: anderer Status)" aria-label="Nr. ${x.nr} erledigt – lange drücken für anderen Status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>`:''}
@@ -640,6 +645,8 @@ VIEWS.start=()=>{ const T=todaySerial(); const ts=tasks(); const A=U.agenda(agen
   <div class="card" style="margin-bottom:12px"><div style="font-size:20px;font-weight:650">${WT[d.getDay()]}, ${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}</div>
    <div class="kurz">${kurzChips()}${nOver?`<button class="amp überfällig" data-act="tab" data-t="kal">${nOver} überfällig</button>`:''}<span class="amp ${nHeute?'jetzt':'ok'}">${nHeute} heute</span>${ent?`<button class="amp bald" data-act="tab" data-t="entsch">${ent} Entscheidungen offen</button>`:''}</div>
 </div>
+  ${(()=>{ const P=U.weekPlan(agendaItems(T,T+20),T,21,anstossItems(T,T+20)); const C=P.counts; const nx=P.weeks.flatMap(w=>w.termine).slice(0,3);
+    return `<div class="card wpstart" data-act="tab" data-t="kal" role="button" tabindex="0" aria-label="Nächste 3 Wochen öffnen"><div class="wpl">Nächste 3 Wochen</div><div class="wpsum in"><div class="wpk"><b>${C.termine}</b><span>Termine</span></div><div class="wpk"><b>${C.tasks}</b><span>Aufgaben</span></div><div class="wpk ${C.anstoss?'warn':''}"><b>${C.anstoss}</b><span>anstoßen</span></div><div class="wpk ${C.over?'bad':''}"><b>${C.over}</b><span>überfällig</span></div></div>${nx.length?`<div class="small" style="margin-top:6px">${nx.map(z=>`<div>📅 ${WTK[dateOf(z.date).getUTCDay()]} ${esc(fdate(z.date).slice(0,6))} – ${esc(String(z.title).slice(0,70))}</div>`).join('')}</div>`:''}</div>`; })()}
   <h2>Heute</h2>
   ${nOver?(()=>{ const L=overT.sort((a,b)=>(a.x.prio||9)-(b.x.prio||9)||a.date-b.date).concat(overO); return `<details class="box" data-box="sover" ${S.boxes.sover?'open':''}><summary>Überfällig <span class="cnt bad">${nOver}</span><span class="small muted" style="font-weight:400">${overT.length} Aufgaben · ${overO.length} Fristen/Wartung</span></summary><div class="in"><div class="small muted" style="margin:0 2px 6px">Datum liegt vor heute – die wichtigsten zuerst.</div><div class="list">${L.slice(0,6).map(agRow).join('')}</div><div class="toolbar" style="margin-top:8px">${tri.length?`<button class="btn primary" data-act="triage">Aufräumen (${tri.length})</button>`:''}<button class="btn" data-act="tab" data-t="kal">Alle ${nOver} im Kalender</button></div></div></details>`; })():''}
   ${sec('Für heute geplant',plan,'Tagesdatum = heute')}${sec('Heute fällig',faell)}${sec('Termine, Zahlungen, Wartung',other)}
@@ -649,11 +656,27 @@ VIEWS.start=()=>{ const T=todaySerial(); const ts=tasks(); const A=U.agenda(agen
   ${rueck.length?`<details class="box" data-box="rueck" ${S.boxes.rueck?'open':''} style="margin-top:12px"><summary>Warten auf Antwort / nachfragen <span class="cnt">${rueck.length}</span></summary><div class="in"><div class="list">${rueck.slice(0,10).map(x=>taskItem(x,true)).join('')}</div></div></details>`:''}`; };
 function kurzChips(){ const h=geldHeadNow(); const pu=sh(KP)?KPV.puffer():null; const cls=l=>l==='ok'?'ok':l==='bad'?'überfällig':'jetzt'; const ic=l=>l==='ok'?'✔':l==='bad'?'✖':'⚠';
   return `${h?`<button class="amp ${cls(h.level)}" data-act="tab" data-t="geld">${ic(h.level)} Geld</button>`:''}${typeof pu==='number'?`<button class="amp ${pu<0?'überfällig':pu<U.NOTGROSCHEN?'jetzt':'ok'}" data-act="tab" data-t="kosten">Renovierung ${esc(feur(Math.round(pu)))}</button>`:''}`; }
-VIEWS.kal=()=>{ const T=todaySerial(); const rg=[7,30,90].includes(S.filter.kr)?S.filter.kr:30; const kd=S.filter.kk||'alle'; const to=T+rg;
+/* „Nächste 3 Wochen“ (seit 1.27.0): Wochenblöcke mit Terminen, Aufgaben, Zahlungen; oben Überfälliges und „jetzt anstoßen“ */
+function anstossItems(T,to){ return tasks().filter(x=>(x.st==='offen'||x.st==='läuft')&&typeof x.anst==='number'&&x.anst<=to&&!(typeof U.effDue(x)==='number'&&U.effDue(x)<=to)).map(x=>({date:x.anst,kind:'task',title:x.t,x})); }
+function wpRange(w){ return w.from===w.to?fdate(w.from).slice(0,6):`${fdate(w.from).slice(0,6)}–${fdate(w.to).slice(0,6)}`; }
+function wpDay(z,T){ const d=z.date; return `<span class="wpd ${d===T?'heute':''}">${WTK[dateOf(d).getUTCDay()]} ${esc(fdate(d).slice(0,6))}${d===T?' · heute':d===T+1?' · morgen':''}</span>`; }
+function weekPlanHTML(P,kd){ const T=P.T; const show=k=>!kd||kd==='alle'||(kd==='task'&&k==='tasks')||(kd==='frist'&&k==='termine')||(kd==='zahl'&&k==='zahl')||(kd==='wartung'&&k==='termine');
+  const sub=(lab,L,cls)=>L.length?`<div class="wps ${cls||''}"><div class="wpl">${lab} <span class="cnt">${L.length}</span></div><div class="list">${L.map(z=>`<div class="wpi">${wpDay(z,T)}${agRow(z)}</div>`).join('')}</div></div>`:'';
+  const C=P.counts;
+  return `<div class="card wpsum"><div class="wpk"><b>${C.termine}</b><span>Termine & Fristen</span></div><div class="wpk"><b>${C.tasks}</b><span>Aufgaben fällig</span></div><div class="wpk ${C.anstoss?'warn':''}"><b>${C.anstoss}</b><span>jetzt anstoßen</span></div><div class="wpk ${C.over?'bad':''}"><b>${C.over}</b><span>überfällig</span></div></div>
+  ${P.over.length?`<details class="box" data-box="kover" ${S.boxes.kover||P.over.length<=6?'open':''}><summary>Überfällig <span class="cnt bad">${P.over.length}</span></summary><div class="in"><div class="list">${P.over.map(z=>`<div class="wpi">${wpDay(z,T)}${agRow(z)}</div>`).join('')}</div></div></details>`:''}
+  ${P.anstoss.length?`<details class="box" data-box="kanst" ${S.boxes.kanst||P.anstoss.length<=5?'open':''}><summary>Jetzt anstoßen – Fälligkeit liegt später, Vorlauf beginnt <span class="cnt">${P.anstoss.length}</span></summary><div class="in"><div class="list">${P.anstoss.map(z=>`<div class="wpi"><span class="wpd">spätestens ${esc(fdate(z.date).slice(0,6))}${typeof U.effDue(z.x)==='number'?` · fällig ${esc(fdate(U.effDue(z.x)).slice(0,6))}`:''}</span>${agRow(z)}</div>`).join('')}</div></div></details>`:''}
+  ${P.weeks.map(w=>`<section class="wpw ${w.current?'cur':''}"><h2 class="wph">KW ${w.kw} <span>${esc(wpRange(w))}</span>${w.current?'<em>diese Woche</em>':''}<span class="cnt">${w.count}</span></h2>
+    ${w.count?`${show('termine')?sub('Termine & Fristen',w.termine,'t'):''}${show('tasks')?sub('Aufgaben',w.tasks,'a'):''}${show('zahl')&&w.zahl.length?`<details class="wps z"><summary class="wpl">Zahlungen <span class="cnt">${w.zahl.length}</span><span class="psum">${esc(feur(Math.round(w.zahl.reduce((a,z)=>a+(typeof z.val==='number'?z.val:0),0))))}</span></summary><div class="list">${w.zahl.map(z=>`<div class="wpi">${wpDay(z,T)}${agRow(z)}</div>`).join('')}</div></details>`:''}`:'<div class="empty small">Nichts geplant.</div>'}</section>`).join('')}`; }
+VIEWS.kal=()=>{ const T=todaySerial(); const rg=[7,21,30,90].includes(S.filter.kr)?S.filter.kr:21;
+  if(rg===21){ const kd=S.filter.kk||'alle'; const P=U.weekPlan(agendaItems(T,T+20),T,21,anstossItems(T,T+20));
+    const seg=(k,list,cur)=>`<div class="seg toolbar" role="group">${list.map(([v,l])=>`<button data-act="kalf" data-f="${k}" data-k="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+    return `${banner()}${seg('kr',[[7,'7 Tage'],[21,'3 Wochen'],[30,'30 Tage'],[90,'3 Monate']],rg)}${seg('kk',[['alle','Alles'],['task','Aufgaben'],['frist','Termine'],['zahl','Zahlungen']],kd)}${weekPlanHTML(P,kd)}`; }
+  const kd=S.filter.kk||'alle'; const to=T+rg;
   const K={alle:null,task:['task'],frist:['frist'],zahl:['zahlung','monat','ez'],wartung:['wartung']}; const keep=z=>!K[kd]||K[kd].includes(z.kind);
   const A=U.agenda(agendaItems(T,to).filter(keep),T,to);
   const seg=(k,list,cur)=>`<div class="seg toolbar" role="group">${list.map(([v,l])=>`<button data-act="kalf" data-f="${k}" data-k="${v}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
-  return `${banner()}${seg('kr',[[7,'7 Tage'],[30,'30 Tage'],[90,'3 Monate']],rg)}${seg('kk',[['alle','Alles'],['task','Aufgaben'],['frist','Fristen'],['zahl','Zahlungen'],['wartung','Wartung']],kd)}
+  return `${banner()}${seg('kr',[[7,'7 Tage'],[21,'3 Wochen'],[30,'30 Tage'],[90,'3 Monate']],rg)}${seg('kk',[['alle','Alles'],['task','Aufgaben'],['frist','Fristen'],['zahl','Zahlungen'],['wartung','Wartung']],kd)}
   ${A.over.length?`<details class="box" data-box="kover" ${S.boxes.kover||A.over.length<=8?'open':''}><summary>Überfällig <span class="cnt bad">${A.over.length}</span></summary><div class="in"><div class="list">${A.over.map(z=>`<div class="small muted ag-why">${esc(fdate(z.date))}</div>`+agRow(z)).join('')}</div></div></details>`:''}
   ${A.months.length?`<details class="box" data-box="kmon" ${S.boxes.kmon?'open':''}><summary>Im Monat, ohne festen Tag <span class="cnt">${A.months.reduce((a,g)=>a+g.items.length,0)}</span></summary><div class="in">${A.months.map(g=>`<h3 class="pg">${esc(mlab(g.date))}</h3><div class="list">${g.items.map(agRow).join('')}</div>`).join('')}</div></details>`:''}
   ${A.days.map(g=>dayHead(g.date,T,g.items)+`<div class="list">${g.items.map(agRow).join('')}</div>`).join('')||'<div class="empty">Keine Einträge im Zeitraum.</div>'}`; };
@@ -1503,7 +1526,7 @@ async function loadGallery(){ for(const img of document.querySelectorAll('.gal i
 document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('galcat')&&e.target.open) loadGallery(); },true);
 function galDlg(i){ const x=S.gal[i]; if(!x) return; imgURL(x.p).then(u=>{ openDlg(esc(x.lab)+(x.date?' · '+esc(x.date):''),u?`<img src="${u}" alt="${esc(x.lab)}" style="width:100%;border-radius:8px">`:'<div class="empty">Bild nicht geladen.</div>',
    `${x.nr?`<button class="btn" data-act="task" data-nr="${x.nr}">Aufgabe öffnen</button>`:`<button class="btn" data-act="sheet" data-s="${esc(x.sheet)}">Blatt öffnen</button>`}${i>0?`<button class="btn" data-act="gal" data-i="${i-1}">‹</button>`:''}${i<S.gal.length-1?`<button class="btn" data-act="gal" data-i="${i+1}">›</button>`:''}`); }); }
-/* ============================== Elektroplanung (seit 1.26.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
+/* ============================== Elektroplanung (seit 1.24.0): Liste (A) · Räume/Assistent (C) · Grundriss (B) ============================== */
 const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
 const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
 function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);

@@ -89,6 +89,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.27.0
+- 31.12.2026: **Nächste 3 Wochen** – Kalender startet mit „3 Wochen“ (weiter 7/30/90 Tage): Kennzahlen (Termine & Fristen, fällige Aufgaben, jetzt anstoßen, überfällig), Überfällig, **Jetzt anstoßen** (offene Aufgaben, deren „Spätestens anstoßen“ erreicht ist, Fälligkeit später), danach Wochenblöcke KW für KW mit Tag je Eintrag, getrennt nach Termine & Fristen / Aufgaben / Zahlungen (aufklappbar mit Summe). Startseite: Karte „Nächste 3 Wochen“ mit Zählern und den nächsten 3 Terminen. Logik `isoWeek`, `weekStart`, `weekPlan` in `ui-logic.js`. Neu **`wbcli agenda <daten> [--tage 21] [--html datei] [--datum TT.MM.JJJJ]`** (`tools/agenda.js`): dieselbe Übersicht als Text und als eigenständige HTML-Seite – Grundlage der täglichen Morgen-Übersicht (geplanter Auftrag). Überfällig zeigt dort nur Prio 1 und Termine.
+
 ## 1.26.0
 - 28.12.2026: **Nebenkosten & Effizienz** als eigene Ansicht statt Tabellen-Karten (Wunsch Lars: „super schlecht lesbar“): Stufenwahl oben, große Monatssumme mit Effizienzklasse und Differenz zu heute, Balkenvergleich aller Stufen (gestapelt nach Heizen/Haushaltsstrom/Versicherungen/Gebühren & Wartung), Aufschlüsselung je Gruppe mit aufklappbarem Hinweis und Werten aller Stufen, Energielabel-Skala A+–H mit Markierung der Stufen, Amortisation als Karten mit Zeitachse 0–30 J. und Haltedauer-Markierung. Logik `nkModel` (liest das Blatt, Bereiche wie „10–25“ → Mittelwert) in `ui-logic.js`, getestet; Bearbeiten weiter über „Als Tabelle bearbeiten“.
 
