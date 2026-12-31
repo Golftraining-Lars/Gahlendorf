@@ -32,7 +32,8 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function toHTML(P,o){ o=o||{}; const T=P.T, C=P.counts; const KO=keyOver(P); const now=o.stand||new Date().toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'medium',timeStyle:'short'});
   const it=z=>`<li class="${z.kind}"><span class="d">${esc(day(z.date,T))}</span><span class="t">${esc(z.title)}</span><span class="m">${esc(lab(z))}</span></li>`;
   const wk=P.weeks.map(w=>`<section class="${w.current?'cur':''}"><h2>KW ${w.kw} <small>${esc(fd(w.from))}–${esc(fd(w.to))}</small>${w.current?'<em>diese Woche</em>':''}</h2>${w.count?`${w.termine.length?`<h3>Termine &amp; Fristen</h3><ul>${w.termine.map(it).join('')}</ul>`:''}${w.tasks.length?`<h3>Aufgaben</h3><ul>${w.tasks.map(it).join('')}</ul>`:''}`:'<p class="none">Nichts geplant.</p>'}</section>`).join('');
-  return `<title>Gahlendorf – nächste 3 Wochen</title><meta name="claude:viewport-fit-sides" content="cover">
+  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Gahlendorf – nächste 3 Wochen</title>
+<meta name="claude:search" content="Tägliche Übersicht der Termine, Fristen und fälligen Aufgaben der nächsten drei Wochen für eine Haussanierung. Kennzahlen oben, darunter Überfälliges, jetzt anzustoßende Aufgaben und Wochenblöcke nach Kalenderwoche. Wie eine Agenda oder ein Wochenplan."><meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{--bg:#eef4f8;--sf:#fff;--sf2:#e6eef5;--ln:#d8e3ec;--fg:#0f2740;--mu:#5b7189;--ac:#1d6fb8;--acs:#dcebf8;--wa:#c96f1c;--was:#fbe9d6;--bad:#c0392b;--bads:#fbe0dc}
@@ -50,11 +51,11 @@ li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:2px 10px;padding:7
 .over{background:var(--bads);border-color:transparent}.over h2{color:var(--bad)}.anst{background:var(--was);border-color:transparent}.anst h2{color:var(--wa)}.none{color:var(--mu);margin:4px 0}
 a{color:var(--ac)}.foot{color:var(--mu);font-size:12px;margin-top:16px}
 @media (max-width:420px){li{grid-template-columns:1fr}.m{grid-column:1}}
-</style>
+</style></head><body>
 <main><h1>Gahlendorf – nächste 3 Wochen</h1><p class="stand">${esc(fd(T))}–${esc(fd(P.to))}${U.toDate(P.to).getUTCFullYear()} · Stand ${esc(now)}</p>
 <div class="k"><div><b>${C.termine}</b><span>Termine &amp; Fristen</span></div><div><b>${C.tasks}</b><span>Aufgaben fällig</span></div><div class="${C.anstoss?'w':''}"><b>${C.anstoss}</b><span>jetzt anstoßen</span></div><div class="${C.over?'x':''}"><b>${C.over}</b><span>überfällig</span></div></div>
 ${KO.length?`<section class="over"><h2>Überfällig <small>Prio 1 und Termine · ${KO.length} von ${P.over.length}</small></h2><ul>${KO.slice(0,20).map(it).join('')}</ul><p class="none">${P.over.length-Math.min(KO.length,20)} weitere überfällige Einträge (Prio 2+, Wartung) in der App unter Start → „Aufräumen“.</p></section>`:''}
 ${P.anstoss.length?`<section class="anst"><h2>Jetzt anstoßen <small>Vorlauf beginnt</small></h2><ul>${P.anstoss.slice(0,15).map(z=>`<li><span class="d">spät. ${esc(fd(z.date))}</span><span class="t">${esc(z.title)}</span><span class="m">Nr. ${esc(z.x.nr)}${typeof U.effDue(z.x)==='number'?' · fällig '+esc(fd(U.effDue(z.x))):''}</span></li>`).join('')}</ul></section>`:''}
 ${wk}
-<p class="foot">Zahlungen und alle Details: <a href="https://golftraining-lars.github.io/Gahlendorf/" target="_blank" rel="noopener">Gahlendorf-App → Kalender „3 Wochen“</a></p></main>`; }
+<p class="foot">Zahlungen und alle Details: <a href="https://golftraining-lars.github.io/Gahlendorf/" target="_blank" rel="noopener">Gahlendorf-App → Kalender „3 Wochen“</a></p></main></body></html>`; }
 module.exports={items,plan,toText,toHTML};
