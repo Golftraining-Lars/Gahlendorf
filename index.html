@@ -269,6 +269,12 @@ input,select,textarea{border-radius:12px}
 .wpw.cur{border-left:3px solid var(--accent);padding-left:8px;border-radius:0}.wps{margin:0 0 10px}.wpl{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:0 2px 6px;display:flex;gap:6px;align-items:center}.wps.t .wpl{color:var(--accent)}.wps.z summary{cursor:pointer;list-style:none}.wps.z .psum{margin-left:auto}
 .wpi{display:flex;flex-direction:column;gap:2px}.wpd{font-size:11px;color:var(--muted);font-weight:600;margin:2px 4px 0}.wpd.heute{color:var(--accent)}.wpstart{cursor:pointer;margin-bottom:12px}
 /* Ende Design „Ostsee“ */
+.docrow{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line,#e3e8ee);padding:6px 0}.docrow:first-of-type{border-top:0}
+.doclink{flex:1;min-width:0;display:grid;grid-template-columns:auto 1fr;gap:2px 8px;text-align:left;background:none;border:0;padding:4px 2px;color:inherit;font:inherit;cursor:pointer}
+.doclink .docico{grid-row:span 2;font-size:1.3em}.docname{overflow-wrap:anywhere}.docdir{display:block}.doclink>.small{grid-column:2}
+.docgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.docthumb{position:relative;padding:0;border:0;background:var(--line,#e3e8ee);border-radius:10px;overflow:hidden;aspect-ratio:1;max-width:100%;cursor:pointer}
+.docfold summary .pill,.doclink .pill{white-space:nowrap}
+.docthumb img{width:100%;height:100%;object-fit:cover;display:block}.docthumb .pill{position:absolute;top:4px;left:4px}
 </style>
 </head>
 <body>
@@ -287,11 +293,11 @@ input,select,textarea{border-radius:12px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.27.0"></script>
-<script src="ui-logic.js?v=1.27.0"></script>
+<script src="wbcodec.js?v=1.28.0"></script>
+<script src="ui-logic.js?v=1.28.0"></script>
 <script>
 'use strict';
-const APP_VERSION='1.27.0';
+const APP_VERSION='1.28.0';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1766,6 +1772,48 @@ function parseInput(s){ if(s==null) return null; const t=s.trim(); if(t==='') re
   if(t[0]==="'"||t[0]==='=') return "'"+t; return s; }
 /* ============================== Ereignisse ============================== */
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('tgrp')){ S.gOpen=S.gOpen||{}; S.gOpen[d.dataset.g]=d.open; } },true);
+/* ---------- Dokumente aus Dropbox (seit 1.28.0): Verzeichnis vom Worker, Öffnen über kurzlebigen Link, offline je Datei ---------- */
+async function loadDocs(){ if(S.docsLoading) return; S.docsLoading=true; let idx=null, err='';
+  try{ if(canSync()){ try{ idx=await (await wget('?fresh=1&path='+encodeURIComponent(U.DOCS_PATH))).json(); await IDB.set('docsidx',idx); }catch(e){ err=String(e.message||e); if(/404|no data/.test(err)) idx={files:[],neu:[],empty:true}; } }
+    if(!idx){ idx=await IDB.get('docsidx'); if(idx) idx=Object.assign({},idx,{offline:true}); }
+    S.docs=idx||{files:[],neu:[],empty:true,err}; S.docsErr=err; try{ S.docOff=new Set((await IDB.get('docsoff'))||[]); }catch(e){ S.docOff=new Set(); } }
+  finally{ S.docsLoading=false; } if(S.tab==='dokumente') render(); }
+const DOC_ICON={PDF:'📄',Bild:'🖼️',Text:'📝',Tabelle:'📊',Video:'🎞️',Datei:'📁'};
+function docRow(x){ const off=S.docOff&&S.docOff.has(x.p); return `<div class="docrow"><button class="doclink" data-act="docopen" data-p="${esc(x.p)}"><span class="docico">${DOC_ICON[x.kind]||'📁'}</span><span class="docname">${esc(x.name)}${x.neu?' <span class="pill">neu</span>':''}${x.dir&&x.dir!==x.top?`<span class="small muted docdir">${esc(x.dir)}</span>`:''}</span><span class="small muted">${esc(x.date?fmtYMD(x.date):'')} · ${U.fmtBytes(x.size)}</span></button><button class="btn sm" data-act="docoff" data-p="${esc(x.p)}" title="${off?'offline gespeichert – antippen zum Entfernen':'offline verfügbar machen'}" aria-label="offline">${off?'✓ offline':'⤓'}</button></div>`; }
+function fmtYMD(d){ const m=String(d).match(/^(\d{4})-(\d{2})-(\d{2})/); return m?m[3]+'.'+m[2]+'.'+m[1]:d; }
+function docFolder(f){ const imgs=f.files.filter(x=>x.kind==='Bild'), rest=f.files.filter(x=>x.kind!=='Bild'); const N=S.docMore&&S.docMore[f.k]||200;
+  const th=imgs.slice(0,N).map(x=>`<button class="docthumb" data-act="docopen" data-p="${esc(x.p)}" aria-label="${esc(x.name)}"><img alt="${esc(x.name)}" data-doc="${esc(x.p)}">${x.neu?'<span class="pill">neu</span>':''}</button>`).join('');
+  return `${rest.slice(0,N).map(docRow).join('')}${imgs.length?`<div class="small muted" style="margin:8px 2px 4px">${imgs.length} Bilder</div><div class="docgal">${th}</div>`:''}${Math.max(rest.length,imgs.length)>N?`<button class="btn sm" data-act="docmore" data-k="${esc(f.k)}">weitere ${Math.max(rest.length,imgs.length)-N} anzeigen</button>`:''}`; }
+VIEWS.dokumente=()=>{ if(!S.docs){ setTimeout(loadDocs,0); return '<div class="empty">Dokumente werden geladen …</div>'; }
+  const I=S.docs; if(I.empty&&!(I.files||[]).length) return `${canSync()?'':banner()}<h2>Dokumente (Dropbox)</h2><div class="box">Noch kein Dateiverzeichnis vorhanden.${S.docsErr&&!/404|no data/.test(S.docsErr)?' <span class="muted">('+esc(S.docsErr)+')</span>':''}<br><span class="small muted">Einrichtung: Dropbox-App „App-Ordner“ + Worker v3 (README → „Dokumente aus Dropbox“). Danach hier „Jetzt abgleichen“.</span><div style="margin-top:8px"><button class="btn" data-act="docsync" data-full="1">Jetzt abgleichen</button></div></div>`;
+  const M=U.docsModel(I,{q:S.docQ||'',neuDays:14}); setTimeout(loadDocThumbs,0);
+  const neu=M.neu.length?`<details class="box" ${S.docQ?'':'open'}><summary><b>Neu in den letzten 14 Tagen</b> <span class="cnt">${M.neu.length}</span></summary>${M.neu.slice(0,50).map(docRow).join('')}</details>`:'';
+  const open=S.docOpen||new Set();
+  const folders=M.folders.map(f=>`<details class="box docfold" data-k="${esc(f.k)}" ${open.has(f.k)||M.q?'open':''}><summary><b>${esc(f.k)}</b> <span class="cnt">${f.files.length}</span>${f.neu?' <span class="pill">'+f.neu+' neu</span>':''} <span class="small muted">${U.fmtBytes(f.bytes)}</span></summary>${open.has(f.k)||M.q?docFolder(f):'<div class="small muted">wird beim Öffnen geladen …</div>'}</details>`).join('');
+  return `${canSync()?'':banner()}<h2>Dokumente (Dropbox) <span class="cnt">${M.count}</span></h2>
+   <div class="small muted" style="margin:-4px 2px 8px">Ordner „Gahlendorf 10“ · ${U.fmtBytes(M.bytes)} · Verzeichnis zuletzt geändert ${esc(M.updated?new Date(M.updated).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–')}${I.offline?' · <b>offline</b> (gespeicherter Stand)':''}. Täglich automatisch abgeglichen.</div>
+   <div class="row" style="gap:8px;margin-bottom:8px"><input id="docq" type="search" placeholder="Suchen (Name, Ordner) …" value="${esc(S.docQ||'')}" style="flex:1;min-width:0"><button class="btn sm" data-act="docsync">Jetzt abgleichen</button></div>
+   ${M.q?`<div class="small muted" style="margin:0 2px 8px">${M.hits} Treffer</div>`:''}${neu}${folders||'<div class="empty">Keine Treffer.</div>'}`; };
+async function docBlobURL(p){ const b=await IDB.get('doc:'+p); return b?URL.createObjectURL(b):null; }
+async function loadDocThumbs(){ const L=[...document.querySelectorAll('img[data-doc]')].filter(im=>!im.closest('details:not([open])')); for(const im of L){ if(S.tab!=='dokumente') return; const p=im.dataset.doc; im.removeAttribute('data-doc');
+  try{ let u=await IDB.get('dthumb:'+p); if(!u&&canSync()){ const b=await (await wget('?docthumb=1&path='+encodeURIComponent(p))).blob(); u=await new Promise(res=>{ const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b); }); await IDB.set('dthumb:'+p,u); } if(u) im.src=u; }catch(e){ im.alt='(keine Vorschau)'; } } }
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d.classList||!d.classList.contains('docfold')) return; S.docOpen=S.docOpen||new Set(); const k=d.dataset.k;
+  if(d.open){ if(!S.docOpen.has(k)){ S.docOpen.add(k); const M=U.docsModel(S.docs,{q:S.docQ||'',neuDays:14}); const f=M&&M.folders.find(x=>x.k===k); if(f){ d.innerHTML=d.querySelector('summary').outerHTML+docFolder(f); d.open=true; } } setTimeout(loadDocThumbs,0); } else S.docOpen.delete(k); },true);
+document.addEventListener('input',e=>{ if(e.target.id!=='docq') return; S.docQ=e.target.value; clearTimeout(S._docq); S._docq=setTimeout(()=>{ render(); const q=$('#docq'); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length); } },300); });
+Object.assign(ELACT,{
+  async docopen(a){ const p=a.dataset.p; const w=window.open('','_blank'); try{ const u=await docBlobURL(p); if(u){ if(w) w.location=u; else location.href=u; return; }
+      if(!canSync()) throw new Error('offline und nicht gespeichert'); const j=await (await wget('?doclink=1&path='+encodeURIComponent(p))).json(); if(!j.ok||!j.link) throw new Error(j.error||'kein Link'); if(w) w.location=j.link; else window.location.href=j.link; }
+    catch(e){ if(w) w.close(); toast('Öffnen nicht möglich: '+(e.message||e),6000); LOG.warn('Dokumente','Öffnen '+p,String(e.message||e)); } },
+  async docoff(a){ const p=a.dataset.p; S.docOff=S.docOff||new Set();
+    if(S.docOff.has(p)){ S.docOff.delete(p); await IDB.set('doc:'+p,undefined); await IDB.set('docsoff',[...S.docOff]); toast('Offline-Kopie entfernt'); render(); return; }
+    try{ toast('Wird offline gespeichert …'); const b=await (await wget('?docget=1&path='+encodeURIComponent(p))).blob(); await IDB.set('doc:'+p,b); S.docOff.add(p); await IDB.set('docsoff',[...S.docOff]); toast('Offline verfügbar: '+p.split('/').pop()); render(); }
+    catch(e){ toast('Offline speichern fehlgeschlagen: '+(e.message||e),6000); } },
+  async docmore(a){ S.docMore=S.docMore||{}; S.docMore[a.dataset.k]=(S.docMore[a.dataset.k]||200)+200; S.docOpen=S.docOpen||new Set(); S.docOpen.delete(a.dataset.k); render(); const d=document.querySelector('details.docfold[data-k="'+CSS.escape(a.dataset.k)+'"]'); if(d) d.open=true; },
+  async docsync(a){ if(!S.settings.writeKey){ toast('Schreib-Schlüssel fehlt (Einstellungen)'); return; } toast('Abgleich mit Dropbox läuft …',20000);
+    try{ const r=await fetchT(S.settings.url+'?docsync=1'+(a.dataset.full?'&full=1':''),{headers:hdrs({'X-Write-Key':S.settings.writeKey}),cache:'no-store'},110000,'Dropbox-Abgleich'); const j=await r.json(); if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
+      toast(j.changed?`Abgeglichen: ${j.add||0} neu, ${j.chg||0} geändert, ${j.del||0} gelöscht (${j.count} Dateien)`:`Keine Änderungen (${j.count} Dateien)`,6000); S.docs=null; loadDocs(); }
+    catch(e){ toast('Abgleich fehlgeschlagen: '+(e.message||e),8000); LOG.warn('Dokumente','Abgleich',String(e.message||e)); } }
+});
 document.addEventListener('click',async e=>{ const a=e.target.closest('[data-act]'); if(!a) return; const k=a.dataset.act; crumb('Tipp '+k+(a.dataset.k?':'+a.dataset.k:'')+(a.dataset.r?' Z'+a.dataset.r:''));
   if(ELACT[k]){ await ELACT[k](a,e); return; }
   if(k==='close'){ tryClose(); return; }

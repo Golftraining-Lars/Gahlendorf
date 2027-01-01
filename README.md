@@ -59,6 +59,14 @@ Jede Operation schreibt ins Blatt **Aenderungsprotokoll** (`[Lars] …`, `[Mio] 
 4. `409` = inzwischen hat jemand anderes committet (anderes Gerät, Claude-Chat) → frische Fassung holen, eigene Ops aus dem Journal erneut anwenden, wieder senden.
 5. Übernahme aus 1.0.x: Die App wandelt eine lokale bzw. entfernte `workbook.json` automatisch ins neue Format um.
 
+### Dokumente aus Dropbox (seit 1.28.0, Worker v3)
+Ziel: Die App greift auf **alle** Dateien im Dropbox-Ordner „Gahlendorf 10“ zu – auch wenn Lars' PC aus ist. Die Dateien bleiben in Dropbox (keine Kopie der ca. 7 GB); im Daten-Repo liegt nur das Verzeichnis `dokumente/index.json` (Name, Größe, Datum, Kurz-Hash – keine Inhalte).
+- **Zugriff nur auf einen Ordner:** Dropbox-App mit Zugriffsart **„App-Ordner“** – sie sieht technisch nur `Dropbox/Apps/<App-Name>/`. Dort liegt `Gahlendorf 10` (Pfad für den Worker: `/Gahlendorf 10`, Variable `DOCS_ROOT`). Rechte der App: `files.metadata.read`, `files.content.read` (für spätere Ablage zusätzlich `…write`).
+- **Täglicher Abgleich:** Zeitplan im Worker (Cron, z. B. `15 3 * * *` UTC) → `files/list_folder/continue` mit gespeichertem Cursor → neue/geänderte/gelöschte Dateien → ein Commit `dokumente/index.json` (nur wenn sich etwas geändert hat). Erster Lauf bzw. `?docsync=1&full=1`: Vollaufnahme. Neu erkannte Dateien stehen 60 Tage in `neu`.
+- **Endpunkte:** `?doclink=1&path=<rel>` (kurzlebiger Dropbox-Link, ca. 4 Std.), `?docthumb=1&path=<rel>` (JPEG-Vorschau), `?docget=1&path=<rel>` (Datei, max. 25 MB – „offline verfügbar“ und Claude-Läufe), `?docsync=1[&full=1]` (mit Schreib-Schlüssel), Verzeichnis über `?fresh=1&path=dokumente/index.json`. Pfade immer relativ zu „Gahlendorf 10“, `..` wird abgewiesen.
+- **App:** *Wissen → Dokumente (Dropbox)*: Ordner (Top-Ebene) zum Aufklappen, Suche über Pfad/Name, „Neu in den letzten 14 Tagen“, Bilder als Vorschau-Kacheln, Antippen öffnet die Datei, **⤓** speichert sie offline (IndexedDB), „Jetzt abgleichen“.
+- **Secrets im Worker:** `DBX_APP_KEY`, `DBX_APP_SECRET`, `DBX_REFRESH` (Refresh-Token, einmalig per OAuth mit `token_access_type=offline` erzeugt). Ohne diese Secrets arbeitet der Worker wie v2 weiter.
+
 ## Einrichtung (einmalig)
 1. **GitHub-Token** (github.com → Settings → Developer settings → Fine-grained tokens): nur Repo `Gahlendorf-Daten`, Berechtigung *Contents: Read and write*.
 2. **Cloudflare Worker** (bei Updates nur den Code ersetzen und *Deploy*) (dash.cloudflare.com → Workers & Pages → Create → Worker `gahlendorf-sync`): Inhalt von `worker/worker.js` einfügen, Deploy. Unter *Settings → Variables and Secrets* drei **Secrets** anlegen: `GITHUB_TOKEN` (Token aus 1), `READ_KEY` und `WRITE_KEY` (je eine lange Zufallszeichenkette, z. B. 40 Zeichen aus einem Passwortmanager).
@@ -89,6 +97,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.28.0
+- 01.01.2027: **Dokumente aus Dropbox** (Wunsch Lars: PWA soll immer auf alle Daten im Ordner „Gahlendorf 10“ zugreifen, auch bei ausgeschaltetem PC; Zugriff nur auf diesen einen Ordner). Worker **v3**: Dropbox-App „App-Ordner“, täglicher Abgleich per Cron mit Änderungs-Cursor → `dokumente/index.json`; Endpunkte `doclink`, `docthumb`, `docget`, `docsync`; Commit-Logik als `commitTree` ausgelagert (POST `?commit=1` unverändert). App: neue Seite *Wissen → Dokumente (Dropbox)* mit Ordnern, Suche, „neu“, Bildvorschau, Öffnen, offline je Datei, „Jetzt abgleichen“. `ui-logic.js`: `DOCS_PATH`, `docKind`, `fmtBytes`, `docsModel`. Tests für Verzeichnis-Zusammenführung, Pfadschutz und Ansicht.
+
 ## 1.27.0
 - 31.12.2026: **Nächste 3 Wochen** – Kalender startet mit „3 Wochen“ (weiter 7/30/90 Tage): Kennzahlen (Termine & Fristen, fällige Aufgaben, jetzt anstoßen, überfällig), Überfällig, **Jetzt anstoßen** (offene Aufgaben, deren „Spätestens anstoßen“ erreicht ist, Fälligkeit später), danach Wochenblöcke KW für KW mit Tag je Eintrag, getrennt nach Termine & Fristen / Aufgaben / Zahlungen (aufklappbar mit Summe). Startseite: Karte „Nächste 3 Wochen“ mit Zählern und den nächsten 3 Terminen. Logik `isoWeek`, `weekStart`, `weekPlan` in `ui-logic.js`. Neu **`wbcli agenda <daten> [--tage 21] [--html datei] [--datum TT.MM.JJJJ]`** (`tools/agenda.js`): dieselbe Übersicht als Text und als eigenständige HTML-Seite – Grundlage der täglichen Morgen-Übersicht (geplanter Auftrag). Überfällig zeigt dort nur Prio 1 und Termine.
 

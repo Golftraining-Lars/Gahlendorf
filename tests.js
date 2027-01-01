@@ -398,6 +398,24 @@ t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.G
   if(UL.ezForSight({person:'Mio',schalter:'Unterhalt',val:1},'mio')) throw new Error('Unterhalt darf nicht zählen');
   eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars unter Notgroschen: tiefster Stand 5000 (M3)');
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','function geldHead(','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); if(!h.includes("byLabel('Finanzen Überblick',0,'Girokonto Postbank Mio',1)")||!/sight==='lars'\?ls:sight==='mio'\?ms:/.test(h)) throw new Error('Startstand Mio/Gemeinsam fehlt'); });
+/* ---------- Dokumente aus Dropbox (1.28.0) ---------- */
+const WK=(()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8').replace('export default {','const __default = {'); return new Function(src+'\nreturn {mergeDocs,relPath,safeRel,dbxArg,CFG,__default};')(); })();
+t('Worker v3: Verzeichnis zusammenführen (neu, geändert, gelöscht)',()=>{ const R='/Gahlendorf 10';
+  let m=WK.mergeDocs(null,[{'.tag':'file',path_display:R+'/A/x.pdf',size:5,server_modified:'2027-01-01T10:00:00Z',content_hash:'abc'},{'.tag':'folder',path_display:R+'/A'},{'.tag':'file',path_display:'/Anderes/y.pdf',size:1}],R,'2027-01-01',true);
+  eq([m.idx.count,m.idx.neu.length,m.idx.files[0]],[1,0,['A/x.pdf',5,'2027-01-01','abc']]);
+  m=WK.mergeDocs(m.idx,[{'.tag':'file',path_display:R+'/B.jpg',size:9,server_modified:'2027-01-02T08:00:00Z',content_hash:'d'},{'.tag':'file',path_display:R+'/A/x.pdf',size:6,content_hash:'abd',server_modified:'2027-01-02T08:00:00Z'}],R,'2027-01-02',false);
+  eq([m.add,m.chg,m.idx.neu.map(n=>n[0])],[1,1,['B.jpg','A/x.pdf']]);
+  m=WK.mergeDocs(m.idx,[{'.tag':'deleted',path_display:R+'/A'}],R,'2027-01-03',false); eq([m.del,m.idx.files.map(f=>f[0]),m.idx.neu.map(n=>n[0])],[1,['B.jpg'],['B.jpg']]);
+  m=WK.mergeDocs(m.idx,[],R,'2027-04-01',false); eq(m.idx.neu.length,0,'alte Neu-Einträge fallen nach 60 Tagen weg'); });
+t('Worker v3: Pfadschutz und Dropbox-Argument',()=>{ eq([WK.safeRel('A/b.pdf'),WK.safeRel('../x'),WK.safeRel('/abs'),WK.safeRel('')],['A/b.pdf',null,null,null]); eq(WK.relPath('/Gahlendorf 10','/gahlendorf 10/Öltank/a.pdf'),'Öltank/a.pdf'); eq(WK.relPath('/Gahlendorf 10','/Gahlendorf 100/a'),null);
+  eq(WK.dbxArg({path:'/Gahlendorf 10/Öl'}),'{"path":"/Gahlendorf 10/\\u00d6l"}'); if(!WK.CFG.DOCS_READ.some(re=>re.test('dokumente/index.json'))||WK.CFG.READ.some(re=>re.test('dokumente/index.json'))) throw new Error('Verzeichnis darf nicht ins Manifest');
+  if(typeof WK.__default.scheduled!=='function') throw new Error('Cron-Handler fehlt'); });
+t('Dokumente: Modell, Suche, neu, Ordner (1.28.0)',()=>{ const idx={updated:'2027-01-01T03:15:00Z',files:[['Bilder der Immobilie/a.jpg',2e6,'2026-12-01','h'],['IMMOBILIENKAUF/Kaufvertrag.pdf',5e5,'2026-10-06','k'],['Nächste Schritte.docx',3e4,'2026-10-01','n']],neu:[['Bilder der Immobilie/a.jpg','2026-12-30'],['IMMOBILIENKAUF/Kaufvertrag.pdf','2026-11-01']]};
+  const M=UL.docsModel(idx,{today:'2027-01-01',neuDays:14}); eq([M.count,M.folders.map(f=>f.k),M.neu.map(x=>x.name)],[3,['Bilder der Immobilie','IMMOBILIENKAUF','(Hauptordner)'],['a.jpg']]);
+  eq([M.folders[0].bilder,UL.docKind('x.PDF'),UL.docKind('y.ods'),UL.fmtBytes(1536),UL.fmtBytes(2.5e9)],[1,'PDF','Tabelle','2 KB','2,3 GB']);
+  eq(UL.docsModel(idx,{q:'kauf vertrag',today:'2027-01-01'}).hits,1); eq(UL.docsModel(null),null);
+  const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['VIEWS.dokumente=','docopen','docoff','docsync','?doclink=1','?docthumb=1','?docget=1','U.DOCS_PATH']) if(!h.includes(x)) throw new Error('fehlt: '+x);
+  if(!UL.AREAS.wissen.items.some(x=>x[0]==='dokumente')) throw new Error('Menüpunkt Dokumente fehlt'); });
 /* ---------- Doku-Pflicht: jede Operation steht im README ---------- */
 t('alle Operationen dokumentiert',()=>{ const src=fs.readFileSync(__dirname+'/core.js','utf8'); const ops=[...src.matchAll(/case '(\w+)':/g)].map(m=>m[1]); const doc=fs.readFileSync(__dirname+'/README.md','utf8');
   for(const o of ops) if(!doc.includes('`'+o+'`')) throw new Error('Operation '+o+' fehlt im README'); });
