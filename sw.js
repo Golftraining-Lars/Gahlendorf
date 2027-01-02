@@ -1,5 +1,5 @@
 /* Service Worker: App-Hülle offline. Daten liegen in IndexedDB (nicht hier). */
-const CACHE='g10-app-1.28.1';
+const CACHE='g10-app-1.28.2';
 const FILES=['./','index.html','engine-worker.js','engine.js','wbcodec.js','ui-logic.js','core.js','vendor/hyperformula.full.min.js','vendor/xlsx.full.min.js','vendor/inter-latin-wght.woff2','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 // Nur eigene Caches (g10-…) löschen: Der Speicher gilt für die ganze Adresse golftraining-lars.github.io, dort liegt auch die Golf-App (golf-…)

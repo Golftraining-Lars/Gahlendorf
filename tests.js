@@ -398,6 +398,13 @@ t('Geld-Überblick: drei Sichten und Kontostand je Sicht (1.19.0)',()=>{ eq(UL.G
   if(UL.ezForSight({person:'Mio',schalter:'Unterhalt',val:1},'mio')) throw new Error('Unterhalt darf nicht zählen');
   eq(UL.geldHeadline({minA:5000,minAm:3,labA:'Lars',puffer:20000},v=>String(v),x=>'M'+x).points[0],'Kontostand Lars unter Notgroschen: tiefster Stand 5000 (M3)');
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function geldData','function geldHead(','U.kontoSeries(','U.GSIGHTS.map(([k,l])=>`<button data-act="gsel"']) if(!h.includes(x)) throw new Error('fehlt: '+x); if(/function geldMonths|Variante alles\)<\/div>/.test(h)) throw new Error('alte Geld-Ansicht'); if(!h.includes("byLabel('Finanzen Überblick',0,'Girokonto Postbank Mio',1)")||!/sight==='lars'\?ls:sight==='mio'\?ms:/.test(h)) throw new Error('Startstand Mio/Gemeinsam fehlt'); });
+/* ---------- Elektro: zusammengelegte Räume, Raum unter Punkt, Diele-Extras (1.28.2) ---------- */
+t('Elektro: Raum unter Punkt, entfällt, Diele-Extras (1.28.2)',()=>{ const R=[{code:'WOH',typ:'wohn',x:0.27,y:0.16,w:0.27,h:0.19},{code:'BAD',typ:'bad',x:0.41,y:0.29,w:0.07,h:0.06},{code:'DIE',typ:'entfällt',x:0.40,y:0.16,w:0.14,h:0.13}];
+  eq(UL.elRoomAt(R,0.44,0.31).code,'BAD'); eq(UL.elRoomAt(R,0.45,0.20).code,'WOH'); eq(UL.elRoomAt(R,0.9,0.9),null); eq(UL.elActive(R[2]),false); eq(UL.elActive(R[0]),true);
+  eq(UL.EL_TYPEN.some(x=>x[0]==='entfällt'),true);
+  const P=UL.elSuggest({code:'WOH',name:'Wohnen + Diele',typ:'wohn',flaeche:43.6,stufe:2,tueren:3,geraete:'Haustür, Klingel, Treppe, Rauchmelder, Garderobe'}).map(x=>x.art);
+  for(const a of ['AL','RM','X','SD','L']) if(!P.includes(a)) throw new Error('fehlt '+a); eq(P.filter(a=>a==='W').length>=3,true);
+  const H=require('fs').readFileSync(__dirname+'/index.html','utf8'); for(const k of ['function elTray','function elPinch','elpick:','touch-action:pan-x pan-y',"String(g(RC.typ)||'')==='entfällt'"]) if(!H.includes(k)) throw new Error('index.html: '+k); });
 /* ---------- Dokumente aus Dropbox (1.28.0) ---------- */
 const WK=(()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8').replace('export default {','const __default = {'); return new Function(src+'\nreturn {mergeDocs,relPath,safeRel,dbxArg,CFG,__default};')(); })();
 t('Worker v3: Verzeichnis zusammenführen (neu, geändert, gelöscht)',()=>{ const R='/Gahlendorf 10';

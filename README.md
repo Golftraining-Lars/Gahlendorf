@@ -97,6 +97,9 @@ Startprompts für die Chats: `docs/Startprompt_Tagesliste_Chat.txt`, `docs/Start
 - Diese Doku aktuell halten: neue Operationen in die Tabelle oben (der Test prüft das), Changelog unten, Versionsnummer in `core.js` (`VERSION`), `index.html` (`APP_VERSION`) und `sw.js` (Cache-Name) gleich halten (der Test prüft das).
 
 ## Changelog
+## 1.28.2
+- 02.01.2027: **Elektroplan bedienbarer.** Grundriss: Vorschläge werden nicht mehr als Symbolhaufen im Raum gestapelt, sondern liegen in der Ablage **„Noch nicht platziert“** unter dem Plan (nach Raum gruppiert); Symbol antippen → im Plan auf die Stelle tippen → nächstes Symbol des Raums ist automatisch ausgewählt (mit Rückgängig). **Zwei-Finger-Zoom im Plan** statt Seitenzoom (Symbole und Raumkürzel bleiben gleich groß; `touch-action:pan-x pan-y`), Zoom bis 5×. Raum unter einem Punkt: bei Überlappung gewinnt der **kleinste** Raum (`elRoomAt`). **Zusammengelegte Räume**: Raumtyp „entfällt“ blendet einen Raum aus (Liste, Assistent, Plan). Assistent kennt Geräte-Stichworte für Dielen-Funktionen: Haustür (Außenleuchte), Klingel, Treppe (Wechselschalter), Rauchmelder, Garderobe.
+
 ## 1.28.1
 - 02.01.2027: **Elektroplan** steht unter **Bauen** jetzt direkt in der oberen Leiste (Baustelle · Aufgaben · Material · Elektroplan), nicht mehr hinter „Weitere“.
 

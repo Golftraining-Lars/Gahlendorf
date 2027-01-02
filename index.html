@@ -201,6 +201,10 @@ details.mini > summary{cursor:pointer;color:var(--muted);font-size:13px}
 .elscroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:75vh}
 .elwrap{position:relative;min-width:100%}.elwrap img{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
 #ellayer{position:absolute;inset:0}.elroom{position:absolute;border:1px dashed rgba(31,95,103,.35);pointer-events:none}.elroom span{position:absolute;right:2px;bottom:1px;font-size:9px;color:rgba(31,95,103,.7)}
+.elscroll{touch-action:pan-x pan-y;max-height:62vh}
+.eltray{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.eltray .t{font-weight:600;margin-bottom:2px}.elgrp{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.elchip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border:1px solid var(--line);border-radius:16px;background:var(--bg);font-size:12px;min-height:32px}.elchip.on{outline:2px solid var(--accent,#1f5f67);background:rgba(31,95,103,.12)}
+.elpickinfo{margin:0 0 8px;position:sticky;top:0;z-index:3;padding:8px;border-radius:8px;background:rgba(201,138,0,.12);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .elmk{position:absolute;transform:translate(-50%,-50%);cursor:pointer}.elmk .elsym{min-width:20px;height:18px;font-size:9px;border-width:1.5px;box-shadow:0 1px 2px rgba(0,0,0,.25)}.elmk.tmp .elsym{border-style:dashed;opacity:.75}.elmk.drag{z-index:5;transform:translate(-50%,-50%) scale(1.4)}
 .kpis{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}.kpis>div{flex:1;min-width:70px;display:flex;flex-direction:column}.kpis b{font-size:20px}.kpis span{font-size:12px;color:var(--muted)}
 	.elwarn{color:var(--warn)}.elok{color:var(--ok)}
@@ -293,11 +297,11 @@ input,select,textarea{border-radius:12px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.28.1"></script>
-<script src="ui-logic.js?v=1.28.1"></script>
+<script src="wbcodec.js?v=1.28.2"></script>
+<script src="ui-logic.js?v=1.28.2"></script>
 <script>
 'use strict';
-const APP_VERSION='1.28.1';
+const APP_VERSION='1.28.2';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -1537,7 +1541,7 @@ const ELS=U.EL_SHEET, ELR=U.EL_ROOMS, ELP=U.EL_PLANS, EC=U.EL_COL, RC=U.ER_COL;
 const EL_CAT=a=>!a?'x':a.sd||['SDG','H4'].includes(a.k)?'sd':a.licht?'licht':['S','W','K','T','BM'].includes(a.k)?'sch':a.iuk?'net':['AP','V'].includes(a.k)?'ger':'x';
 function elPoints(){ const n=ELS; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const id=V(n,r,EC.id); if(id==null||id==='') continue; const g=c=>V(n,r,c);
   out.push({r,id:String(id),gesch:g(EC.gesch)||'',raum:g(EC.raum)||'',wand:g(EC.wand)||'',abst:g(EC.abst),hoehe:g(EC.hoehe),art:g(EC.art)||'',fach:g(EC.fach),zweck:g(EC.zweck)||'',kreis:g(EC.kreis)||'',leitung:g(EC.leitung)||'',bestand:g(EC.bestand)||'',ausf:g(EC.ausf)||'',status:g(EC.status)||'geplant',x:g(EC.x),y:g(EC.y),quelle:g(EC.quelle)||'',bem:g(EC.bem)||''}); } return out; }
-function elRooms(){ const n=ELR; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const c=V(n,r,RC.code); if(!c) continue; const g=k=>V(n,r,k);
+function elRooms(){ const n=ELR; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const c=V(n,r,RC.code); if(!c) continue; const g=k=>V(n,r,k); if(String(g(RC.typ)||'')==='entfällt') continue; // zusammengelegte Räume (seit 1.28.2)
   out.push({r,code:String(c),name:g(RC.name)||String(c),gesch:g(RC.gesch)||'',flaeche:g(RC.flaeche),typ:g(RC.typ)||U.elTypGuess(g(RC.name)),stufe:g(RC.stufe),tueren:g(RC.tueren),betten:g(RC.betten),afl:g(RC.afl),geraete:g(RC.geraete)||'',tv:g(RC.tv),tisch:g(RC.tisch),lan:g(RC.lan),uebernommen:g(RC.uebernommen),bem:g(RC.bem)||'',x:g(RC.x),y:g(RC.y),w:g(RC.w),h:g(RC.h)}); } return out; }
 function elPlans(){ const n=ELP; const out=[]; if(!sh(n)) return out; for(let r=1;r<rowsOf(n);r++){ const g=V(n,r,0); if(!g) continue; out.push({r,gesch:String(g),bild:V(n,r,1)||'',hinweis:V(n,r,2)||''}); } return out; }
 const elRoomOf=code=>elRooms().find(x=>x.code===code);
@@ -1580,25 +1584,44 @@ function elPlanView(){ const PL=elPlans(); if(!PL.length) return '<div class="em
    <div class="toolbar">${mode==='set'?`<select id="elart" aria-label="Art zum Setzen">${U.EL_ARTEN.map(a=>`<option value="${a.k}" ${a.k===(S.elArt||'SD')?'selected':''}>${a.k} – ${esc(a.name)}</option>`).join('')}</select><input id="elfach" type="text" inputmode="numeric" value="${esc(S.elFach||1)}" aria-label="Fach" style="width:56px">`:''}
      <select data-act="elf" data-k="elcat" aria-label="Filter"><option value="">alle Arten</option>${[['sd','Steckdosen & Geräte'],['licht','Licht'],['sch','Schalter'],['net','Netzwerk/TV'],['ger','feste Anschlüsse'],['x','Sonstiges']].map(([k,l])=>`<option value="${k}" ${k===cat?'selected':''}>${l}</option>`).join('')}</select>
      <button class="btn" data-act="elzoom" data-k="-">−</button><button class="btn" data-act="elzoom" data-k="+">+</button><button class="btn" data-act="elexport">Als Bild</button><button class="btn" data-act="elwall">Wandansicht</button></div>
+   ${(()=>{ const cur=S.elPick&&elPoints().find(p=>p.r===S.elPick); return cur?`<div class="elpickinfo">Jetzt setzen: ${elSym(cur)} <b>${esc(cur.id)}</b> ${esc(cur.zweck||'')} – tippe auf die Stelle im Plan <button class="btn" data-act="elpick" data-r="${cur.r}">abbrechen</button></div>`:''; })()}
    <div class="small muted" style="margin:0 2px 6px">${mode==='set'?'Tippe auf die Stelle im Grundriss – der Punkt wird dem Raum darunter zugeordnet.':mode==='move'?'Symbol ziehen und loslassen – die Lage wird gespeichert. Gestrichelte Symbole sind noch nicht platziert (vorläufig im Raum aufgereiht).':'Tippe auf ein Symbol zum Bearbeiten.'}</div>
-   <div class="elscroll"><div class="elwrap" id="elwrap" data-g="${esc(g)}" style="width:${Math.round(zoom*100)}%"><img id="elimg" alt="Grundriss ${esc(g)}"><div id="ellayer"></div></div></div>
+   <div class="elscroll" id="elscroll"><div class="elwrap" id="elwrap" data-g="${esc(g)}" style="width:${Math.round(zoom*100)}%"><img id="elimg" alt="Grundriss ${esc(g)}"><div id="ellayer"></div></div></div>
+   <div class="small muted" style="margin:4px 2px 0">Zoomen: mit zwei Fingern im Plan oder mit − / +. Die Symbole bleiben dabei gleich groß.</div>
+   ${elTray(g)}
    <div class="small muted" style="margin-top:6px">Farben: <span class="elsym c-sd">SD</span> Steckdosen · <span class="elsym c-licht">L</span> Licht · <span class="elsym c-sch">S</span> Schalter · <span class="elsym c-net">LAN</span> Netz · <span class="elsym c-ger">AP</span> feste Anschlüsse. Gefüllt = geprüft.</div>`; }
 function elLayout(g){ const R=elRooms().filter(x=>elPlanGeschOf(x.gesch)===g); const P=elPoints().filter(p=>elPlanGeschOf(p.gesch)===g); const cat=S.filter.elcat||''; const out=[];
-  const pending={}; for(const p of P){ if(cat&&EL_CAT(U.elArtOf(p.art))!==cat) continue; let x=Number(p.x), y=Number(p.y), tmp=false;
-    if(!(p.x!==''&&p.x!=null&&isFinite(x)&&isFinite(y))){ const rm=R.find(r=>r.code===p.raum); if(!rm||typeof rm.x!=='number') continue; const i=pending[p.raum]=(pending[p.raum]||0)+1; const cols=Math.max(2,Math.floor(rm.w/0.03)); x=rm.x+0.015+((i-1)%cols)*0.03; y=rm.y+0.02+Math.floor((i-1)/cols)*0.03; tmp=true; }
-    out.push({p,x,y,tmp}); } return {R,out}; }
-async function elAfter(){ const w=$('#elwrap'); if(!w) return; const g=w.dataset.g; const pl=elPlans().find(p=>p.gesch===g); const img=$('#elimg'); if(pl&&pl.bild){ const u=await imgURL(pl.bild); if(u) img.src=u; else img.alt='Grundriss nicht geladen ('+pl.bild+')'; }
+  for(const p of P){ if(cat&&EL_CAT(U.elArtOf(p.art))!==cat) continue; if(!elPlaced(p)) continue; out.push({p,x:Number(p.x),y:Number(p.y),tmp:false}); } return {R,out}; }
+/* seit 1.28.2: unplatzierte Punkte liegen NICHT mehr gestapelt im Plan, sondern in der Ablage unter dem Grundriss */
+const elPlaced=p=>p.x!==''&&p.x!=null&&isFinite(Number(p.x))&&p.y!==''&&p.y!=null&&isFinite(Number(p.y));
+function elUnplaced(g){ return elPoints().filter(p=>p.status!=='entfällt'&&!elPlaced(p)&&elPlanGeschOf(p.gesch||(elRoomOf(p.raum)||{}).gesch)===g); }
+function elTray(g){ const U0=elUnplaced(g); if(!U0.length) return ''; const R=elRooms(); const by=new Map(); for(const p of U0){ const k=p.raum||'ohne Raum'; if(!by.has(k)) by.set(k,[]); by.get(k).push(p); }
+  const sel=S.elPick;
+  return `<div class="eltray"><div class="t">Noch nicht platziert (${U0.length})</div><div class="small muted">Symbol antippen, dann im Grundriss auf die Stelle tippen. Danach ist automatisch das nächste Symbol des Raums dran.</div>
+
+   ${[...by.entries()].map(([k,L])=>`<div class="elgrp"><span class="small">${esc((R.find(r=>r.code===k)||{}).name||k)}</span> ${L.map(p=>`<button class="elchip ${p.r===sel?'on':''}" data-act="elpick" data-r="${p.r}" title="${esc(p.id+' '+(p.zweck||''))}">${elSym(p)}<span>${esc(String(p.zweck||'').slice(0,18))}</span></button>`).join('')}</div>`).join('')}</div>`; }
+function elPinch(sc,w){ if(!sc||sc._pinch) return; sc._pinch=1; let d0=0,z0=1,mx=0,my=0; const D=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  sc.addEventListener('touchstart',e=>{ if(e.touches.length===2){ d0=D(e.touches); z0=S.elZoom||1; const b=sc.getBoundingClientRect(); mx=((e.touches[0].clientX+e.touches[1].clientX)/2-b.left+sc.scrollLeft)/w.offsetWidth; my=((e.touches[0].clientY+e.touches[1].clientY)/2-b.top+sc.scrollTop)/w.offsetHeight; } },{passive:true});
+  sc.addEventListener('touchmove',e=>{ if(e.touches.length!==2||!d0) return; e.preventDefault(); const z=Math.min(5,Math.max(1,z0*D(e.touches)/d0)); S.elZoom=Math.round(z*100)/100; w.style.width=Math.round(z*100)+'%';
+    const b=sc.getBoundingClientRect(); const cx=(e.touches[0].clientX+e.touches[1].clientX)/2-b.left, cy=(e.touches[0].clientY+e.touches[1].clientY)/2-b.top; sc.scrollLeft=mx*w.offsetWidth-cx; sc.scrollTop=my*w.offsetHeight-cy; },{passive:false});
+  sc.addEventListener('touchend',e=>{ if(e.touches.length<2) d0=0; },{passive:true}); }
+async function elAfter(){ const w=$('#elwrap'); if(!w) return; elPinch($('#elscroll'),w); const g=w.dataset.g; const pl=elPlans().find(p=>p.gesch===g); const img=$('#elimg'); if(pl&&pl.bild){ const u=await imgURL(pl.bild); if(u) img.src=u; else img.alt='Grundriss nicht geladen ('+pl.bild+')'; }
   const L=$('#ellayer'); const {R,out}=elLayout(g); L.innerHTML=R.filter(r=>typeof r.x==='number').map(r=>`<div class="elroom" style="left:${r.x*100}%;top:${r.y*100}%;width:${r.w*100}%;height:${r.h*100}%"><span>${esc(r.code)}</span></div>`).join('')+
     out.map(o=>`<div class="elmk ${o.tmp?'tmp':''}" data-r="${o.p.r}" style="left:${o.x*100}%;top:${o.y*100}%" title="${esc(o.p.id+' '+((U.elArtOf(o.p.art)||{}).name||o.p.art)+' '+o.p.zweck)}">${elSym(o.p)}</div>`).join('');
   const mode=S.elMode||'view'; const pos=ev=>{ const b=w.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(ev.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(ev.clientY-b.top)/b.height))}; };
-  L.onclick=async ev=>{ const mk=ev.target.closest('.elmk'); if(mode==='view'&&mk){ elPointDlg(Number(mk.dataset.r)); return; } if(mode!=='set') return; const q=pos(ev); const rm=R.find(r=>typeof r.x==='number'&&q.x>=r.x&&q.x<=r.x+r.w&&q.y>=r.y&&q.y<=r.y+r.h);
+  L.onclick=async ev=>{ const mk=ev.target.closest('.elmk');
+    if(S.elPick&&!mk){ const r=S.elPick; const p=elPoints().find(x=>x.r===r); if(!p){ S.elPick=null; render(); return; } const q=pos(ev); const rm=U.elRoomAt(R,q.x,q.y);
+      const cells={[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000}; if(rm&&(!p.raum||!elRoomOf(p.raum))) { cells[EC.raum]=rm.code; cells[EC.gesch]=rm.gesch; }
+      const rest=elUnplaced(g).filter(x=>x.r!==r); S.elPick=(rest.find(x=>x.raum===p.raum)||{}).r||null;
+      await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells}); toast(p.id+' platziert'+(rm&&rm.code!==p.raum?' – liegt in '+rm.name+', Raum bleibt '+(p.raum||'–'):''),4000,['Rückgängig',()=>doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:p.id},cells:{[EC.x]:'',[EC.y]:''}})]); return; }
+    if(mode==='view'&&mk){ elPointDlg(Number(mk.dataset.r)); return; } if(mode!=='set') return; const q=pos(ev); const rm=U.elRoomAt(R,q.x,q.y);
     const art=($('#elart')||{}).value||'SD'; const fach=Number(($('#elfach')||{}).value)||1; S.elArt=art; S.elFach=fach; const a=U.EL_ART[art]; const code=rm?rm.code:'X'; const id=U.elNextId(code,elPoints().map(p=>p.id));
     const fields={[EC.id]:id,[EC.gesch]:rm?rm.gesch:g,[EC.raum]:rm?rm.code:'',[EC.art]:art,[EC.fach]:fach,[EC.hoehe]:a?a.h:'',[EC.status]:'geplant',[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000,[EC.quelle]:'Grundriss',[EC.bestand]:'neu'};
     await doOp({op:'row',sheet:ELS,col:EC.id,fields}); toast(id+' gesetzt'+(rm?' ('+rm.name+')':' – kein Raum erkannt'),5000,['Bearbeiten',()=>{ const p=elPoints().find(x=>x.id===id); if(p) elPointDlg(p.r); }]); };
   if(mode==='move') L.querySelectorAll('.elmk').forEach(mk=>{ mk.style.touchAction='none'; mk.onpointerdown=ev=>{ ev.preventDefault(); mk.setPointerCapture(ev.pointerId); mk.classList.add('drag');
     mk.onpointermove=e2=>{ const q=pos(e2); mk.style.left=q.x*100+'%'; mk.style.top=q.y*100+'%'; };
     mk.onpointerup=async e3=>{ mk.onpointermove=null; mk.onpointerup=null; mk.classList.remove('drag'); const q=pos(e3); const r=Number(mk.dataset.r); const id=V(ELS,r,EC.id);
-      const rm=R.find(z=>typeof z.x==='number'&&q.x>=z.x&&q.x<=z.x+z.w&&q.y>=z.y&&q.y<=z.y+z.h); const cells={[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000}; if(rm&&!V(ELS,r,EC.raum)) cells[EC.raum]=rm.code;
+      const rm=U.elRoomAt(R,q.x,q.y); const cells={[EC.x]:Math.round(q.x*10000)/10000,[EC.y]:Math.round(q.y*10000)/10000}; if(rm&&!V(ELS,r,EC.raum)) cells[EC.raum]=rm.code;
       await doOp({op:'sets',sheet:ELS,r,match:{c:EC.id,v:id},cells}); }; }; }); }
 /* ---------- Dialoge ---------- */
 function elFieldsHTML(p){ const R=elRooms(); const sel=(c,opts,v)=>`<select data-c="${c}"><option value=""></option>${opts.map(o=>{ const [val,lab]=Array.isArray(o)?o:[o,o]; return `<option value="${esc(val)}" ${String(v??'')===String(val)?'selected':''}>${esc(lab)}</option>`; }).join('')}</select>`;
@@ -1654,8 +1677,9 @@ async function elExport(){ const w=$('#elwrap'); const img=$('#elimg'); if(!w||!
 const ELACT={
   elt:a=>{ S.filter.elt=a.dataset.k; LS.set('filter',S.filter); render(); },
   elpg:a=>{ S.filter.elpg=a.dataset.k; LS.set('filter',S.filter); render(); },
-  elmode:a=>{ S.elMode=a.dataset.k; render(); },
-  elzoom:a=>{ S.elZoom=Math.min(4,Math.max(1,(S.elZoom||1)+(a.dataset.k==='+'?0.5:-0.5))); render(); },
+  elmode:a=>{ S.elMode=a.dataset.k; S.elPick=null; render(); },
+  elpick:a=>{ const r=Number(a.dataset.r); S.elPick=S.elPick===r?null:r; if(S.elPick&&S.elMode==='move') S.elMode='view'; render(); const w=$('#elscroll'); if(w&&S.elPick) w.scrollIntoView({block:'nearest'}); },
+  elzoom:a=>{ S.elZoom=Math.min(5,Math.max(1,(S.elZoom||1)+(a.dataset.k==='+'?0.5:-0.5))); render(); },
   elpt:a=>elPointDlg(Number(a.dataset.r)), elroom:a=>{ const d=$('#dlg'); if(d&&d.open) d.close(); elRoomDlg(Number(a.dataset.r)); }, elsug:a=>elSugDlg(Number(a.dataset.r)), elsum:()=>elSumDlg(), elexport:()=>elExport(),
   elwall:()=>{ const R=elRooms(); elWallDlg((R.find(x=>elPlanGeschOf(x.gesch)===S.filter.elpg)||R[0]||{}).code,'N'); },
   elst:async a=>{ const r=Number(a.dataset.r); const p=elPoints().find(x=>x.r===r); if(!p) return; const L=U.EL_STATUS.filter(s=>s!=='entfällt'); const i=L.indexOf(p.status); const nv=L[(i+1)%L.length];
