@@ -521,7 +521,7 @@
   function elRoomAt(rooms,x,y){ let best=null,ba=Infinity; for(const r of rooms||[]){ if(typeof r.x!=='number'||r.typ==='entfällt') continue; if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){ const a=r.w*r.h; if(a<ba){ ba=a; best=r; } } } return best; }
   const elActive=r=>!!r&&String(r.typ||'')!=='entfällt';
   function elInZone(zs,x,y){ return (zs||[]).some(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h); }
-  const VERSION='1.28.2'; // muss zu APP_VERSION (index.html) und core.js passen
+  const VERSION='1.28.3'; // muss zu APP_VERSION (index.html) und core.js passen
 
   /* Dokumente aus Dropbox (seit 1.28.0): Verzeichnis dokumente/index.json vom Worker – files [[rel,Bytes,Datum,Hash]], neu [[rel,erkannt]] */
   const DOCS_PATH='dokumente/index.json';

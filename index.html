@@ -297,11 +297,11 @@ input,select,textarea{border-radius:12px}
   <button data-area="wissen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v11.5H8.5A3.5 3.5 0 0 1 5 16z"/><path d="M5 16a3.5 3.5 0 0 1 3.5-3.5H19"/></svg>Wissen</button>
 </nav>
 <dialog class="sheet" id="dlg" aria-labelledby="dlgTitle"></dialog>
-<script src="wbcodec.js?v=1.28.2"></script>
-<script src="ui-logic.js?v=1.28.2"></script>
+<script src="wbcodec.js?v=1.28.3"></script>
+<script src="ui-logic.js?v=1.28.3"></script>
 <script>
 'use strict';
-const APP_VERSION='1.28.2';
+const APP_VERSION='1.28.3';
 /* Seit 1.8.5: alle Teile müssen zur selben Version gehören (sonst z. B. „U.staleCheck is not a function“, wenn der Browser
    eine alte ui-logic.js aus seinem Zwischenspeicher nimmt) – einmal neu laden; Skripte tragen ?v=Version im Namen. */
 if(typeof UILogic==='undefined'||UILogic.VERSION!==APP_VERSION){ try{ if(sessionStorage.getItem('g10.verReload')!==APP_VERSION){ sessionStorage.setItem('g10.verReload',APP_VERSION); location.reload(); } }catch(e){} }
@@ -534,6 +534,7 @@ function render(){ if(!S.wb) return; const v=$('#view'); const t=S.tab;
   const area=U.areaOf(curKey()); document.querySelectorAll('nav.tabs button').forEach(b=>{ const on=b.dataset.area===area; b.classList.toggle('on',on); if(on) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   const ver=V('Übersicht',2,1); $('#sub').textContent=ver?'· '+ver:'';
   const fab=document.querySelector('.fab'); if(fab) fab.remove();
+  { const sc=t==='elektro'&&$('#elscroll'), w=sc&&$('#elwrap'); S.elKeep=sc&&w?{l:sc.scrollLeft,t:sc.scrollTop,y:window.scrollY,h:w.offsetHeight,g:w.dataset.g,z:w.style.width}:null; } // Plan-Position merken (seit 1.28.3)
   const keep=t==='blatt'?document.querySelector('.tablewrap'):null; const st=keep?[keep.scrollTop,keep.scrollLeft]:null;
   if(t==='log') LS.set('logNew',0);
   v.innerHTML=(t==='suche'?'':areaNav())+(VIEWS[t]||VIEWS.start)(); healthBadge();
@@ -1605,7 +1606,12 @@ function elPinch(sc,w){ if(!sc||sc._pinch) return; sc._pinch=1; let d0=0,z0=1,mx
   sc.addEventListener('touchmove',e=>{ if(e.touches.length!==2||!d0) return; e.preventDefault(); const z=Math.min(5,Math.max(1,z0*D(e.touches)/d0)); S.elZoom=Math.round(z*100)/100; w.style.width=Math.round(z*100)+'%';
     const b=sc.getBoundingClientRect(); const cx=(e.touches[0].clientX+e.touches[1].clientX)/2-b.left, cy=(e.touches[0].clientY+e.touches[1].clientY)/2-b.top; sc.scrollLeft=mx*w.offsetWidth-cx; sc.scrollTop=my*w.offsetHeight-cy; },{passive:false});
   sc.addEventListener('touchend',e=>{ if(e.touches.length<2) d0=0; },{passive:true}); }
-async function elAfter(){ const w=$('#elwrap'); if(!w) return; elPinch($('#elscroll'),w); const g=w.dataset.g; const pl=elPlans().find(p=>p.gesch===g); const img=$('#elimg'); if(pl&&pl.bild){ const u=await imgURL(pl.bild); if(u) img.src=u; else img.alt='Grundriss nicht geladen ('+pl.bild+')'; }
+async function elAfter(){ const w=$('#elwrap'); if(!w) return; const sc=$('#elscroll'); elPinch(sc,w);
+  const K=S.elKeep&&S.elKeep.g===w.dataset.g&&S.elKeep.z===w.style.width?S.elKeep:null; S.elKeep=null;
+  const back=()=>{ if(!K) return; sc.scrollLeft=K.l; sc.scrollTop=K.t; window.scrollTo(0,K.y); };
+  if(K){ w.style.minHeight=K.h+'px'; back(); } /* Höhe halten, bis das Bild wieder da ist – sonst springt der Plan */
+  const g=w.dataset.g; const pl=elPlans().find(p=>p.gesch===g); const img=$('#elimg'); if(pl&&pl.bild){ const u=await imgURL(pl.bild); if(u){ img.src=u; try{ await img.decode(); }catch(e){} } else img.alt='Grundriss nicht geladen ('+pl.bild+')'; }
+  if(K){ back(); w.style.minHeight=''; back(); }
   const L=$('#ellayer'); const {R,out}=elLayout(g); L.innerHTML=R.filter(r=>typeof r.x==='number').map(r=>`<div class="elroom" style="left:${r.x*100}%;top:${r.y*100}%;width:${r.w*100}%;height:${r.h*100}%"><span>${esc(r.code)}</span></div>`).join('')+
     out.map(o=>`<div class="elmk ${o.tmp?'tmp':''}" data-r="${o.p.r}" style="left:${o.x*100}%;top:${o.y*100}%" title="${esc(o.p.id+' '+((U.elArtOf(o.p.art)||{}).name||o.p.art)+' '+o.p.zweck)}">${elSym(o.p)}</div>`).join('');
   const mode=S.elMode||'view'; const pos=ev=>{ const b=w.getBoundingClientRect(); return {x:Math.min(1,Math.max(0,(ev.clientX-b.left)/b.width)),y:Math.min(1,Math.max(0,(ev.clientY-b.top)/b.height))}; };

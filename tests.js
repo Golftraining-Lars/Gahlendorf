@@ -404,7 +404,7 @@ t('Elektro: Raum unter Punkt, entfällt, Diele-Extras (1.28.2)',()=>{ const R=[{
   eq(UL.EL_TYPEN.some(x=>x[0]==='entfällt'),true);
   const P=UL.elSuggest({code:'WOH',name:'Wohnen + Diele',typ:'wohn',flaeche:43.6,stufe:2,tueren:3,geraete:'Haustür, Klingel, Treppe, Rauchmelder, Garderobe'}).map(x=>x.art);
   for(const a of ['AL','RM','X','SD','L']) if(!P.includes(a)) throw new Error('fehlt '+a); eq(P.filter(a=>a==='W').length>=3,true);
-  const H=require('fs').readFileSync(__dirname+'/index.html','utf8'); for(const k of ['function elTray','function elPinch','elpick:','touch-action:pan-x pan-y',"String(g(RC.typ)||'')==='entfällt'"]) if(!H.includes(k)) throw new Error('index.html: '+k); });
+  const H=require('fs').readFileSync(__dirname+'/index.html','utf8'); if(/\/\/[^\n]*const g=w\.dataset\.g/.test(H)) throw new Error('elAfter: Code im Kommentar'); for(const k of ['S.elKeep=','w.style.minHeight=K.h','function elTray','function elPinch','elpick:','touch-action:pan-x pan-y',"String(g(RC.typ)||'')==='entfällt'"]) if(!H.includes(k)) throw new Error('index.html: '+k); });
 /* ---------- Dokumente aus Dropbox (1.28.0) ---------- */
 const WK=(()=>{ const src=fs.readFileSync(__dirname+'/worker/worker.js','utf8').replace('export default {','const __default = {'); return new Function(src+'\nreturn {mergeDocs,relPath,safeRel,dbxArg,CFG,__default};')(); })();
 t('Worker v3: Verzeichnis zusammenführen (neu, geändert, gelöscht)',()=>{ const R='/Gahlendorf 10';
