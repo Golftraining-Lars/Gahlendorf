@@ -111,7 +111,7 @@ t('Elektroplan: Richtwerte, Assistent, IDs, Prüfung, Stückliste, Zonen (1.24.0
   const Su=U.elSummary([{art:'SD',fach:3,status:'geplant',kreis:'F1'},{art:'S',fach:1,status:'geprüft',kreis:'F1'},{art:'L',status:'geplant'},{art:'SD',fach:2,status:'entfällt'}]);
   eq(Su.total,3); eq(Su.dosen,5); eq(Su.rahmen,{1:1,3:1}); eq(Su.byKreis,{F1:2,'ohne Kreis':1}); eq(Su.offen,2); eq(U.elArtOf('Steckdose').k,'SD'); eq(U.elArtOf('Lichtauslass Decke').k,'L'); eq(U.elArtOf(''),null);
   const Z=U.elZones(400,250,[{from:100,to:200}],true); eq(Z.length,7); eq(U.elInZone(Z,50,30),true); eq(U.elInZone(Z,250,70),false); eq(U.elInZone(Z,350,215),true);
-  eq(UL.AREAS.bauen.items.some(x=>x[0]==='elektro'&&x[2]===true),true); eq(UL.VIEW_SHEETS['Elektroplan'],'elektro'); eq(U.EL_HDR.length,18); eq(U.ER_HDR.length,19); });
+  eq(UL.AREAS.bauen.items.some(x=>x[0]==='elektro'),true); eq(UL.MAIN.bauen.includes('elektro'),true); eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'baustelle').main.some(x=>x[0]==='elektro'),true); eq(UL.VIEW_SHEETS['Elektroplan'],'elektro'); eq(U.EL_HDR.length,18); eq(U.ER_HDR.length,19); });
 t('Start: „Heute dran“ höchstens 5, fester Termin zuerst, nur Prio 1–2',()=>{ const ts=[mk(1,{prio:1,due:T0-30}),mk(2,{prio:2,due:T0}),mk(3,{prio:5,due:T0-90}),mk(4,{prio:4,own:T0,due:T0}),mk(5,{prio:1,due:T0+3}),mk(6,{prio:1,due:T0-1,st:'erledigt'}),
   ...[7,8,9,10,11].map(n=>mk(n,{prio:2,due:T0-5}))]; const f=UL.focusTasks(ts,T0,5); eq(f.length,5); eq(f[0].nr,4); eq(f.map(x=>x.nr).includes(3),false); eq(f.map(x=>x.nr).includes(5),false); eq(f[1].nr,1); });
 t('Aufräumen: nur überfällig, ohne erledigte/übersprungene, wichtigste zuerst',()=>{ const ts=[mk(1,{prio:3,due:T0-2}),mk(2,{prio:1,due:T0-1}),mk(3,{due:T0}),mk(4,{due:T0-9,st:'entfällt'}),mk(5,{prio:1,due:T0-20})];
@@ -309,7 +309,7 @@ t('Aufgaben gruppiert, Kurzstand auf der Startseite (1.14.0)',()=>{
   const w=UL.groupTasks(ts,'gew',4); eq(w.map(x=>[x.key,x.items.length]),[['Dach',1],['Elektro',2],['ohne Gewerk',1]]); eq(UL.groupTasks([],'gew',1),[]);
   const h=fs.readFileSync(__dirname+'/index.html','utf8'); for(const x of ['function kurzstand','function geldHeadNow','data-act="tgb"','class="tgrp"','${kurzChips()}']) if(!h.includes(x)) throw new Error('fehlt: '+x); });
 t('Heute & Bauen neu: Kalender, Monatszahlungen, Baustelle, Material (1.15.0)',()=>{
-  eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'baustelle').main.map(x=>x[0]),['baustelle','aufgaben','material']); eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'eigen').main.map(x=>x[0]).includes('eigen'),true);
+  eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'baustelle').main.map(x=>x[0]),['baustelle','aufgaben','material','elektro']); eq(UL.navSplit('bauen',UL.AREAS.bauen.items,'eigen').main.map(x=>x[0]).includes('eigen'),true);
   eq([UL.areaOf('eigen'),UL.areaOf('card:Werkzeug'),UL.areaOf('card:Fristen'),UL.areaOf('kal')],['bauen','bauen','heute','heute']); eq(UL.effDue({own:3,due:9}),3); eq(UL.effDue({due:9}),9); eq(UL.effDue({}),null);
   const m=UL.fromYMD(2027,0,1); const R=[{posten:'Miete',turnus:'monatlich',mon:500,art:'Ausgabe',faellig:'3.'},{posten:'Strom',turnus:'monatlich',mon:80,art:'Ausgabe'},{posten:'Gehalt',turnus:'monatlich',mon:3000,art:'Einnahme',faellig:'31'},{posten:'Kfz',turnus:'jährlich',betrag:300,mon:25,art:'Ausgabe',faellig:'15.01.'}];
   const M=UL.monthlyDue(R,m); eq(M.dated.map(z=>[z.x.posten,z.date-m+1,z.val]),[['Miete',3,-500],['Gehalt',31,3000]]); eq([M.undated.length,M.sum],[1,-80]);

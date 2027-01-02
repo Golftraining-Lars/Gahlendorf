@@ -124,14 +124,14 @@
   /* Bereiche (seit 1.13.0, Konzept B aus dem Usability-Audit): je Bereich wenige Hauptpunkte; Tabellen-Blätter stehen nur noch unter Wissen → „Alle Blätter“ */
   const AREAS={
     heute:{label:'Heute',home:'start',items:[['start','Tagesliste'],['kal','Kalender'],['card:Fristen','Fristen',true],['suche','Suche',true]]},
-    bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true],['elektro','Elektroplan',true]]},
+    bauen:{label:'Bauen',home:'baustelle',items:[['baustelle','Baustelle'],['aufgaben','Aufgaben'],['material','Material'],['eigen','Eigenleistung',true],['card:Mängel','Mängel',true],['galerie','Fotos',true],['einkauf','Einkaufsliste',true],['card:Werkzeug','Werkzeug',true],['card:Balkenprüfung','Balkenprüfung',true],['elektro','Elektroplan']]},
     geld:{label:'Geld',home:'geld',items:[['geld','Überblick'],['monat','Monatlich'],['jahr','Jahreszahlungen'],['kosten','Renovierung'],['konten','Konten'],['planung','Planung'],['kredite','Kredite & Zahlungen'],['seite:Finanzen Überblick','Finanzen Überblick'],['seite:Finanzplan','Finanzplan (Rechenkern)'],['seite:Laufende Kosten','Laufende Kosten'],['seite:Heizungsvergleich','Heizungsvergleich'],['nebenkosten','Nebenkosten & Effizienz'],['seite:Vermietungskonzept','Vermietung']]},
     haus:{label:'Haus',home:'haus',items:[['haus','Überblick'],['card:Regelmäßige Wartung','Wartung'],['kontakte','Kontakte'],['card:Sicherheit & Notfall','Notfall'],['card:Behörden & Versorgung','Behörden & Versorger'],['bericht:Heizung Einstellung','Heizung'],['card:Einkaufen & Handwerk','Einkaufen & Handwerk'],['card:Mobilität','Mobilität'],['card:Familie & Gesundheit','Familie & Gesundheit'],['card:Freizeit','Freizeit'],['card:Natur & Garten','Natur & Garten'],['bericht:Fehmarn-Übersicht','Fehmarn']]},
     wissen:{label:'Wissen',home:'wissen',items:[['wissen','Wissensspeicher'],['dokumente','Dokumente (Dropbox)'],['entsch','Entscheidungen'],['card:Notizen','Notizen'],['archiv','Alle Blätter'],['einst','Einstellungen & Sicherung'],['pruef','Systemprüfung'],['log','Fehlerlog']]}
   };
   const AREA_ORDER=['heute','bauen','geld','haus','wissen'];
   /* Hauptpunkte je Bereich (immer sichtbar); der Rest steckt hinter „Weitere“ (seit 1.6.0) */
-  const MAIN={heute:['start','kal'],bauen:['baustelle','aufgaben','material'],
+  const MAIN={heute:['start','kal'],bauen:['baustelle','aufgaben','material','elektro'], // Elektroplan seit 1.28.1 oben (Wunsch Lars)
     geld:['geld','monat','jahr','kosten','konten','planung','kredite'],haus:['haus','card:Regelmäßige Wartung','kontakte','card:Sicherheit & Notfall','card:Behörden & Versorgung'],
     wissen:['wissen','dokumente','entsch','card:Notizen','archiv','einst']};
   /* nächste laufende Nummer: 7 → 8, 'WA-09' → 'WA-10' (Breite bleibt) */
@@ -518,7 +518,7 @@
     return Z; }
   /* liegt ein Punkt (Abstand cm, Höhe cm) in einer Zone? Steckdosen/Schalter dürfen außerhalb liegen, die LEITUNG läuft in der Zone – Hinweis, keine Fehlermeldung */
   function elInZone(zs,x,y){ return (zs||[]).some(z=>x>=z.x&&x<=z.x+z.w&&y>=z.y&&y<=z.y+z.h); }
-  const VERSION='1.28.0'; // muss zu APP_VERSION (index.html) und core.js passen
+  const VERSION='1.28.1'; // muss zu APP_VERSION (index.html) und core.js passen
 
   /* Dokumente aus Dropbox (seit 1.28.0): Verzeichnis dokumente/index.json vom Worker – files [[rel,Bytes,Datum,Hash]], neu [[rel,erkannt]] */
   const DOCS_PATH='dokumente/index.json';
